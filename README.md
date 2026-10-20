@@ -5,7 +5,7 @@
 <h1 align="center">NetOps Workspace</h1>
 
 <p align="center">
-  A unified Windows workspace for network sessions, terminal access, monitoring, remote desktops and secure file transfers.
+  A Windows workspace for network access, monitoring, discovery, configuration and software maintenance.
 </p>
 
 <p align="center">
@@ -14,198 +14,229 @@
   <a href="https://github.com/lgastevens/ACLI-terminal">ACLI Terminal</a>
 </p>
 
-## What is NetOps Workspace?
+## Overview
 
-NetOps Workspace is a Windows desktop application for network administrators who manage many switches, routers, servers and remote systems. It combines session organization, device inventory, terminal access and operational tools in one searchable interface.
+NetOps Workspace is a Windows desktop application for network administrators who manage switches, routers, firewalls, servers, access points and remote systems. It combines session organization, terminal access, inventory, monitoring, discovery, file transfer and repeatable maintenance workflows in one searchable interface.
 
-Sessions can be organized in a hierarchical tree, enriched with device metadata, edited in bulk and launched through SSH, Telnet, RDP, serial or web-based access. Integrated workspaces for terminal sessions, ping monitoring, Remote Desktop and secure file transfer reduce the need to switch between separate utilities.
+Sessions are organized in an inheritable folder tree. Connection profiles, SNMP profiles and optional NetOps Relay routes can be assigned globally, per site/folder or to an individual session. NetOps Workspace is the successor to **ACLI Session Manager** and keeps compatibility with existing session data.
 
-NetOps Workspace is the successor to **ACLI Session Manager**. Existing installations and data remain supported through the built-in migration and compatibility update process.
-
-## Key features
+## Feature overview
 
 | Area | Capabilities |
 | --- | --- |
-| **Session management** | Organize thousands of sessions in folders, search by multiple attributes, use multi-selection, drag and drop, clone sessions and perform bulk edits. |
-| **Integrated terminal** | Open multiple ACLI sessions in tabs, create adjustable split views, search terminal output, customize syntax highlighting and use programmable command buttons. |
-| **Ping Monitor** | Monitor multiple hosts with live latency graphs, packet-loss statistics, time ranges, history navigation, configurable intervals and optional CSV recording. |
-| **RDP workspace** | Open multiple Remote Desktop sessions as tabs in a dedicated window and adapt them to the available workspace. |
-| **File Transfer** | Browse local and remote files using SFTP/SCP, manage transfer queues and perform multi-device uploads or structured bulk downloads. |
-| **Inventory views** | Display device type, software version, uptime, location, address, protocol and port information in tree tooltips and detail tables. |
-| **Imports and synchronization** | Import and synchronize devices from XIQ-SE and FabricNavigator, or migrate existing SecureCRT sessions. |
-| **Profiles and credentials** | Reuse protected connection profiles, migrate legacy credentials and create encrypted packages for transfer to another Windows user. |
-| **Automation-friendly tools** | Assign sequential ports, run actions against multiple devices and collect logs, configurations, archives and Fabric Engine fulltech files. |
+| **Session management** | Hierarchical folders, fast multi-attribute search, favorites, multi-selection, drag and drop, cloning, bulk editing and folder summaries. |
+| **Terminal access** | Integrated multi-tab terminal, ACLI, SSH, Telnet, terminal servers, serial ports, split views, multi-command input and readable session recording. |
+| **Monitoring and scanning** | Ping Monitor, Port Monitor, Port Scanner, IP / Subnet Scanner and SNMP Checker. |
+| **Topology** | SNMP/LLDP/CDP/SONMP discovery, polling, device grouping, link classification, device details, front panels, minimap and saved layouts. |
+| **File operations** | SFTP/SCP browser, queued transfers, multi-device upload and structured bulk download with progress by device and file. |
+| **Software Update** | Guided Fabric Engine/VSP updates with selectable steps, family-aware image assignment, parallel devices and Direct or Relay transfer. |
+| **Remote access** | Tabbed RDP workspace, HTTPS device access, configurable port forwarding and relay-backed TCP tunnels. |
+| **Imports** | XIQ-SE synchronization, FabricNavigator synchronization and SecureCRT session import. |
+| **Configuration tools** | Configuration Generator with command templates, variable columns, CSV import/export and output file generation. |
+| **NetOps Relay** | Execute supported operations from a remote Linux or Windows network through mutual TLS and explicit target policies. |
 
 ## Session and inventory management
 
-- Hierarchical folder tree for sites, buildings, networks or teams
-- SSH, Telnet, RDP, serial, HTTPS and related operational actions
-- Fast search by name, IP address, device type, software version and location
-- Boolean-style search combinations for narrowing or combining results
-- Multi-selection from the tree, search results and detail tables
-- Bulk editing of protocol, address, port, profile, credentials, sockets, interactive mode, device type and containing window
-- Sequential port assignment for selected sessions
-- Drag-and-drop moves with a confirmation preview
-- Sortable detail and inventory tables
-- Folder summaries for sessions, subfolders, device types and software versions
+- Organize thousands of sessions into folders for sites, buildings, networks or teams.
+- Connect through SSH, Telnet, RDP, serial and web protocols.
+- Search by name, IP address, device type, software version, location and other metadata.
+- Select devices from the tree, search results or inventory tables and apply bulk actions.
+- Edit protocol, address, port, profiles, credentials, polling, route and containing window in bulk.
+- Assign sequential ports, clone entries and move devices with a confirmation preview.
+- Display inventory summaries by device type and software version and export the tables.
+- Inherit the effective connection route and display `RELAY` badges on routed folders and devices.
 
 ## Integrated terminal
 
-The integrated terminal provides an alternative to ConsoleZ while retaining ConsoleZ as a selectable option.
+The integrated terminal can be used alongside the external ACLI terminal engine.
 
-- Multiple terminal tabs and separately named terminal windows
-- Horizontal and vertical split views with adjustable dividers
-- Renameable and reorderable tabs
-- Search across the active terminal or split view
-- Match-case and whole-word search options
-- Configurable dark- and light-mode syntax colors
-- Editable syntax-highlighting rules and ACLI aliases
-- Custom command buttons displayed at the bottom of the terminal
-- Terminal zoom, scrollback and controllable output following
-- Clipboard copy on selection and paste by right-click
-- Optional prompt removal when pasting copied command output
-- Activity indication for background tabs
+- Multiple terminal tabs and separately named terminal windows.
+- Single, side-by-side and stacked layouts with adjustable dividers.
+- Search, match-case and whole-word options.
+- Configurable dark/light syntax colors, highlighting rules and ACLI aliases.
+- Custom command buttons and multi-command input for selected sessions.
+- Terminal zoom, scrollback, output following and activity indicators.
+- Clipboard copy/paste, including ordered multiline command execution.
+- Interactive multiline paste can pause on device interaction and continue with `@resume`.
+- Optional plain UTF-8 recording per session with configurable folder and filename placeholders.
+- Terminal control sequences are removed from logs and transmitted password input is excluded.
+- The default recording pattern is `{Date:yy}\{Date:MM}\{Date:dd}\{SessionName}_{IP}_{Time:HH-mm-ss}.log`.
 
-> ACLI-based terminal connections require [lgastevens/ACLI-terminal](https://github.com/lgastevens/ACLI-terminal). NetOps Workspace can detect the installation, show component versions and assist with installing or updating ACLI when required.
+> ACLI-based sessions require [lgastevens/ACLI-terminal](https://github.com/lgastevens/ACLI-terminal). NetOps Workspace can detect the installation and assist with installing or updating ACLI.
 
-## Ping Monitor
+## Monitoring and network tools
 
-The Ping Monitor can track multiple targets in one dedicated window.
+### Ping Monitor
 
-- Live latency, minimum, maximum and average response times
-- Packet-loss and timeout statistics
-- Configurable ping interval
-- Graph ranges from 60 seconds to 24 hours or the complete history
-- Scrollable and Fit All layouts
-- Shared history navigation across all visible graphs
-- Pause, resume and restart controls per target
-- Optional CSV recording for later analysis
-- Hostname resolution with the resolved IP address displayed separately
+Monitor multiple hosts with live latency graphs, minimum/maximum/average values, packet loss, selectable intervals, history navigation and optional CSV recording. New IPv4 entries can reuse the first three octets of an already monitored address. A Relay route measures latency from the Relay network.
 
-## Integrated RDP workspace
+### Port Monitor and Port Scanner
 
-- Open several RDP sessions as tabs in one window
-- Reuse the current RDP window size for newly opened sessions
-- Resize sessions with the workspace and use full-screen mode
-- Launch RDP directly from the session tree, detail view or Quick Connect
-- Disable terminal-specific options automatically for RDP connections
+Monitor TCP or UDP services continuously or scan a target for listening ports. Checks can run directly or from the selected Relay.
 
-## Secure file transfer
+### IP / Subnet Scanner
 
-The File Transfer workspace uses the credentials already assigned to a session.
+Discover responding hosts within a network from Windows or from a Relay-connected remote site.
 
-- Tabbed SFTP/SCP sessions for multiple devices
-- Explorer-style local and remote file browsers
-- Upload, download, synchronization and reconnect actions
-- Transfer queue with device, direction, paths, progress, speed, ETA and status
-- Multi-device upload of one selected file
-- Bulk download into a separate folder for each device
-- Optional ZIP archive per device
-- Collection of logs, configurations, hidden diagnostic files and Fabric Engine fulltech output
-- Optional `save config` and complete configuration archive creation on supported Fabric Engine devices
+### IP Subnet Calculator
+
+Calculate prefix, subnet mask, wildcard mask, network, broadcast and usable host ranges.
+
+### SNMP Checker
+
+Run SNMP GET/WALK operations with the configured SNMP profiles and route. Device credentials and Relay access remain separate.
+
+## Topology Discovery and device details
+
+- Discover devices through SNMP and merge LLDP, CDP and SONMP neighbor information.
+- Select **Default / inherit**, **Direct connection** or a named Relay for each discovery.
+- Continue discovery when a neighbor falls outside a Relay target allowlist.
+- Deduplicate bidirectional observations while retaining real parallel physical links.
+- Identify same-name devices by management address and hardware identity where available.
+- Recognize Extreme device models through `sysObjectID` and use IF-MIB names and aliases for port labels.
+- Poll device state and show online, ping-only, SNMP-only and unavailable states.
+- Filter by device type with live device counts.
+- Group large endpoint branches automatically and open groups inline or in a separate window.
+- Save layouts and route selection, load a default topology and import discovered devices into existing or new folders.
+- Inspect front panels, port tables and neighbors. Multi-unit stacks use dedicated odd/even rows per unit.
+- Resize and reset the link legend; its entries adapt to the available width and height.
+
+## Secure file transfer and bulk downloads
+
+- Tabbed SFTP/SCP sessions with local and remote file browsers.
+- Upload, download, synchronization and reconnect actions.
+- Transfer queue with device, paths, progress, speed, ETA and status.
+- Upload one file to multiple selected devices.
+- Download selected diagnostic content from multiple devices into separate device folders.
+- Optional ZIP archive per device.
+- Collect logs, configurations, archives, hidden diagnostic files and Fabric Engine fulltech output.
+- Follow every device, planned action, active transfer, completed step and queued file in a dedicated progress window.
+
+## Guided software updates
+
+Software Update supports one or multiple Fabric Engine/VSP devices. NetOps Workspace detects the device family, assigns compatible images and lets the operator enable or disable each step:
+
+1. **Upload**
+2. **Add software**
+3. **Activate**
+4. **Create Fulltech**
+5. **Save + reboot**
+
+Direct mode transfers an image to every device over SFTP. With a Relay route, NetOps Workspace stages each SHA-256-addressed image once, verifies it and distributes it from the Relay to the selected switches. Concurrent devices share the same staging operation. Retained Relay images can be listed, added, removed and selected again without uploading them from the Workspace computer.
+
+Per-device status and detail logs show Relay staging, Relay-to-switch SFTP progress, device prompts, commands, output, reboot monitoring and completion. Password input is not recorded.
+
+## NetOps Relay
+
+NetOps Relay is an optional service for networks that the Windows workstation cannot reach directly. Linux x64 and Windows x64 Relay packages share the same API and version.
+
+Supported operations include:
+
+- TCP tunnels for SSH, SFTP/SCP, RDP and optional browser forwarding;
+- SSH terminal and file transfer;
+- SNMP GET/WALK, device identity, topology discovery and polling;
+- Ping, traceroute probes, TCP/UDP checks and subnet scanning;
+- XIQ-SE synchronization on the port configured in the XIQ-SE profile;
+- verified software-image staging, storage, reuse and SFTP distribution;
+- bounded diagnostics download and restricted in-place updates.
+
+The Relay uses HTTPS/WebSocket with mutual TLS, server-certificate pinning, registered client certificates, explicit target CIDR allowlists, allowed-port policies, resource limits and audit logs. It exposes defined NetOps actions and does not provide arbitrary shell execution.
+
+Connection routes can be inherited globally, from a folder/site or from an individual session. Device SSH/SFTP and SNMP credentials are supplied only for the current operation and remain separate from the Relay certificate.
+
+### Linux Relay
+
+The self-contained Linux x64 installer runs on a compatible systemd host that can reach the target networks:
+
+```bash
+chmod +x NetOpsRelay-0.1.22-linux-x64.run
+sudo ./NetOpsRelay-0.1.22-linux-x64.run --targets "10.20.0.0/16,192.168.50.0/24"
+```
+
+The installer detects local names and addresses, creates the server and client certificates, installs the `netops-relay` account and systemd service, and writes connection information under `/etc/netops-relay`. It does not change the Linux firewall. Upgrades retain configuration, certificates and stored images. Complete removal is available through `/opt/netops-relay/uninstall.sh`.
+
+For a **Virtual ExtremeCloud IQ - Site Engine NMS-V** session, the built-in wizard can upload the installer over SSH, install or update the Relay, retrieve the client PFX, create the Relay profile and test the connection.
+
+### Windows Relay
+
+Run `NetOpsRelay-0.1.22-windows-x64-setup.exe` as administrator on the Windows x64 computer that can reach the target network. The installer creates:
+
+- Windows service `NetOpsRelay`;
+- program files under `C:\Program Files\NetOps Relay`;
+- configuration, certificates and image storage under `C:\ProgramData\NetOps Relay`;
+- a Domain/Private inbound firewall rule for the configured API port;
+- an entry under **Installed apps** for complete removal.
+
+Add the Windows Relay manually under **Settings > Relays** using `C:\ProgramData\NetOps Relay\Config\connection-info.txt` and `netops-client.pfx`.
+
+### Add and test a Relay
+
+1. Open **Settings > Relays > New**.
+2. Enter a name and the HTTPS endpoint, normally `https://<relay-host>:7443`.
+3. Enter the server SHA-256 fingerprint.
+4. Select the generated client PFX and enter its password.
+5. Save and select **Test**.
+
+The result shows version, operating system, API port, target/client CIDRs, storage, retention, parallel limit and supported functions. The same page can download/open diagnostics, manage retained images and start a supported Relay update.
 
 ## Imports and synchronization
 
 ### XIQ-SE
 
-Import devices and connection data from one or more XIQ-SE systems. Imported folders can be synchronized directly from the session tree. Device metadata can include model, software version, uptime and location.
+Import devices, folders, profiles and metadata from one or more ExtremeCloud IQ Site Engine systems. Linked folders can be resynchronized from the session tree. XIQ-SE API access can run directly or through the route assigned to the XIQ-SE profile/folder.
 
 ### FabricNavigator
 
-Import assigned SSH sessions through the secure FabricNavigator API and keep linked folders synchronized. Saved API connections and tokens are protected for the current Windows user.
-
-Learn more at [marlon82/FabricNavigator](https://github.com/marlon82/FabricNavigator).
+Import assigned SSH sessions through the FabricNavigator API and keep linked folders synchronized. Saved connections and tokens are protected for the current Windows user. Learn more at [marlon82/FabricNavigator](https://github.com/marlon82/FabricNavigator).
 
 ### SecureCRT
 
 Convert existing SecureCRT SSH, Telnet and RDP sessions into the NetOps Workspace folder structure.
 
-## Quick Connect and serial access
+## Configuration Generator
 
-Quick Connect starts temporary sessions without creating permanent entries. It accepts a single host, comma-separated hosts and address ranges:
+Create repeated device configuration from a command template and one or more variable-data columns. Data can be entered directly, imported/exported as CSV, converted from comma-separated values into rows, copied to the clipboard or written to one file or one file per generated row.
 
-```text
-192.168.1.10
-192.168.1.10,192.168.1.20
-192.168.1.1-10
-192.168.1.203-204,197
-```
+## Quick Connect, RDP and serial access
 
-The Serial Launcher discovers Windows COM ports in the background, displays available device details and supports standard or custom baud rates.
+Quick Connect starts temporary sessions without creating permanent entries and accepts a host, comma-separated hosts and IPv4 ranges. The RDP workspace opens multiple remote desktops in tabs and sizes their display windows to supported monitor dimensions. The Serial Launcher detects Windows COM ports and supports standard or custom baud rates.
 
-## Credential security
+## Credentials and security
 
-Passwords, connection profiles and saved API credentials are protected with the Windows Data Protection API (DPAPI). Protected values are tied to the Windows user account that created them.
+Passwords, profiles and saved API credentials are protected with Windows DPAPI. Legacy credentials are backed up, migrated and verified automatically. **Export secure package** creates a password-protected transfer package that is re-encrypted for the receiving Windows user when imported.
 
-When legacy password data is detected, NetOps Workspace:
+Treat exported packages, client PFX files and API tokens as sensitive. Review diagnostic files before sharing them outside your organization.
 
-1. Creates a ZIP backup of the complete sessions folder.
-2. Migrates supported session and profile credentials.
-3. Verifies the migrated data.
-4. Shows a detailed result to the user.
+## Requirements and installation
 
-Use **Export secure package** when sessions and credentials must be transferred to another user. The receiving user imports the protected package and the credentials are secured again for their own Windows account.
+- Windows 10 or Windows 11, x64.
+- The self-contained package needs no separate .NET installation.
+- The smaller framework-dependent package requires the .NET 10 Desktop Runtime for Windows x64.
+- ACLI Terminal is required only for ACLI-based SSH/Telnet sessions.
 
-## Requirements
-
-- Windows 10 or Windows 11, 64-bit
-- No separate .NET installation is required for the published self-contained executable
-- [ACLI Terminal](https://github.com/lgastevens/ACLI-terminal) for ACLI-based SSH and Telnet terminal connections
-- Network access and suitable credentials for external integrations
-
-## Installation
-
-1. Download `NetOps Workspace.exe` from the latest GitHub release.
-2. Place it in a writable application folder.
-3. Start the application.
-4. If ACLI is missing, use the offered installation assistant or select an existing installation under **Settings > ACLI**.
-5. Review the data location, theme, language and terminal preferences.
-
-The application is distributed as a self-contained, single-file executable.
-
-## Updating from ACLI Session Manager
-
-Older installations can update through the compatibility package. The transition build starts under the legacy executable name once, creates `NetOps Workspace.exe` beside it and removes the obsolete executable after a successful restart.
-
-New releases use the JSON-based `NetOpsWorkspace.update` manifest with file-size and SHA-256 verification. Stable and Beta update channels can be selected in the application settings.
+Download the preferred package from the latest release, place `NetOps Workspace.exe` in a writable application folder and start it. Stable and Beta update channels are available in the application settings. Updates use a signed release location plus file-size and SHA-256 validation.
 
 ## Data and logs
 
-User-specific data remains in the compatibility location:
+Compatibility data remains under:
 
 ```text
 %USERPROFILE%\.acli\ACLISessionManager
 ```
 
-The user-specific ACLI configuration is stored at:
-
-```text
-%USERPROFILE%\.acli\acli.ini
-```
-
-Application activity is written to `log.txt`; update activity is written to `update.log` in the application data directory.
+Application activity is written to `log.txt`; update activity is written to `update.log`. Terminal recording paths are configurable under **Settings > Terminal**. Relay audit and diagnostics locations are shown by the relevant Relay installer and connection test.
 
 ## Languages and appearance
 
-- English
-- German
-- French
-- Spanish
+- English, German, French and Spanish
 - Light and dark themes
-
-## Security notes
-
-- Treat exported session packages and API tokens as sensitive data.
-- Enable self-signed certificate support only for systems you trust.
-- Share transfer-package passwords through a separate communication channel.
-- Back up the data directory before large imports or administrative changes.
-- Review generated diagnostic files before sharing them outside your organization.
+- Dedicated icons for standalone tool windows
 
 ## Related projects
 
 - [lgastevens/ACLI-terminal](https://github.com/lgastevens/ACLI-terminal) — terminal engine used for ACLI-based connections
-- [marlon82/FabricNavigator](https://github.com/marlon82/FabricNavigator) — network discovery, topology and secure API integration
+- [marlon82/FabricNavigator](https://github.com/marlon82/FabricNavigator) — topology and secure API integration
 
 ## Feedback
 
-NetOps Workspace is under active development. Bug reports and feature requests are welcome through the repository's [issue tracker](../../issues).
+Bug reports and feature requests are welcome through the repository's [issue tracker](../../issues).
