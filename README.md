@@ -55,7 +55,8 @@ The integrated terminal can be used alongside the external ACLI terminal engine.
 - Search, match-case and whole-word options.
 - Configurable dark/light syntax colors, highlighting rules and ACLI aliases.
 - Custom command buttons and multi-command input for selected sessions.
-- Terminal zoom, scrollback, output following and activity indicators.
+- Terminal zoom shared by every tab in a terminal window, scrollback, output following and activity indicators.
+- Low-latency interactive input, device-side Tab completion and resumable multiline paste.
 - Clipboard copy/paste, including ordered multiline command execution.
 - Interactive multiline paste can pause on device interaction and continue with `@resume`.
 - Optional plain UTF-8 recording per session with configurable folder and filename placeholders.
@@ -96,7 +97,8 @@ Run SNMP GET/WALK operations with the configured SNMP profiles and route. Device
 - Recognize Extreme device models through `sysObjectID` and use IF-MIB names and aliases for port labels.
 - Poll device state and show online, ping-only, SNMP-only and unavailable states.
 - Filter by device type with live device counts.
-- Group large endpoint branches automatically and open groups inline or in a separate window.
+- Group large endpoint branches automatically once a configurable threshold is exceeded; keep transit devices visible and open groups inline or in a separate window.
+- Exclude individual IPs, CIDR networks and address ranges from direct or Relay discovery.
 - Save layouts and route selection, load a default topology and import discovered devices into existing or new folders.
 - Inspect front panels, port tables and neighbors. Multi-unit stacks use dedicated odd/even rows per unit.
 - Resize and reset the link legend; its entries adapt to the available width and height.
@@ -114,8 +116,9 @@ Run SNMP GET/WALK operations with the configured SNMP profiles and route. Device
 
 ## Guided software updates
 
-Software Update supports one or multiple Fabric Engine/VSP devices. NetOps Workspace detects the device family, assigns compatible images and lets the operator enable or disable each step:
+Software Update supports one or multiple Fabric Engine/VSP devices. NetOps Workspace detects the device family, reads `distribution.info`, assigns compatible images and lets the operator enable or disable each step. Installed and target releases are shown separately, and devices already on the target release are skipped:
 
+0. **Cleanup**
 1. **Upload**
 2. **Add software**
 3. **Activate**
@@ -128,7 +131,7 @@ Per-device status and detail logs show Relay staging, Relay-to-switch SFTP progr
 
 ## NetOps Relay
 
-NetOps Relay is an optional service for networks that the Windows workstation cannot reach directly. Linux x64 and Windows x64 Relay packages share the same API and version.
+NetOps Relay is an optional service for networks that the Windows workstation cannot reach directly. Linux x64 and Windows x64 Relay packages share the same API and version. The current release includes Relay **0.1.27**.
 
 Supported operations include:
 
