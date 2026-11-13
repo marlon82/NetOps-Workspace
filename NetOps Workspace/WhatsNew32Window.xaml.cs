@@ -42,6 +42,7 @@ namespace NetOps.Workspace
                 Card("\uE895", "Existing Favorites migrate automatically", "The previous flat Favorites list is retained and upgraded automatically when the new folder structure is first saved."),
                 Card("\uE7C3", "Safe folder removal", "Removing a Favorites folder keeps its sessions and child folders by moving them one level up; original session files are never deleted."),
                 Card("\uE72E", "Strict SSH connection handling", "SSH sessions now always launch ACLI explicitly in SSH mode. Missing imported credentials are reported clearly instead of allowing an unintended protocol fallback."),
+                Card("\uE895", "Visible topology update progress", "Loading saved topologies and rebuilding large views now shows clear progress phases for reading data, recalculating the layout and rendering the result."),
             },
             new[]
             {
@@ -66,6 +67,7 @@ namespace NetOps.Workspace
                 Card("\uE895", "Automatische Übernahme bestehender Favoriten", "Die bisherige flache Favoritenliste bleibt erhalten und wird beim ersten Speichern der neuen Ordnerstruktur automatisch aktualisiert."),
                 Card("\uE7C3", "Sicheres Löschen von Favoritenordnern", "Beim Entfernen eines Favoritenordners werden Sessions und Unterordner eine Ebene nach oben verschoben; die ursprünglichen Session-Dateien werden nicht gelöscht."),
                 Card("\uE72E", "Eindeutige SSH-Verbindungsbehandlung", "SSH-Sessions starten ACLI jetzt immer ausdrücklich im SSH-Modus. Fehlende importierte Zugangsdaten werden verständlich gemeldet, statt einen unbeabsichtigten Protokollwechsel zuzulassen."),
+                Card("\uE895", "Sichtbarer Fortschritt bei Topologie-Updates", "Beim Laden gespeicherter Topologien und beim Neuaufbau großer Ansichten zeigen klare Fortschrittsstufen das Einlesen, die Layoutberechnung und die Darstellung an."),
             },
             new[]
             {
@@ -90,6 +92,7 @@ namespace NetOps.Workspace
                 Card("\uE895", "Migration automatique des favoris existants", "L’ancienne liste plate est conservée et mise à niveau automatiquement lors du premier enregistrement de la nouvelle structure."),
                 Card("\uE7C3", "Suppression sûre des dossiers", "La suppression d’un dossier de favoris conserve son contenu en le déplaçant d’un niveau vers le haut; les fichiers de session d’origine ne sont jamais supprimés."),
                 Card("\uE72E", "Gestion SSH explicite", "Les sessions SSH lancent toujours ACLI explicitement en mode SSH. Les identifiants importés manquants sont signalés clairement sans basculement involontaire de protocole."),
+                Card("\uE895", "Progression visible des mises à jour", "Le chargement des topologies et la reconstruction des grandes vues affichent maintenant des étapes claires pour la lecture, le calcul de la disposition et le rendu."),
             },
             new[]
             {
@@ -114,6 +117,7 @@ namespace NetOps.Workspace
                 Card("\uE895", "Migración automática de favoritos existentes", "La lista plana anterior se conserva y se actualiza automáticamente al guardar por primera vez la nueva estructura."),
                 Card("\uE7C3", "Eliminación segura de carpetas", "Al eliminar una carpeta de Favoritos, su contenido sube un nivel; los archivos de sesión originales nunca se eliminan."),
                 Card("\uE72E", "Gestión SSH explícita", "Las sesiones SSH siempre inician ACLI explícitamente en modo SSH. Las credenciales importadas que falten se notifican claramente sin cambiar de protocolo."),
+                Card("\uE895", "Progreso visible al actualizar topologías", "La carga de topologías y la reconstrucción de vistas grandes muestran ahora fases claras para leer datos, calcular el diseño y representar el resultado."),
             },
             new[]
             {
