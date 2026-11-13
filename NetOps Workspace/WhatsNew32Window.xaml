@@ -1,114 +1,37 @@
 <Window x:Class="NetOps.Workspace.WhatsNew32Window"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="What's new / changed / fixed in 3.3.3 Build 2"
+        Title="What's new / changed / fixed in 3.3.3 Build 3"
         Width="780" Height="720" MinWidth="660" MinHeight="560"
         ResizeMode="CanResize" WindowStartupLocation="CenterOwner">
+ <Window.Resources>
+  <DataTemplate x:Key="ChangeCardTemplate">
+   <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
+     <StackPanel Grid.Column="1">
+      <TextBlock Text="{Binding Title}" FontSize="17" FontWeight="SemiBold"/>
+      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
+     </StackPanel>
+    </Grid>
+   </Border>
+  </DataTemplate>
+ </Window.Resources>
  <Grid Margin="26">
-  <Grid.RowDefinitions>
-   <RowDefinition Height="Auto"/>
-   <RowDefinition Height="*"/>
-   <RowDefinition Height="Auto"/>
-  </Grid.RowDefinitions>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <StackPanel>
-            <TextBlock x:Name="Heading" Text="What's new / changed / fixed in 3.3.3 Build 2" FontSize="27" FontWeight="SemiBold"/>
+   <TextBlock x:Name="Heading" Text="What's new / changed / fixed in 3.3.3 Build 3" FontSize="27" FontWeight="SemiBold"/>
    <TextBlock x:Name="Intro" Text="The key changes in this build." Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,18"/>
   </StackPanel>
   <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <StackPanel Margin="0,0,8,0">
     <TextBlock x:Name="NewHeading" Text="WHAT'S NEW" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryBrush}" Margin="2,0,0,8"/>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="WindowsRelayTitle" Text="Flexible session-tree sorting" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="WindowsRelayText" Text="Sort folders and sessions by name, IP address, device type or location, with folders first, sessions first or a mixed list." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE8B5;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="RelayTransferTitle" Text="Manual order by drag and drop" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="RelayTransferText" Text="Arrange folders and sessions freely. A visible insertion line or folder outline shows the destination before the item is dropped." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="DiagnosticsTitle" Text="Folders inside Favorites" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="DiagnosticsText" Text="Create nested Favorites folders and organize frequently used sessions without changing their physical session folders." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
+    <ItemsControl x:Name="NewItems" ItemTemplate="{StaticResource ChangeCardTemplate}"/>
     <TextBlock x:Name="ChangedHeading" Text="CHANGED" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryBrush}" Margin="2,8,0,8"/>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="StructuredToolsTitle" Text="Persistent tree order" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="StructuredToolsText" Text="The selected sorting mode and manually arranged order are retained after reloads, searches and restarts." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="SearchCacheTitle" Text="Existing Favorites migrate automatically" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="SearchCacheText" Text="The previous flat Favorites list is retained and upgraded automatically when the new folder structure is first saved." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE7C3;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="InterfacePolishTitle" Text="Safe folder removal" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="InterfacePolishText" Text="Removing a Favorites folder keeps its sessions and child folders by moving them one level up; original session files are never deleted." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
+    <ItemsControl x:Name="ChangedItems" ItemTemplate="{StaticResource ChangeCardTemplate}"/>
     <TextBlock x:Name="FixedHeading" Text="FIXED" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryBrush}" Margin="2,8,0,8"/>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="RelayWizardFixTitle" Text="Closing terminals during login" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="RelayWizardFixText" Text="Closing an integrated terminal while ACLI or SSH is still logging in now ends the complete process tree without a cmd.exe application error." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="WorkflowFixesTitle" Text="No orphaned terminal helpers" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="WorkflowFixesText" Text="ACLI, SSH and their helper processes now share one Windows lifetime scope and are cleaned up together." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
-    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="16" Margin="0,0,0,10">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="23"/>
-      <StackPanel Grid.Column="1">
-       <TextBlock x:Name="TerminalWindowFixTitle" Text="Terminal shutdown cleanup" FontSize="17" FontWeight="SemiBold"/>
-       <TextBlock x:Name="TerminalWindowFixText" Text="Late terminal callbacks and ConPTY pipe handles are released safely after the terminal window has closed." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/>
-      </StackPanel>
-     </Grid>
-    </Border>
+    <ItemsControl x:Name="FixedItems" ItemTemplate="{StaticResource ChangeCardTemplate}"/>
    </StackPanel>
   </ScrollViewer>
   <Button x:Name="CloseButton" Grid.Row="2" Style="{StaticResource CommandButton}" HorizontalAlignment="Right" Margin="0,18,0,0" Click="Close_Click">Got it</Button>

@@ -218,7 +218,7 @@ namespace NetOps.Workspace
                 var window = new MainWindow(); MainWindow = window; ShutdownMode = ShutdownMode.OnMainWindowClose; window.Show();BootstrapLog("Main window shown successfully.");
                 if(!string.IsNullOrWhiteSpace(startupUpdateError))ModernMessageWindow.ShowMessage(window,Services.LocalizationService.Text("Update installation failed"),startupUpdateError+Environment.NewLine+Environment.NewLine+Services.NetOpsDataPath.Combine("update.log"),ModernMessageKind.Error);
                 var settings=Services.AppSettings.Load();
-            const string currentWhatsNewVersion="3.3.3-build-1";
+            const string currentWhatsNewVersion="3.3.3-build-3";
                 if(!string.Equals(settings.LastWhatsNewVersion,currentWhatsNewVersion,StringComparison.OrdinalIgnoreCase))
                 {
                     new WhatsNew32Window{Owner=window}.ShowDialog();
