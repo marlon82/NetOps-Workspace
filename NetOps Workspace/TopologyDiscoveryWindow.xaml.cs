@@ -1315,6 +1315,7 @@ namespace NetOps.Workspace
                 "es" => "Recalculando la vista y el diseño…",
                 _ => "Recalculating the view and layout…",
             };
+            TopologyRefreshProgressBar.Value = 15;
             TopologyRefreshOverlay.Visibility = Visibility.Visible;
             Mouse.OverrideCursor = Cursors.Wait;
             try
@@ -1322,11 +1323,15 @@ namespace NetOps.Workspace
                 // Give WPF a render pass before the synchronous topology rebuild
                 // occupies the UI thread for large maps.
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+                TopologyRefreshProgressBar.Value = 65;
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
                 refresh();
+                TopologyRefreshProgressBar.Value = 100;
             }
             finally
             {
                 TopologyRefreshOverlay.Visibility = Visibility.Collapsed;
+                TopologyRefreshProgressBar.Value = 0;
                 Mouse.OverrideCursor = null;
             }
         }
@@ -11878,6 +11883,7 @@ namespace NetOps.Workspace
                 "es" => "Leyendo el archivo de topología…",
                 _ => "Reading the topology file…",
             };
+            TopologyRefreshProgressBar.Value = 10;
             TopologyRefreshOverlay.Visibility = Visibility.Visible;
             Mouse.OverrideCursor = Cursors.Wait;
             try
@@ -11885,7 +11891,9 @@ namespace NetOps.Workspace
                 StatusText.Text = "Loading topology\u2026";
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
                 var json = await File.ReadAllTextAsync(fileName);
+                TopologyRefreshProgressBar.Value = 30;
                 var parsed = await Task.Run(() => ParseTopologyJson(json));
+                TopologyRefreshProgressBar.Value = 50;
                 var file = parsed.File;
                 var loadedItems = parsed.Items;
                 topologyConnectionRoute = file?.ConnectionRoute ?? "Default";
@@ -11971,6 +11979,7 @@ namespace NetOps.Workspace
                     "es" => "Creando la vista y el diseño…",
                     _ => "Building the view and layout…",
                 };
+                TopologyRefreshProgressBar.Value = 75;
                 StatusText.Text = "Rendering optimized topology\u2026";
                 await Dispatcher.Yield(DispatcherPriority.Render);
                 SnmpTopologyDiscoveryService.AppendRelatedLog(
@@ -11980,6 +11989,7 @@ namespace NetOps.Workspace
                 SnmpTopologyDiscoveryService.AppendRelatedLog(
                     "render",
                     $"Saved topology rendering completed. Devices={items.Count}; RenderedLinks={linkVisuals.Count}");
+                TopologyRefreshProgressBar.Value = 100;
                 RestartPollingImmediately();
                 AddToNetOpsButton.IsEnabled = items.Count > 0;
                 RememberTopologyPath(fileName);
@@ -12002,6 +12012,7 @@ namespace NetOps.Workspace
             finally
             {
                 TopologyRefreshOverlay.Visibility = Visibility.Collapsed;
+                TopologyRefreshProgressBar.Value = 0;
                 Mouse.OverrideCursor = null;
             }
         }

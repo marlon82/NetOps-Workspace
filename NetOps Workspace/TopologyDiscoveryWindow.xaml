@@ -22,7 +22,7 @@
    <Border Width="390" Padding="22" CornerRadius="14" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
     <StackPanel>
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="48"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource SelectionBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock x:Name="TopologyRefreshTitle" Text="Updating topology" FontSize="20" FontWeight="SemiBold"/><TextBlock x:Name="TopologyRefreshDetail" Text="Applying device type filters…" Foreground="{DynamicResource SecondaryBrush}" Margin="0,3,0,0"/></StackPanel></Grid>
-     <ProgressBar Height="7" IsIndeterminate="True" Foreground="{DynamicResource AccentBrush}" Margin="0,20,0,0"/>
+     <ProgressBar x:Name="TopologyRefreshProgressBar" Height="7" Minimum="0" Maximum="100" Value="0" Foreground="{DynamicResource AccentBrush}" Background="{DynamicResource BorderBrush}" Margin="0,20,0,0"/>
     </StackPanel>
    </Border>
   </Grid>
