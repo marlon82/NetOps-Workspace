@@ -13,7 +13,7 @@
             <TabItem Header="GENERAL">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid Margin="18">
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <StackPanel Grid.ColumnSpan="2"><TextBlock Text="NETOPS DATA ROOT" Style="{StaticResource Caption}" />
                     <Grid Margin="0,6,0,14">
                         <Grid.ColumnDefinitions>
@@ -57,7 +57,8 @@
                         <StackPanel Margin="0,0,8,0"><TextBlock Text="TREE STATE AT PROGRAM START" Style="{StaticResource Caption}"/><ComboBox x:Name="TreeStartupBox" Padding="8" Margin="0,6,0,0"><ComboBoxItem>Collapsed</ComboBoxItem><ComboBoxItem>Expanded</ComboBoxItem></ComboBox></StackPanel>
                         <StackPanel Grid.Column="1" Margin="8,0,0,0"><TextBlock Text="WINDOW STARTUP" Style="{StaticResource Caption}"/><CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="StartWindowsMaximizedBox" Margin="0,12,0,0" Content="Always start resizable windows maximized" ToolTip="Opens the main window and resizable tool windows maximized. Compact dialogs keep their normal size."/></StackPanel>
                     </Grid>
-                    <Border Grid.Row="7" Grid.ColumnSpan="2" Margin="0,16,0,0" Padding="14" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9">
+                    <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Margin="0,14,0,0"><TextBlock Text="TOOLS MENU LAYOUT" Style="{StaticResource Caption}"/><ComboBox x:Name="ToolMenuLayoutBox" Width="430" HorizontalAlignment="Left" Padding="8" Margin="0,6,0,0" ToolTip="The menu layout is applied after restarting NetOps Workspace."><ComboBoxItem Content="Categorized (Variant 2)" Tag="Categorized"/><ComboBoxItem Content="Classic (original menu)" Tag="Classic"/></ComboBox><TextBlock Text="Restart NetOps Workspace after changing this option." Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/></StackPanel>
+                    <Border Grid.Row="8" Grid.ColumnSpan="2" Margin="0,16,0,0" Padding="14" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9">
                         <StackPanel>
                             <TextBlock Text="DEVICE ACTION BAR" Style="{StaticResource Caption}"/>
                             <TextBlock Text="Choose the actions shown as icons in device context menus. Other supported actions remain available in the categorized Tools menu. Device details automatically wrap all supported tools into multiple rows." Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,12"/>

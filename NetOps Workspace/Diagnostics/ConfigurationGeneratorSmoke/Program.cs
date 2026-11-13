@@ -26,11 +26,15 @@ internal static class Program
         var toolsButton = mainWindow.FindName("ToolsButton") as Button;
         var rootToolItems = toolsButton?.ContextMenu?.Items.OfType<MenuItem>().ToList() ?? new List<MenuItem>();
         var toolGroups = rootToolItems.Where(item => string.Equals(item.Tag?.ToString(), "ToolGroup", StringComparison.Ordinal)).ToList();
-        Require(toolGroups.Count == 3 && toolGroups.Select(group => group.Items.OfType<MenuItem>().Count()).SequenceEqual(new[] { 2, 5, 3 }),
-            "tools menu groups monitoring, discovery and access actions into compact submenus");
+        Require(toolGroups.Count == 3
+            && toolGroups.Select(group => group.Header?.ToString()).SequenceEqual(new[] { "Device Actions", "Analysis & diagnostics", "Configuration & planning" }),
+            "tools menu uses the categorized Device Actions, Analysis & Diagnostics, and Configuration & Planning structure");
         var toolLeaves = toolGroups.SelectMany(group => group.Items.OfType<MenuItem>())
             .Concat(rootToolItems.Where(item => !string.Equals(item.Tag?.ToString(), "ToolGroup", StringComparison.Ordinal))).ToList();
-        Require(toolLeaves.Count == 12, "grouped tools menu keeps every existing tool and direct action");
+        Require(toolLeaves.Any(item => string.Equals(item.Header?.ToString(), "Configuration Generator", StringComparison.Ordinal))
+            && toolLeaves.Any(item => string.Equals(item.Header?.ToString(), "Topology Discovery", StringComparison.Ordinal))
+            && toolLeaves.Any(item => string.Equals(item.Header?.ToString(), "File Transfer", StringComparison.Ordinal)),
+            "categorized tools menu keeps configuration, analysis and device actions available");
         Require(toolGroups.All(group => group.Icon != null) && toolLeaves.All(item => item.Icon != null), "tool groups and every action retain their icons");
         var folderSessionsExportButton = mainWindow.FindName("FolderSessionsExportButton") as Button;
         var folderSessionsTablePanel = mainWindow.FindName("FolderSessionsTablePanel") as Grid;

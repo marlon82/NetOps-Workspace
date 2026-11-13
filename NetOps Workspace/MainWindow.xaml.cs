@@ -53,6 +53,7 @@ namespace NetOps.Workspace
             ForceRightAlignedContextMenus();
             SourceInitialized += (_, __) => ThemeWindowManager.Apply(this);
             InitializeComponent();
+            ApplyMainToolMenuLayout();
             ThemeWindowManager.Prepare(this);
             WindowPlacementStore.Attach(this, "NetOps.Workspace.MainWindow");
             sessionTreeSortMode = NormalizeSessionTreeSortMode(AppSettings.Load().SessionTreeSortMode);
@@ -1933,6 +1934,10 @@ namespace NetOps.Workspace
             var tools = FindContextItem(menu, "ContextTools");
             if (tools != null)
             {
+                ApplyContextToolMenuLayout(tools);
+            }
+            if (tools != null)
+            {
                 SetContextVisibility(tools, "ToolWeb", canRun && !pinnedActions.Contains("Web"));
                 SetContextVisibility(tools, "ToolPing", canRun && !pinnedActions.Contains("Ping"));
                 SetContextVisibility(tools, "ToolTraceroute", canRun && !pinnedActions.Contains("Traceroute"));
@@ -2012,6 +2017,79 @@ namespace NetOps.Workspace
                 if (nested != null) return nested;
             }
             return null;
+        }
+
+        private bool UsesCategorizedToolMenu() =>
+            !string.Equals(AppSettings.Load().ToolMenuLayout, "Classic", StringComparison.OrdinalIgnoreCase);
+
+        private void ApplyMainToolMenuLayout()
+        {
+            if (!UsesCategorizedToolMenu() || ToolsButton?.ContextMenu is not ContextMenu menu)
+                return;
+
+            DiscoveryDiagnosticsToolsMenu.Header = "Analysis & diagnostics";
+            MoveMenuChildren(MonitoringToolsMenu, DiscoveryDiagnosticsToolsMenu, prepend: true);
+            menu.Items.Remove(MonitoringToolsMenu);
+
+            AccessConfigurationToolsMenu.Header = "Device Actions";
+            AccessConfigurationToolsMenu.Items.Remove(ConfigGeneratorMenuItem);
+            menu.Items.Remove(MainFileTransferTool);
+            menu.Items.Remove(MainRelayImageManagerTool);
+            AccessConfigurationToolsMenu.Items.Add(new Separator());
+            AccessConfigurationToolsMenu.Items.Add(MainFileTransferTool);
+            AccessConfigurationToolsMenu.Items.Add(MainRelayImageManagerTool);
+            menu.Items.Remove(AccessConfigurationToolsMenu);
+            menu.Items.Insert(0, AccessConfigurationToolsMenu);
+
+            var configuration = new MenuItem
+            {
+                Header = "Configuration & planning",
+                Tag = "ToolGroup",
+                Icon = new TextBlock
+                {
+                    Text = "\uE943",
+                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                    Foreground = (Brush)FindResource("AccentBrush"),
+                },
+            };
+            configuration.Items.Add(ConfigGeneratorMenuItem);
+            var analysisIndex = menu.Items.IndexOf(DiscoveryDiagnosticsToolsMenu);
+            menu.Items.Insert(analysisIndex + 1, configuration);
+        }
+
+        private void ApplyContextToolMenuLayout(MenuItem tools)
+        {
+            if (!UsesCategorizedToolMenu() || string.Equals(tools.Uid, "Categorized", StringComparison.Ordinal))
+                return;
+
+            var monitoring = FindContextItem(tools, "ToolMonitoring");
+            var diagnostics = FindContextItem(tools, "ToolDiscoveryDiagnostics");
+            var actions = FindContextItem(tools, "ToolAccessConfiguration");
+            var transfer = FindContextItem(tools, "ToolFileTransfer");
+            if (monitoring == null || diagnostics == null || actions == null || transfer == null)
+                return;
+
+            diagnostics.Header = "Analysis & diagnostics";
+            MoveMenuChildren(monitoring, diagnostics, prepend: true);
+            tools.Items.Remove(monitoring);
+            actions.Header = "Device Actions";
+            tools.Items.Remove(transfer);
+            actions.Items.Add(new Separator());
+            actions.Items.Add(transfer);
+            tools.Items.Remove(actions);
+            tools.Items.Insert(0, actions);
+            tools.Uid = "Categorized";
+        }
+
+        private static void MoveMenuChildren(MenuItem source, MenuItem destination, bool prepend)
+        {
+            var children = source.Items.Cast<object>().ToList();
+            source.Items.Clear();
+            var insertAt = prepend ? 0 : destination.Items.Count;
+            foreach (var child in children)
+                destination.Items.Insert(insertAt++, child);
+            if (prepend && children.Count > 0)
+                destination.Items.Insert(insertAt, new Separator());
         }
 
         private static void UpdateToolGroupVisibility(ItemsControl owner, string tag)
