@@ -27,6 +27,11 @@ namespace NetOps.Workspace
             Loaded += (_, __) => LocalizationService.Apply(this);
         }
 
+        internal ConfigurationGeneratorWindow(string template) : this()
+        {
+            TemplateBox.Text = template ?? string.Empty;
+        }
+
         private void AddColumn_Click(object sender, RoutedEventArgs e) => columns.Add(new VariableColumn(columns.Count + 1, string.Empty));
         private void RemoveColumn_Click(object sender, RoutedEventArgs e) { if (columns.Count > 1) columns.RemoveAt(columns.Count - 1); Renumber(); }
         private void ClearData_Click(object sender, RoutedEventArgs e) { columns.Clear(); columns.Add(new VariableColumn(1, string.Empty)); }

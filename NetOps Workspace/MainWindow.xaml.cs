@@ -1726,6 +1726,10 @@ namespace NetOps.Workspace
 
         private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
         private void ReportFeedback_Click(object sender, RoutedEventArgs e) => new ReportFeedbackWindow { Owner = this }.ShowDialog();
+        private void SnippetLibrary_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Snippet") { Owner = this }.ShowDialog();
+        private void TemplateManager_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Template") { Owner = this }.ShowDialog();
+        private void ConfigurationBackup_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Backup") { Owner = this }.ShowDialog();
+        private void ConfigurationCompare_Click(object sender, RoutedEventArgs e) => new ConfigurationCompareWindow { Owner = this }.ShowDialog();
         private void ExportTreeCsv_Click(object sender, RoutedEventArgs e) => ExportTree("csv");
         private void ExportTreeJson_Click(object sender, RoutedEventArgs e) => ExportTree("json");
         private void TableExport_Click(object sender, RoutedEventArgs e)
@@ -2035,6 +2039,10 @@ namespace NetOps.Workspace
 
             AccessConfigurationToolsMenu.Header = "Device Actions";
             AccessConfigurationToolsMenu.Items.Remove(ConfigGeneratorMenuItem);
+            AccessConfigurationToolsMenu.Items.Remove(SnippetLibraryMenuItem);
+            AccessConfigurationToolsMenu.Items.Remove(TemplateManagerMenuItem);
+            AccessConfigurationToolsMenu.Items.Remove(ConfigurationBackupMenuItem);
+            AccessConfigurationToolsMenu.Items.Remove(ConfigurationCompareMenuItem);
             menu.Items.Remove(MainFileTransferTool);
             menu.Items.Remove(MainRelayImageManagerTool);
             AccessConfigurationToolsMenu.Items.Add(new Separator());
@@ -2055,14 +2063,11 @@ namespace NetOps.Workspace
                 },
             };
             configuration.Items.Add(ConfigGeneratorMenuItem);
-            var feedback = menu.Items.OfType<MenuItem>()
-                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Report an issue or request", StringComparison.Ordinal));
-            if (feedback != null)
-            {
-                menu.Items.Remove(feedback);
-                configuration.Items.Add(new Separator());
-                configuration.Items.Add(feedback);
-            }
+            configuration.Items.Add(SnippetLibraryMenuItem);
+            configuration.Items.Add(TemplateManagerMenuItem);
+            configuration.Items.Add(new Separator());
+            configuration.Items.Add(ConfigurationBackupMenuItem);
+            configuration.Items.Add(ConfigurationCompareMenuItem);
             var analysisIndex = menu.Items.IndexOf(DiscoveryDiagnosticsToolsMenu);
             menu.Items.Insert(analysisIndex + 1, configuration);
 

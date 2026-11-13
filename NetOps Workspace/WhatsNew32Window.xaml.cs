@@ -31,6 +31,7 @@ namespace NetOps.Workspace
             "What's new / changed / fixed in 3.3.3 Build 3", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
             new[]
             {
+                Card("\uE943", "Configuration planning toolkit", "A snippet library, template manager, configuration backup library and line-by-line configuration comparison are now available under Configuration & planning."),
                 Card("\uE896", "Flexible session-tree sorting", "Sort folders and sessions by name, IP address, device type or location, with folders first, sessions first or a mixed list."),
                 Card("\uE8B5", "Manual order by drag and drop", "Arrange folders and sessions freely. A visible insertion line or folder outline shows the destination before the item is dropped."),
                 Card("\uE9D9", "Folders inside Favorites", "Create nested Favorites folders and organize frequently used sessions without changing their physical session folders."),
@@ -56,6 +57,7 @@ namespace NetOps.Workspace
             "Neu / geändert / behoben in 3.3.3 Build 3", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
             new[]
             {
+                Card("\uE943", "Werkzeuge fuer die Konfigurationsplanung", "Unter Configuration & planning stehen jetzt Snippet-Bibliothek, Vorlagenverwaltung, Konfigurationssicherungen und ein zeilenweiser Konfigurationsvergleich bereit."),
                 Card("\uE896", "Flexible Sortierung des Session-Baums", "Ordner und Sessions lassen sich nach Name, IP-Adresse, Gerätetyp oder Standort sortieren – mit Ordnern zuerst, Sessions zuerst oder als gemischte Liste."),
                 Card("\uE8B5", "Manuelle Reihenfolge per Drag-and-drop", "Ordner und Sessions lassen sich frei anordnen. Eine sichtbare Einfügelinie oder Ordnerumrandung zeigt vor dem Ablegen das Ziel."),
                 Card("\uE9D9", "Ordner innerhalb der Favoriten", "Verschachtelte Favoritenordner organisieren häufig verwendete Sessions, ohne deren tatsächliche Session-Ordner zu verändern."),
@@ -81,6 +83,7 @@ namespace NetOps.Workspace
             "Nouveautés / modifications / corrections dans 3.3.3 Build 3", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
             new[]
             {
+                Card("\uE943", "Outils de planification de configuration", "Une bibliotheque d'extraits, un gestionnaire de modeles, les sauvegardes de configuration et la comparaison ligne par ligne sont maintenant disponibles."),
                 Card("\uE896", "Tri flexible de l’arborescence des sessions", "Triez dossiers et sessions par nom, adresse IP, type d’équipement ou emplacement, avec les dossiers ou les sessions en premier, ou dans une liste mixte."),
                 Card("\uE8B5", "Ordre manuel par glisser-déposer", "Organisez librement dossiers et sessions. Une ligne d’insertion ou le contour du dossier indique la destination avant le dépôt."),
                 Card("\uE9D9", "Dossiers dans les favoris", "Créez des dossiers de favoris imbriqués sans modifier les dossiers physiques des sessions."),
@@ -106,6 +109,7 @@ namespace NetOps.Workspace
             "Novedades / cambios / correcciones en 3.3.3 Build 3", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
             new[]
             {
+                Card("\uE943", "Herramientas de planificacion de configuracion", "Ahora hay una biblioteca de fragmentos, un gestor de plantillas, copias de configuracion y comparacion linea por linea."),
                 Card("\uE896", "Ordenación flexible del árbol de sesiones", "Ordena carpetas y sesiones por nombre, dirección IP, tipo de dispositivo o ubicación, con carpetas primero, sesiones primero o una lista mixta."),
                 Card("\uE8B5", "Orden manual mediante arrastrar y soltar", "Organiza libremente carpetas y sesiones. Una línea de inserción o el contorno de la carpeta muestra el destino antes de soltar."),
                 Card("\uE9D9", "Carpetas dentro de Favoritos", "Crea carpetas de favoritos anidadas sin cambiar las carpetas físicas de las sesiones."),

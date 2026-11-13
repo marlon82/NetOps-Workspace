@@ -88,6 +88,7 @@ namespace NetOps.Workspace
 
             AcliButton.Content = T("ACLI Terminal project", "ACLI-Terminal-Projekt", "Projet ACLI Terminal", "Proyecto ACLI Terminal");
             WhatsNewButtonText.Text = T("What's new / fixed", "Neuigkeiten / Fehlerbehebungen", "Nouveautes / corrections", "Novedades / correcciones");
+            FeedbackButtonText.Text = T("Report issue", "Problem melden", "Signaler un probleme", "Informar problema");
             CloseButtonText.Text = LocalizationService.Text("Close");
         }
 
@@ -103,6 +104,8 @@ namespace NetOps.Workspace
         {
             new WhatsNew32Window { Owner = this }.ShowDialog();
         }
+
+        private void Feedback_Click(object sender, RoutedEventArgs e) => new ReportFeedbackWindow { Owner = this }.ShowDialog();
 
         private void RelayHelp_Click(object sender, RoutedEventArgs e)
         {
