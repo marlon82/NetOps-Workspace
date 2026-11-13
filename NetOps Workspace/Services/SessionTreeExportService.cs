@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public static class SessionTreeExportService
     {

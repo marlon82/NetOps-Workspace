@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal static class TaskbarWindowIdentity
     {

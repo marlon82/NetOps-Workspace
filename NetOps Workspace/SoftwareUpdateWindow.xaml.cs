@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using Renci.SshNet;
 using System;
@@ -21,7 +21,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using NetOps.Relay.Protocol;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class SoftwareUpdateWindow : Window
     {

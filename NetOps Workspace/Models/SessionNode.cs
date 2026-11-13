@@ -5,7 +5,7 @@ using System.Linq;
 using System;
 using System.Text.RegularExpressions;
 
-namespace ACLISessionManager.Wpf.Models
+namespace NetOps.Workspace.Models
 {
     public sealed class SessionNode : INotifyPropertyChanged
     {

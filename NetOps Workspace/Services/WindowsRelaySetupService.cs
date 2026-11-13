@@ -13,7 +13,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal enum WindowsRelayInstallMode { Local, RemoteWinRm }
 

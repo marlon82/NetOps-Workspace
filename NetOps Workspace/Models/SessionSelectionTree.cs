@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 
-namespace ACLISessionManager.Wpf.Models
+namespace NetOps.Workspace.Models
 {
     /// <summary>
     /// Common adapter used by tools that present a selectable session hierarchy.

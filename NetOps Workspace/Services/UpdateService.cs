@@ -8,7 +8,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public enum UpdatePackageVariant
     {

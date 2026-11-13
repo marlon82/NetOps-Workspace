@@ -4,9 +4,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public sealed class TopologyLinkEntry
     {

@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal partial class SoftwareUpdateLogWindow : Window
     {

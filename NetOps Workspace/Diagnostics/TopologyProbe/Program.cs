@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
 using System;

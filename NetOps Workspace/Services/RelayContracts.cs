@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 
 namespace NetOps.Relay.Protocol
 {

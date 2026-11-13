@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace ACLISessionManager.Wpf.Services;
+namespace NetOps.Workspace.Services;
 
 public sealed record InstalledSoftwareRelease(string Name, bool IsPrimary, bool IsBackup, bool IsNextBoot);
 

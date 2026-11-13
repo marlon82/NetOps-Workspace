@@ -4,7 +4,7 @@ using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static class RelayActivationStorage
     {

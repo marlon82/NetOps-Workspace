@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 
 var pasteChunks = TerminalPasteText.CreateTransmissionChunks("enable\r\nconfigure terminal\n\ninterface 1/1");
 var expectedPasteChunks = new[] { "enable\r", "configure terminal\r", "\r", "interface 1/1" };

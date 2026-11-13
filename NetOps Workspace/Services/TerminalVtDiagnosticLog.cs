@@ -4,7 +4,7 @@ using System.Text;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>
     /// Optional troubleshooting trace for the integrated terminal. It records only

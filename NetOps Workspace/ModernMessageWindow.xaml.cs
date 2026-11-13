@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public enum ModernMessageKind { Information, Warning, Error, Question }
 

@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;using ACLISessionManager.Wpf.Services;using System.Collections.ObjectModel;using System.Linq;using System.Windows;using System.Windows.Controls;
-namespace ACLISessionManager.Wpf
+using NetOps.Workspace.Models;using NetOps.Workspace.Services;using System.Collections.ObjectModel;using System.Linq;using System.Windows;using System.Windows.Controls;
+namespace NetOps.Workspace
 {
  public partial class SnmpProfileManagerWindow:Window
  {

@@ -5,7 +5,7 @@ using System.Windows;
 using System.Linq;
 using System.Text;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public static class IntegratedTerminalService
     {

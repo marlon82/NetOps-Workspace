@@ -1,6 +1,6 @@
-using ACLISessionManager.Wpf;
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using System;
 using System.Collections.Generic;
 using System.IO;

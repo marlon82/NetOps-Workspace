@@ -1,9 +1,9 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal static class AcliSetupCoordinator
     {

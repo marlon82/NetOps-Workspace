@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public sealed class PortableTransferResult { public int Sessions { get; set; } public int Profiles { get; set; } public int XiqProfiles { get; set; } public string BackupFile { get; set; } }
     public sealed class PortablePackage { public int Version { get; set; } public DateTime CreatedUtc { get; set; } public List<PortableSession> Sessions { get; set; } = new List<PortableSession>(); public List<PortableProfile> Profiles { get; set; } = new List<PortableProfile>(); public List<XiqProfile> XiqProfiles { get; set; } = new List<XiqProfile>(); }

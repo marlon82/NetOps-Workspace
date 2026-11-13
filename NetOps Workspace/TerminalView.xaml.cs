@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,7 +13,7 @@ using System.Threading;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class TerminalView : UserControl, IDisposable
     {

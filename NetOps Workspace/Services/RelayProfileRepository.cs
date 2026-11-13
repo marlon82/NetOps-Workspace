@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public sealed class RelayProfile
     {
@@ -124,7 +124,7 @@ namespace ACLISessionManager.Wpf.Services
 
         internal static RelayProfile ResolveRoute(string route) => ResolveId(string.IsNullOrWhiteSpace(route) ? "Default" : route);
 
-        private static IEnumerable<ACLISessionManager.Wpf.Models.SessionNode> Flatten(ACLISessionManager.Wpf.Models.SessionNode node)
+        private static IEnumerable<NetOps.Workspace.Models.SessionNode> Flatten(NetOps.Workspace.Models.SessionNode node)
         {
             yield return node;
             foreach (var child in node.Children.SelectMany(Flatten)) yield return child;

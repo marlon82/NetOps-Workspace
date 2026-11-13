@@ -1,11 +1,11 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class MobaXtermImportWindow : Window
     {

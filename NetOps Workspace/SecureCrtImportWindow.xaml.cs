@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using System;
 using System.Globalization;
@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class SecureCrtImportWindow : Window
     {

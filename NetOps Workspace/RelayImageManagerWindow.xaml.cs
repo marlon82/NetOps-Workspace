@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using NetOps.Relay.Protocol;
 using Microsoft.Win32;
 using System;
@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class RelayImageManagerWindow : Window
     {

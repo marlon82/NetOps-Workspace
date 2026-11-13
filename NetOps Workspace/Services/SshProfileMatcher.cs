@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Renci.SshNet;
 using System;
 using System.Collections.Generic;
@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public static class SshProfileMatcher
     {

@@ -1,11 +1,11 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Data;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class AcliIniEditorWindow : Window
     {

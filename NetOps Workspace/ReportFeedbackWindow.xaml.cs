@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using System;
 using System.Collections.ObjectModel;
@@ -9,7 +9,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class ReportFeedbackWindow : Window
     {

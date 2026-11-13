@@ -6,8 +6,8 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
-        var assembly = typeof(ACLISessionManager.Wpf.MainWindow).Assembly;
-        var type = assembly.GetType("ACLISessionManager.Wpf.RdpActiveXHost", true)!;
+        var assembly = typeof(NetOps.Workspace.MainWindow).Assembly;
+        var type = assembly.GetType("NetOps.Workspace.RdpActiveXHost", true)!;
         using var control = (System.Windows.Forms.Control)Activator.CreateInstance(type, true)!;
         type.GetMethod("EnsureCreated", BindingFlags.Instance | BindingFlags.Public)!.Invoke(control, null);
         var client = type.GetProperty("Client", BindingFlags.Instance | BindingFlags.Public)!.GetValue(control);

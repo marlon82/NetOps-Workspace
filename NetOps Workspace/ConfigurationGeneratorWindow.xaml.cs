@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class ConfigurationGeneratorWindow : Window
     {

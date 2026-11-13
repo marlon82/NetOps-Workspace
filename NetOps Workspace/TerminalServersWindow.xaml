@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.TerminalServersWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Terminal Servers" Width="940" Height="620" MinWidth="760" MinHeight="460" WindowStartupLocation="CenterOwner">
+<Window x:Class="NetOps.Workspace.TerminalServersWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Terminal Servers" Width="940" Height="620" MinWidth="760" MinHeight="460" WindowStartupLocation="CenterOwner">
     <Window.Icon>
         <DrawingImage><DrawingImage.Drawing><DrawingGroup>
             <GeometryDrawing Brush="Transparent" Geometry="M4,5 L28,5 L28,13 L4,13 Z M4,19 L28,19 L28,27 L4,27 Z"><GeometryDrawing.Pen><Pen Brush="{DynamicResource AccentBrush}" Thickness="2" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>

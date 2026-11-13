@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System.Diagnostics;
 
 var root = Path.Combine(Path.GetTempPath(), "ACLI-SearchPerformance-" + Guid.NewGuid().ToString("N"));
@@ -50,4 +50,4 @@ finally
     if (Directory.Exists(root)) Directory.Delete(root, true);
 }
 
-static int Count(IEnumerable<ACLISessionManager.Wpf.Models.SessionNode> nodes) => nodes.Sum(node => node.IsFolder ? Count(node.Children) : 1);
+static int Count(IEnumerable<NetOps.Workspace.Models.SessionNode> nodes) => nodes.Sum(node => node.IsFolder ? Count(node.Children) : 1);

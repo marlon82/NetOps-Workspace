@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;

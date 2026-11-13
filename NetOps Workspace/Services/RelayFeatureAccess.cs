@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>Relay UI availability. Relay API authentication remains protected by mTLS.</summary>
     internal static class RelayFeatureAccess

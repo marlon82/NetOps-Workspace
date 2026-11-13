@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace ACLISessionManager.Wpf.Models
+namespace NetOps.Workspace.Models
 {
     public sealed class TerminalTab : INotifyPropertyChanged
     {

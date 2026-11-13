@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public static class SnmpProfileSelection
     {

@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;using System;using System.Collections.Generic;using System.Data;using System.IO;using System.IO.Compression;using System.Linq;using System.Security.Cryptography;using System.Text;using System.Text.Json;
-namespace ACLISessionManager.Wpf.Services
+using NetOps.Workspace.Models;using System;using System.Collections.Generic;using System.Data;using System.IO;using System.IO.Compression;using System.Linq;using System.Security.Cryptography;using System.Text;using System.Text.Json;
+namespace NetOps.Workspace.Services
 {
  public sealed class ProfileStorageMigrationResult{public int Profiles{get;set;}public int PasswordsUpgraded{get;set;}public string BackupFile{get;set;}}
  public static class ProfileRepository

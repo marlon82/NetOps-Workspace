@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using Microsoft.Win32;
 using System;
 using System.IO;
@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal sealed class WindowsRelaySetupWindow : Window
     {

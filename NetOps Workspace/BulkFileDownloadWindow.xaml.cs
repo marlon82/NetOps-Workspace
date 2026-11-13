@@ -1,10 +1,10 @@
 using Microsoft.Win32;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.IO;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class BulkFileDownloadWindow:Window
     {

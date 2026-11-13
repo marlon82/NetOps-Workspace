@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class MigrationProgressWindow : Window
     {

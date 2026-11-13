@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using Renci.SshNet;
 using System;
 using System.Collections;
@@ -24,7 +24,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class ScpFileTransferWindow : Window, INotifyPropertyChanged
     {

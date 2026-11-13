@@ -1,9 +1,9 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using System;
 using System.Linq;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>
     /// Opens the existing profile editors from profile selection controls and

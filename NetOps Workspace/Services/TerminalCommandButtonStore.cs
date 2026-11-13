@@ -1,10 +1,10 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static class TerminalCommandButtonStore
     {

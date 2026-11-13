@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 

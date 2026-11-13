@@ -1,10 +1,10 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using System;
 using System.Windows;
 using System.Windows.Input;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class FileTransferConnectionWindow : Window
     {

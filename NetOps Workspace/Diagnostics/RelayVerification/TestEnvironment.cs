@@ -3,7 +3,7 @@ global using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static class ApplicationDataPath { public static string Root { get; } = Environment.GetEnvironmentVariable("NETOPS_RELAY_TEST_ROOT") ?? Path.Combine(Path.GetTempPath(), "NetOpsRelayVerification-" + Guid.NewGuid().ToString("N")); }
     internal static class RelayActivationStorage
@@ -15,7 +15,7 @@ namespace ACLISessionManager.Wpf.Services
     public sealed class AppSettings { public string Language => "en"; public string DataRoot => ApplicationDataPath.Root; public static AppSettings Load() => new AppSettings(); }
 
 }
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     // Minimal dialog hosts exercising the production relay tab and route visibility integration.
     public partial class SettingsWindow : Window

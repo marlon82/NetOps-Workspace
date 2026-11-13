@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Services;using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.Linq;using System.Text;using System.Windows;using System.Windows.Controls;
-namespace ACLISessionManager.Wpf
+using NetOps.Workspace.Services;using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.Linq;using System.Text;using System.Windows;using System.Windows.Controls;
+namespace NetOps.Workspace
 {
     public partial class TerminalServersWindow:Window
     {

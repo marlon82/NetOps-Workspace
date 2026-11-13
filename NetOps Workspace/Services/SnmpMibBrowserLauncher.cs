@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media.Imaging;
 using MibProfile = SnmpMibBrowser.SnmpProfile;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public static class SnmpMibBrowserLauncher
     {

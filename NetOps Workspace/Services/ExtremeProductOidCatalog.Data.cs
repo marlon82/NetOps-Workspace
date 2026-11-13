@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static partial class ExtremeProductOidCatalog
     {

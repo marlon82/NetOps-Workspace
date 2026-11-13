@@ -15,7 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NetOps.Relay.Protocol;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal sealed class NetOpsRelayClient : IDisposable
     {

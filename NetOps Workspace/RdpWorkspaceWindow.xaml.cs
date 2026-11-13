@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.Linq;
 using System.Windows;
@@ -7,7 +7,7 @@ using System.Windows.Forms.Integration;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class RdpWorkspaceWindow : Window
     {

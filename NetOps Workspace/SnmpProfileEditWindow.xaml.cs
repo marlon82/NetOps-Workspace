@@ -1,9 +1,9 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using System;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class SnmpProfileEditWindow : Window
     {

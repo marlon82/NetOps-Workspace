@@ -8,8 +8,8 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
-using ACLISessionManager.Wpf;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace;
+using NetOps.Workspace.Services;
 using NetOps.Relay;
 using NetOps.Relay.Protocol;
 using Lextm.SharpSnmpLib;
@@ -298,8 +298,8 @@ internal static class Program
         Check(!SessionSnmpAssignment.RememberIfUnassigned(assignedSnmpFile, "public") && File.ReadAllText(assignedSnmpFile).Contains("manually-changed-v3"), "assignment protection reads current disk state including case and whitespace");
         File.WriteAllText(assignedSnmpFile, "snmpprofileid=\n");
         Check(SessionSnmpAssignment.RememberIfUnassigned(assignedSnmpFile, "discovered") && !SessionSnmpAssignment.RememberIfUnassigned(assignedSnmpFile, "public"), "discovery can fill an unassigned session but cannot subsequently replace it");
-        var publicSnmp = new ACLISessionManager.Wpf.Models.SnmpProfile { Id = "public", UseForDiscovery = true };
-        var assignedV3 = new ACLISessionManager.Wpf.Models.SnmpProfile { Id = "v3", UseForDiscovery = false, Version = "SNMPv3" };
+        var publicSnmp = new NetOps.Workspace.Models.SnmpProfile { Id = "public", UseForDiscovery = true };
+        var assignedV3 = new NetOps.Workspace.Models.SnmpProfile { Id = "v3", UseForDiscovery = false, Version = "SNMPv3" };
         var selectedSnmp = SnmpProfileSelection.ForDiscovery(new[] { publicSnmp, assignedV3 }, new Dictionary<string, string> { ["127.0.0.1"] = "v3" });
         Check(selectedSnmp.Contains(assignedV3), "assigned v3 is available even when excluded from general discovery");
         Check(SnmpProfileSelection.ForTarget(selectedSnmp, "v3").SequenceEqual(new[] { assignedV3 }), "assigned target uses only its v3 profile without Public fallback");
@@ -326,8 +326,8 @@ internal static class Program
         Check(!Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(root, "relays.secure"))).Contains("test-only-pfx-password"), "relay secrets are protected at rest");
         async Task WizardChecksAsync()
         {
-        var wizardDevice = new ACLISessionManager.Wpf.Models.SessionNode { Name = "Wizard server", Host = "127.0.0.1", SwitchType = RelaySetupService.DeviceType };
-        Check(RelaySetupService.Supports(wizardDevice) && !RelaySetupService.Supports(new ACLISessionManager.Wpf.Models.SessionNode { SwitchType = "Virtual ExtremeCloud IQ Site Engine" }) && !RelaySetupService.Supports(new ACLISessionManager.Wpf.Models.SessionNode { SwitchType = RelaySetupService.DeviceType, IsFolder = true }), "wizard eligibility requires the exact NMS-V type and a device");
+        var wizardDevice = new NetOps.Workspace.Models.SessionNode { Name = "Wizard server", Host = "127.0.0.1", SwitchType = RelaySetupService.DeviceType };
+        Check(RelaySetupService.Supports(wizardDevice) && !RelaySetupService.Supports(new NetOps.Workspace.Models.SessionNode { SwitchType = "Virtual ExtremeCloud IQ Site Engine" }) && !RelaySetupService.Supports(new NetOps.Workspace.Models.SessionNode { SwitchType = RelaySetupService.DeviceType, IsFolder = true }), "wizard eligibility requires the exact NMS-V type and a device");
         var wizardMenu = new System.Windows.Controls.ContextMenu();
         RelaySetupIntegration.UpdateMenu(wizardMenu, wizardDevice, settings);
         Check(wizardMenu.Items.Count == 1, "eligible unlocked device receives wizard action");
@@ -389,7 +389,7 @@ internal static class Program
             Check(SkipsSsh(directWizard.Window), "wizard skips SSH prompt for credentials stored directly in session");
             Check(LogicalDescendants<System.Windows.Controls.Button>(directWizard.Window).Any(button => Equals(button.Tag, "RelayInstallerDownload")), "install and update wizard offers latest relay installer download");
         }
-        ProfileRepository.Save(new[] { new ACLISessionManager.Wpf.Models.ConnectionProfile { Id = 4321, Name = "Controlled SSH profile", User = "root", EncryptedPassword = ProfileRepository.EncryptPassword("test-only-profile-password") } });
+        ProfileRepository.Save(new[] { new NetOps.Workspace.Models.ConnectionProfile { Id = 4321, Name = "Controlled SSH profile", User = "root", EncryptedPassword = ProfileRepository.EncryptPassword("test-only-profile-password") } });
         File.WriteAllText(credentialSession, "profile=4321\n");
         using (var profileWizard = new WindowCloser(new RelaySetupWindow(wizardDevice))) Check(SkipsSsh(profileWizard.Window), "wizard resolves profile from session file even when topology object has no profile ID");
         File.WriteAllText(credentialSession, "profile=9999\n"); wizardDevice.ProfileId = 4321;
@@ -440,8 +440,8 @@ internal static class Program
         var session = Path.Combine(nested, "switch.ini"); File.WriteAllText(session, "name=Switch\nhost=127.0.0.1\nconnectionroute=Default\n");
         FolderSettingsRepository.Save(site, new FolderSettings { ConnectionRoute = profile.Id, TopologyPollingIntervalMinutes = 5 });
         Check(RelayRouteResolver.Resolve("127.0.0.1", session)?.Id == profile.Id, "session inherits nearest folder relay");
-        var relayFolderNode = new ACLISessionManager.Wpf.Models.SessionNode { Name = "Berlin", FilePath = site, IsFolder = true };
-        var inheritedRelayNode = new ACLISessionManager.Wpf.Models.SessionNode { Name = "Switch", Host = "127.0.0.1", FilePath = session };
+        var relayFolderNode = new NetOps.Workspace.Models.SessionNode { Name = "Berlin", FilePath = site, IsFolder = true };
+        var inheritedRelayNode = new NetOps.Workspace.Models.SessionNode { Name = "Switch", Host = "127.0.0.1", FilePath = session };
         Check(relayFolderNode.UsesRelay && inheritedRelayNode.UsesRelay && relayFolderNode.RelayBadgeText == "RELAY", "tree badges show folder relay and inherited device route");
         FolderSettingsRepository.Save(nested, new FolderSettings { ConnectionRoute = "Direct" });
         Check(RelayRouteResolver.Resolve("127.0.0.1", session) == null, "nearest folder Direct overrides parent relay");
@@ -575,9 +575,9 @@ internal static class Program
             await Reject(async () => { using var denied = await client.OpenTcpAsync("192.0.2.1", echoPort, timeout.Token); }, "target allowlist enforced by running API");
             await Reject(async () => { using var denied = await client.OpenTcpAsync("127.0.0.1", 65000, timeout.Token); }, "port allowlist enforced by running API");
             var image = Path.Combine(root, "image.voss"); File.WriteAllBytes(image, data); var stored = await client.UploadImageAsync(image, timeout.Token); Check(stored.Size == data.Length && stored.Sha256 == digest, "HTTPS image staging verifies size and hash"); var reused = await client.UploadImageAsync(image, timeout.Token); Check(reused.AlreadyPresent && reused.Sha256 == digest, "verified relay image cache skips duplicate upload"); await client.DeleteImageAsync(stored.Sha256, timeout.Token);
-            var snmp = await client.PostAsync<System.Text.Json.JsonElement>("snmp/check", new SnmpOperation { Target = "127.0.0.1", Profiles = new() { new ACLISessionManager.Wpf.Models.SnmpProfile { Version = "SNMPv2c", Community = "test" } }, TimeoutMilliseconds = 100, Retries = 0 }, timeout.Token);
+            var snmp = await client.PostAsync<System.Text.Json.JsonElement>("snmp/check", new SnmpOperation { Target = "127.0.0.1", Profiles = new() { new NetOps.Workspace.Models.SnmpProfile { Version = "SNMPv2c", Community = "test" } }, TimeoutMilliseconds = 100, Retries = 0 }, timeout.Token);
             Check(snmp.GetProperty("success").GetBoolean() == false, "relay SNMP timeout returns structured result");
-            var snmpRequest = new SnmpOperation { Target = "127.0.0.1", Port = snmpPort, Profiles = new() { new ACLISessionManager.Wpf.Models.SnmpProfile { Version = "SNMPv2c", Community = "test" } }, Oid = "1.3.6.1.2.1.1.5.0", TimeoutMilliseconds = 1000 };
+            var snmpRequest = new SnmpOperation { Target = "127.0.0.1", Port = snmpPort, Profiles = new() { new NetOps.Workspace.Models.SnmpProfile { Version = "SNMPv2c", Community = "test" } }, Oid = "1.3.6.1.2.1.1.5.0", TimeoutMilliseconds = 1000 };
             var answer = await client.PostAsync<System.Text.Json.JsonElement>("snmp/check", snmpRequest, timeout.Token);
             Check(answer.GetProperty("success").GetBoolean() && answer.GetProperty("value").GetString() == "verification-switch", "SNMP GET reaches local agent through relay");
             snmpRequest.Oid = "1.3.6.1.2.1.1.5";

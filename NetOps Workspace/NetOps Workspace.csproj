@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>NetOps Workspace</AssemblyName>
-    <RootNamespace>ACLISessionManager.Wpf</RootNamespace>
+    <RootNamespace>NetOps.Workspace</RootNamespace>
     <ApplicationIcon>Resources\netops-workspace.ico</ApplicationIcon>
     <Product>NetOps Workspace</Product>
     <Description>Network device operations, access and monitoring workspace</Description>

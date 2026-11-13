@@ -6,11 +6,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using NetOps.Relay.Protocol;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal sealed class WindowsRelayUpdateWindow : Window
     {

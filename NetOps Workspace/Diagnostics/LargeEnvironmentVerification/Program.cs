@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using System.Diagnostics;
 using System.Text;
 

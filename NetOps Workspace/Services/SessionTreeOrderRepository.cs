@@ -1,11 +1,11 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>
     /// Persists the user-defined order of the session tree independently from the

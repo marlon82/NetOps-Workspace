@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Settings" Width="1320" Height="760" MinWidth="1120" MinHeight="680" WindowStartupLocation="CenterOwner">
+<Window x:Class="NetOps.Workspace.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Settings" Width="1320" Height="760" MinWidth="1120" MinHeight="680" WindowStartupLocation="CenterOwner">
     <Grid Margin="26">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

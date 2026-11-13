@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class SettingsWindow
     {

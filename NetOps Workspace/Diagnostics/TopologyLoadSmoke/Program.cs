@@ -12,9 +12,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
-using ACLISessionManager.Wpf;
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 
 internal static class Program
 {

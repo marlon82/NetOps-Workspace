@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Services;
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Services;
+using NetOps.Workspace.Models;
 using System;
 using System.Diagnostics;
 using System.Collections.Generic;
@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class QuickLaunchWindow : Window
     {

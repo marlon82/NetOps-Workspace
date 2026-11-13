@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class TerminalWorkspaceWindow : Window
     {

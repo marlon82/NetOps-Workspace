@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Services;using System;using System.Windows;
-namespace ACLISessionManager.Wpf
+using NetOps.Workspace.Services;using System;using System.Windows;
+namespace NetOps.Workspace
 {
  public partial class AcliAliasWindow:Window
  {

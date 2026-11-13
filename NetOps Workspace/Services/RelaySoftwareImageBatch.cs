@@ -6,10 +6,10 @@ using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using NetOps.Relay.Protocol;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>One verified upload per relay/image/run, reused by all device transfers.</summary>
     internal sealed class RelaySoftwareImageBatch : IAsyncDisposable

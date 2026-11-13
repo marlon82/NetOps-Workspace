@@ -5,11 +5,11 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using NetOps.Relay.Protocol;
 using Renci.SshNet;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static class RoutedSshClients
     {

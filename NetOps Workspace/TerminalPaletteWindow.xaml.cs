@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Services;using System.Collections.ObjectModel;using System.ComponentModel;using System.Linq;using System.Windows;using System.Windows.Controls;using System.Windows.Media;
-namespace ACLISessionManager.Wpf
+using NetOps.Workspace.Services;using System.Collections.ObjectModel;using System.ComponentModel;using System.Linq;using System.Windows;using System.Windows.Controls;using System.Windows.Media;
+namespace NetOps.Workspace
 {
  public partial class TerminalPaletteWindow:Window
  {

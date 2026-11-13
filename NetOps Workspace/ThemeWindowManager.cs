@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public static class ThemeWindowManager
     {

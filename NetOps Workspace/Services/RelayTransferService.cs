@@ -9,7 +9,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal sealed class RelayTransferPreview
     {

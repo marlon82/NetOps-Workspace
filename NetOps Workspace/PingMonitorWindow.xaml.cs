@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,7 +22,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Newtonsoft.Json;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public sealed class RouteLatencyGraph : FrameworkElement
     {

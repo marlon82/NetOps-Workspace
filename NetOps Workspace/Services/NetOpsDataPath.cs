@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>
     /// Resolves the NetOps data directory while preserving the historic

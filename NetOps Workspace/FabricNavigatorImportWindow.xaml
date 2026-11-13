@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.FabricNavigatorImportWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Import FabricNavigator" Width="620" Height="610" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+<Window x:Class="NetOps.Workspace.FabricNavigatorImportWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Import FabricNavigator" Width="620" Height="610" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
     <Grid Margin="26">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel>

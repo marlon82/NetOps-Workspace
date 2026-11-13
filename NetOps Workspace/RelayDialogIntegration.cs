@@ -1,9 +1,9 @@
 ﻿using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class SettingsWindow
     {

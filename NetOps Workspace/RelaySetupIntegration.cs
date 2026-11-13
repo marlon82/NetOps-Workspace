@@ -1,10 +1,10 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using ACLISessionManager.Wpf.Models;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     internal static class RelaySetupIntegration
     {

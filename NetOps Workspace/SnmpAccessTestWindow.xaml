@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.SnmpAccessTestWindow"
+<Window x:Class="NetOps.Workspace.SnmpAccessTestWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SNMP Access Test" Width="1240" Height="760" MinWidth="920" MinHeight="620"

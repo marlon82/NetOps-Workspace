@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class TerminalView
     {

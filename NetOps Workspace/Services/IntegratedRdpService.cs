@@ -1,7 +1,7 @@
 using System;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal static class IntegratedRdpService
     {

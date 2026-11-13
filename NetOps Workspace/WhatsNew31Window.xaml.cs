@@ -1,7 +1,7 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System.Windows;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class WhatsNew31Window : Window
     {

@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.BulkSessionEditWindow"
+<Window x:Class="NetOps.Workspace.BulkSessionEditWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Edit selected sessions" Width="680" Height="920" MinWidth="620" MinHeight="800"

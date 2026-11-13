@@ -1,8 +1,8 @@
-using ACLISessionManager.Wpf.Services;
+using NetOps.Workspace.Services;
 using System;
 using System.Text.Json.Serialization;
 
-namespace ACLISessionManager.Wpf.Models
+namespace NetOps.Workspace.Models
 {
     public sealed class XiqProfile
     {

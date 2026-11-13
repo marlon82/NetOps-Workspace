@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.SnmpCheckerWindow"
+<Window x:Class="NetOps.Workspace.SnmpCheckerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SNMP Checker" Width="980" Height="760" MinWidth="820" MinHeight="650"

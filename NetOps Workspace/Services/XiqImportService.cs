@@ -1,4 +1,4 @@
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Concurrent;
@@ -14,7 +14,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Threading;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public sealed class XiqImportResult { public int Imported { get; set; } public int Skipped { get; set; } }
 

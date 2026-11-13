@@ -7,7 +7,7 @@ using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ACLISessionManager.Wpf
+namespace NetOps.Workspace
 {
     public partial class IpSubnetCalculatorWindow : Window
     {

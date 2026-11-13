@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:model="clr-namespace:ACLISessionManager.Wpf.Models" xmlns:local="clr-namespace:ACLISessionManager.Wpf" Title="NetOps Workspace" Width="1180" Height="740" MinWidth="1050" MinHeight="600" WindowStartupLocation="CenterScreen" Icon="Resources/netops-workspace.ico">
+<Window x:Class="NetOps.Workspace.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:model="clr-namespace:NetOps.Workspace.Models" xmlns:local="clr-namespace:NetOps.Workspace" Title="NetOps Workspace" Width="1180" Height="740" MinWidth="1050" MinHeight="600" WindowStartupLocation="CenterScreen" Icon="Resources/netops-workspace.ico">
     <Window.Resources>
         <local:TreeNodeWidthConverter x:Key="TreeNodeWidthConverter"/>
         <Style x:Key="InfoCard" TargetType="Border">

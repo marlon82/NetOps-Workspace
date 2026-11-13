@@ -1,4 +1,4 @@
-namespace ACLISessionManager.Wpf.Models
+namespace NetOps.Workspace.Models
 {
     public sealed class FolderSessionRow
     {

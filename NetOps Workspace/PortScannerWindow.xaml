@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.PortScannerWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Port Scanner" Width="1260" Height="700" MinWidth="1080" MinHeight="500" WindowStartupLocation="CenterScreen">
+<Window x:Class="NetOps.Workspace.PortScannerWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Port Scanner" Width="1260" Height="700" MinWidth="1080" MinHeight="500" WindowStartupLocation="CenterScreen">
  <Window.Icon>
   <DrawingImage><DrawingImage.Drawing><DrawingGroup>
    <GeometryDrawing Brush="Transparent" Geometry="M3,4 L23,4 L23,19 L19,23 L7,23 L3,19 Z"><GeometryDrawing.Pen><Pen Brush="{DynamicResource AccentBrush}" Thickness="2.2" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>

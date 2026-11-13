@@ -1,5 +1,5 @@
 using System;using System.Collections.Generic;using System.IO;using System.Linq;using System.Text;using System.Text.RegularExpressions;
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public sealed class AcliAliasEntry{public string Name{get;set;}public string Syntax{get;set;}public string Description{get;set;}public string Command{get;set;}public string Source{get;set;}}
     internal static class AcliAliasService

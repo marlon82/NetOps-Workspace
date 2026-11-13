@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     // Shared SNMP engine only needs these settings; no Windows UI, DPAPI or local profiles on Linux.
     internal sealed class AppSettings

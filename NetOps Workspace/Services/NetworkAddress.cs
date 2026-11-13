@@ -2,7 +2,7 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     /// <summary>Shared IPv4, IPv6 and DNS-name formatting. Session files keep an unbracketed host.</summary>
     public static class NetworkAddress

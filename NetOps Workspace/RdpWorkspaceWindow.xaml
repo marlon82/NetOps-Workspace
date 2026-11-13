@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.RdpWorkspaceWindow"
+<Window x:Class="NetOps.Workspace.RdpWorkspaceWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NetOps RDP" Width="1180" Height="780" MinWidth="760" MinHeight="520"

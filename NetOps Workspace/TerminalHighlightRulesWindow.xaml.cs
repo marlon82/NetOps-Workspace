@@ -1,5 +1,5 @@
-using ACLISessionManager.Wpf.Models;using ACLISessionManager.Wpf.Services;using System.Collections.ObjectModel;using System.Linq;using System.Text.RegularExpressions;using System.Windows;using System.Windows.Controls;using System.Windows.Controls.Primitives;using System.Windows.Documents;using System.Windows.Media;using System.Windows.Threading;
-namespace ACLISessionManager.Wpf
+using NetOps.Workspace.Models;using NetOps.Workspace.Services;using System.Collections.ObjectModel;using System.Linq;using System.Text.RegularExpressions;using System.Windows;using System.Windows.Controls;using System.Windows.Controls.Primitives;using System.Windows.Documents;using System.Windows.Media;using System.Windows.Threading;
+namespace NetOps.Workspace
 {
  public partial class TerminalHighlightRulesWindow:Window
  {

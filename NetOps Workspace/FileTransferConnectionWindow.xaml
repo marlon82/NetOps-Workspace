@@ -1,4 +1,4 @@
-<Window x:Class="ACLISessionManager.Wpf.FileTransferConnectionWindow"
+<Window x:Class="NetOps.Workspace.FileTransferConnectionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Open File Transfer" Width="570" Height="430" MinWidth="520" MinHeight="400"

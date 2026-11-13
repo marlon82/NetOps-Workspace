@@ -1,4 +1,4 @@
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal sealed class TerminalPagerInputState
     {

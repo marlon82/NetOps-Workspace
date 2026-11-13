@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     internal sealed record TerminalLogContext(string SessionName, string IP, string WindowName, DateTime Started, string SessionId);
 

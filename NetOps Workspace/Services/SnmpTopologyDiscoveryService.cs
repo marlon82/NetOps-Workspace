@@ -10,12 +10,12 @@ using System.Threading.Tasks;
 using System.Text.Json.Serialization;
 
 #pragma warning disable CS0618 // Legacy MD5/SHA-1/DES remain available for explicitly configured SNMPv3 devices.
-using ACLISessionManager.Wpf.Models;
+using NetOps.Workspace.Models;
 using Lextm.SharpSnmpLib;
 using Lextm.SharpSnmpLib.Messaging;
 using Lextm.SharpSnmpLib.Security;
 
-namespace ACLISessionManager.Wpf.Services
+namespace NetOps.Workspace.Services
 {
     public sealed class SnmpCheckResult
     {
