@@ -28,7 +28,7 @@ namespace NetOps.Workspace
         }
 
         private void ApplyEnglish() => Apply(
-            "What's new / changed / fixed in 3.3.3 Build 3", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
+            "What's new / changed / fixed in 3.3.3 Build 4", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
             new[]
             {
                 Card("\uE943", "Configuration planning toolkit", "A snippet library, template manager, configuration backup library and line-by-line configuration comparison are now available under Configuration & planning."),
@@ -54,7 +54,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplyGerman() => Apply(
-            "Neu / geändert / behoben in 3.3.3 Build 3", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
+            "Neu / geändert / behoben in 3.3.3 Build 4", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
             new[]
             {
                 Card("\uE943", "Werkzeuge fuer die Konfigurationsplanung", "Unter Configuration & planning stehen jetzt Snippet-Bibliothek, Vorlagenverwaltung, Konfigurationssicherungen und ein zeilenweiser Konfigurationsvergleich bereit."),
@@ -80,7 +80,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplyFrench() => Apply(
-            "Nouveautés / modifications / corrections dans 3.3.3 Build 3", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
+            "Nouveautés / modifications / corrections dans 3.3.3 Build 4", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
             new[]
             {
                 Card("\uE943", "Outils de planification de configuration", "Une bibliotheque d'extraits, un gestionnaire de modeles, les sauvegardes de configuration et la comparaison ligne par ligne sont maintenant disponibles."),
@@ -106,7 +106,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplySpanish() => Apply(
-            "Novedades / cambios / correcciones en 3.3.3 Build 3", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
+            "Novedades / cambios / correcciones en 3.3.3 Build 4", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
             new[]
             {
                 Card("\uE943", "Herramientas de planificacion de configuracion", "Ahora hay una biblioteca de fragmentos, un gestor de plantillas, copias de configuracion y comparacion linea por linea."),
