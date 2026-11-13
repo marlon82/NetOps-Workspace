@@ -1728,7 +1728,11 @@ namespace NetOps.Workspace
         private void ReportFeedback_Click(object sender, RoutedEventArgs e) => new ReportFeedbackWindow { Owner = this }.ShowDialog();
         private void SnippetLibrary_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Snippet") { Owner = this }.ShowDialog();
         private void TemplateManager_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Template") { Owner = this }.ShowDialog();
-        private void ConfigurationBackup_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Backup") { Owner = this }.ShowDialog();
+        private void ConfigurationBackup_Click(object sender, RoutedEventArgs e)
+        {
+            var targets = ResolveRunTargets(sender).Where(node => node != null && !node.IsFolder && node.Protocol == 1).Distinct().ToList();
+            new ConfigurationBackupWindow(targets) { Owner = this }.ShowDialog();
+        }
         private void ConfigurationCompare_Click(object sender, RoutedEventArgs e) => new ConfigurationCompareWindow { Owner = this }.ShowDialog();
         private void ExportTreeCsv_Click(object sender, RoutedEventArgs e) => ExportTree("csv");
         private void ExportTreeJson_Click(object sender, RoutedEventArgs e) => ExportTree("json");

@@ -19,6 +19,11 @@ namespace NetOps.Workspace
             Title = "Configuration Compare"; Width = 1180; Height = 760; MinWidth = 820; MinHeight = 560; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this); Content = Build();
         }
+        internal ConfigurationCompareWindow(string baseConfiguration, string changedConfiguration) : this()
+        {
+            left.Text = baseConfiguration ?? string.Empty; right.Text = changedConfiguration ?? string.Empty;
+            Loaded += (_, __) => Compare();
+        }
         private UIElement Build()
         {
             var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

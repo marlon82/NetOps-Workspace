@@ -27,10 +27,48 @@ namespace NetOps.Workspace
             Loaded += (_, __) => LocalizationService.Apply(this);
         }
 
-        internal ConfigurationGeneratorWindow(string template) : this()
+        internal ConfigurationGeneratorWindow(string template) : this() => SetTemplateText(template);
+
+        internal void SetTemplateText(string template) => TemplateBox.Text = template ?? string.Empty;
+
+        internal void ApplyTemplate(PlanningLibraryEntry entry)
         {
-            TemplateBox.Text = template ?? string.Empty;
+            if (entry == null) return;
+            TemplateBox.Text = entry.Content ?? string.Empty;
+            if (entry.VariableColumns?.Count > 0)
+            {
+                columns.Clear();
+                for (var index = 0; index < entry.VariableColumns.Count; index++) columns.Add(new VariableColumn(index + 1, entry.VariableColumns[index]));
+            }
+            AppendLineBreaksBox.IsChecked = entry.AppendLineBreaks;
+            WriteToFileBox.IsChecked = entry.WriteToFile;
+            SplitFilesBox.IsChecked = entry.SplitFiles;
+            FileExtensionBox.Text = string.IsNullOrWhiteSpace(entry.FileExtension) ? "txt" : entry.FileExtension;
         }
+
+        private PlanningLibraryEntry CaptureTemplate() => new PlanningLibraryEntry
+        {
+            Kind = "Template", Content = TemplateBox.Text ?? string.Empty,
+            VariableColumns = columns.Select(column => column.Text).ToList(),
+            AppendLineBreaks = AppendLineBreaksBox.IsChecked == true,
+            WriteToFile = WriteToFileBox.IsChecked == true,
+            SplitFiles = SplitFilesBox.IsChecked == true,
+            FileExtension = FileExtensionBox.Text ?? "txt"
+        };
+
+        private void InsertSnippet_Click(object sender, RoutedEventArgs e) =>
+            new ConfigurationLibraryWindow("Snippet", entry =>
+            {
+                var insertion = entry.Content ?? string.Empty;
+                TemplateBox.SelectedText = insertion + (insertion.EndsWith(Environment.NewLine, StringComparison.Ordinal) ? string.Empty : Environment.NewLine);
+                TemplateBox.Focus();
+            }) { Owner = this }.ShowDialog();
+
+        private void LoadTemplate_Click(object sender, RoutedEventArgs e) =>
+            new ConfigurationLibraryWindow("Template", ApplyTemplate) { Owner = this }.ShowDialog();
+
+        private void SaveTemplate_Click(object sender, RoutedEventArgs e) =>
+            new ConfigurationLibraryWindow("Template", null, CaptureTemplate()) { Owner = this }.ShowDialog();
 
         private void AddColumn_Click(object sender, RoutedEventArgs e) => columns.Add(new VariableColumn(columns.Count + 1, string.Empty));
         private void RemoveColumn_Click(object sender, RoutedEventArgs e) { if (columns.Count > 1) columns.RemoveAt(columns.Count - 1); Renumber(); }

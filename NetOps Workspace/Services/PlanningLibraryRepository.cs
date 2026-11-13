@@ -14,6 +14,11 @@ namespace NetOps.Workspace.Services
         public string Name { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
         public string Content { get; set; } = string.Empty;
+        public List<string> VariableColumns { get; set; } = new List<string>();
+        public bool AppendLineBreaks { get; set; } = true;
+        public bool WriteToFile { get; set; }
+        public bool SplitFiles { get; set; }
+        public string FileExtension { get; set; } = "txt";
         public DateTime UpdatedUtc { get; set; } = DateTime.UtcNow;
     }
 
