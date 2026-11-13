@@ -1289,11 +1289,46 @@ namespace NetOps.Workspace
             }
         }
 
-        void RefreshDeviceTypeFilter()
+        async void RefreshDeviceTypeFilter()
         {
             UpdateDeviceTypeFilterText();
-            if (IsLoaded && items.Count > 0)
-                Draw(true);
+            if (!IsLoaded || items.Count == 0)
+                return;
+            await RefreshTopologyWithProgressAsync(() => Draw(true));
+        }
+
+        async Task RefreshTopologyWithProgressAsync(Action refresh)
+        {
+            if (refresh == null)
+                return;
+            TopologyRefreshTitle.Text = LocalizationService.Language switch
+            {
+                "de" => "Topologie wird aktualisiert",
+                "fr" => "Mise à jour de la topologie",
+                "es" => "Actualizando topología",
+                _ => "Updating topology",
+            };
+            TopologyRefreshDetail.Text = LocalizationService.Language switch
+            {
+                "de" => "Darstellung und Layout werden neu berechnet…",
+                "fr" => "Recalcul de l’affichage et de la disposition…",
+                "es" => "Recalculando la vista y el diseño…",
+                _ => "Recalculating the view and layout…",
+            };
+            TopologyRefreshOverlay.Visibility = Visibility.Visible;
+            Mouse.OverrideCursor = Cursors.Wait;
+            try
+            {
+                // Give WPF a render pass before the synchronous topology rebuild
+                // occupies the UI thread for large maps.
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+                refresh();
+            }
+            finally
+            {
+                TopologyRefreshOverlay.Visibility = Visibility.Collapsed;
+                Mouse.OverrideCursor = null;
+            }
         }
 
         void InstallHiddenDevicesStatus()
@@ -9582,9 +9617,10 @@ namespace NetOps.Workspace
             }
         }
 
-        void RefreshLayout_Click(object s, RoutedEventArgs e) => Draw();
+        async void RefreshLayout_Click(object s, RoutedEventArgs e) =>
+            await RefreshTopologyWithProgressAsync(() => Draw());
 
-        void LayoutBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        async void LayoutBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (IsLoaded && string.IsNullOrWhiteSpace(branchLayoutOverride))
             {
@@ -9594,60 +9630,64 @@ namespace NetOps.Workspace
             }
             if (IsLoaded && items.Count > 0)
             {
-                if (expandedGroupParent != null)
+                await RefreshTopologyWithProgressAsync(() =>
                 {
-                    ApplyGroupedBranchLayout();
-                    Draw(true);
-                }
-                else
-                    Draw();
+                    if (expandedGroupParent != null)
+                    {
+                        ApplyGroupedBranchLayout();
+                        Draw(true);
+                    }
+                    else
+                        Draw();
+                });
             }
         }
 
-        void NodeStyleBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        async void NodeStyleBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (IsLoaded && items.Count > 0)
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
         }
 
-        void NodeLabelToggle_Click(object sender, RoutedEventArgs e)
+        async void NodeLabelToggle_Click(object sender, RoutedEventArgs e)
         {
             var saved = AppSettings.Load();
             saved.TopologyNodeLabel = NodeLabelToggle?.IsChecked == true ? "Name" : "IP";
             saved.Save();
             if (IsLoaded && items.Count > 0)
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
         }
 
-        void LinkSpeed_Click(object s, RoutedEventArgs e)
+        async void LinkSpeed_Click(object s, RoutedEventArgs e)
         {
             var saved = AppSettings.Load();
             saved.TopologyShowPortLabels = LinkSpeedBox?.IsChecked == true;
             saved.Save();
-            Draw(true);
+            if (IsLoaded && items.Count > 0)
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
         }
 
-        void LinkDisplayMode_Click(object sender, RoutedEventArgs e)
+        async void LinkDisplayMode_Click(object sender, RoutedEventArgs e)
         {
             var saved = AppSettings.Load();
             saved.TopologyLinkColorMode = LinkDisplayModeToggle?.IsChecked == true ? "Type" : "Speed";
             saved.Save();
             if (IsLoaded && items.Count > 0)
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
             else
                 UpdateLinkLegend();
         }
 
-        void AnimationToggle_Click(object sender, RoutedEventArgs e)
+        async void AnimationToggle_Click(object sender, RoutedEventArgs e)
         {
             var saved = AppSettings.Load();
             saved.TopologyAnimations = AnimationToggle?.IsChecked == true;
             saved.Save();
             if (IsLoaded && items.Count > 0)
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
         }
 
-        void NodeGroupingToggle_Click(object sender, RoutedEventArgs e)
+        async void NodeGroupingToggle_Click(object sender, RoutedEventArgs e)
         {
             var saved = AppSettings.Load();
             saved.TopologyGroupLargeBranches = NodeGroupingToggle?.IsChecked == true;
@@ -9655,7 +9695,7 @@ namespace NetOps.Workspace
             if (expandedGroupParent != null)
                 ExitGroupedBranch();
             if (IsLoaded && items.Count > 0)
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
         }
 
         void ApplyManualGroupCollapse()
