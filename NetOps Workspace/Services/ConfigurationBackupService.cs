@@ -42,6 +42,13 @@ namespace NetOps.Workspace.Services
                 ssh.Connect();
                 using var shell = ssh.CreateShellStream("netops-config-backup", 220, 60, 2400, 1400, 1024 * 1024);
                 ReadUntilQuiet(shell, TimeSpan.FromSeconds(5), token);
+                shell.WriteLine("enable"); shell.Flush();
+                var enableOutput = ReadUntilQuiet(shell, TimeSpan.FromSeconds(5), token);
+                if (Regex.IsMatch(enableOutput ?? string.Empty, @"(?im)password\s*[:>]\s*$"))
+                {
+                    shell.WriteLine(credentials.Password ?? string.Empty); shell.Flush();
+                    ReadUntilQuiet(shell, TimeSpan.FromSeconds(5), token);
+                }
                 shell.WriteLine(PagingCommand(session)); shell.Flush();
                 ReadUntilQuiet(shell, TimeSpan.FromSeconds(5), token);
                 shell.WriteLine(command); shell.Flush();
