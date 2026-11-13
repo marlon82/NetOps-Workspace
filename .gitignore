@@ -244,6 +244,7 @@ NetOps Relay Windows/Diagnostics/SmokeFinal/
 
 # Generated publish and manual test packages
 NetOps Workspace/artifacts/
+/work/
 *.publishsettings
 orleans.codegen.cs
 
