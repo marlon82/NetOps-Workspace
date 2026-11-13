@@ -10829,8 +10829,8 @@ namespace NetOps.Workspace
                     new XAttribute("vertex", "1"),
                     new XAttribute("parent", "1"),
                     new XAttribute("netopsGroupType", "ManualDeviceGroup"),
-                    new XAttribute("netopsGroupId", group.SourceId ?? ""),
-                    new XAttribute("netopsGroupName", group.Name ?? ""),
+                    new XAttribute("netopsGroupId", XmlTextSanitizer.Sanitize(group.SourceId)),
+                    new XAttribute("netopsGroupName", XmlTextSanitizer.Sanitize(group.Name)),
                     new XAttribute("netopsGroupCollapsed", group.Collapsed),
                     new XAttribute("netopsDeviceCount", group.Nodes.Count),
                     new XElement("mxGeometry",
@@ -10882,9 +10882,9 @@ namespace NetOps.Workspace
                     new XAttribute("style", style),
                     new XAttribute("vertex", "1"),
                     new XAttribute("parent", nodeParent),
-                    new XAttribute("netopsName", item.Name ?? ""),
-                    new XAttribute("netopsHost", item.Host ?? ""),
-                    new XAttribute("netopsType", item.Type ?? ""),
+                    new XAttribute("netopsName", XmlTextSanitizer.Sanitize(item.Name)),
+                    new XAttribute("netopsHost", XmlTextSanitizer.Sanitize(item.Host)),
+                    new XAttribute("netopsType", XmlTextSanitizer.Sanitize(item.Type)),
                     new XElement("mxGeometry",
                         new XAttribute("x", Math.Round(nodeX, 2)),
                         new XAttribute("y", Math.Round(nodeY, 2)),
@@ -10983,7 +10983,7 @@ namespace NetOps.Workspace
                     new XAttribute("parent", "1"),
                     new XAttribute("source", ids[link.A]),
                     new XAttribute("target", ids[link.B]),
-                    new XAttribute("netopsKind", link.Kind ?? ""),
+                    new XAttribute("netopsKind", XmlTextSanitizer.Sanitize(link.Kind)),
                     new XElement("mxGeometry",
                         new XAttribute("relative", "1"),
                         new XAttribute("as", "geometry"))));
@@ -11358,7 +11358,7 @@ namespace NetOps.Workspace
         }
 
         static string DrawIoHtml(string value) =>
-            (value ?? "")
+            XmlTextSanitizer.Sanitize(value)
                 .Replace("&", "&amp;", StringComparison.Ordinal)
                 .Replace("<", "&lt;", StringComparison.Ordinal)
                 .Replace(">", "&gt;", StringComparison.Ordinal);
