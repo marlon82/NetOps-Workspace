@@ -1912,7 +1912,10 @@ namespace NetOps.Workspace
             SetContextVisibility(menu, "ContextSequentialPorts", targets.Count >= 2);
             SetContextVisibility(menu, "ContextClone", singleSession && !node.IsFavoriteLink);
             SetContextVisibility(menu, "ContextDelete", !node.IsFavoriteFolder && !node.IsFavoriteLink);
-            var canResync = !multiple && isFolder && ResolveExactXiqProfile(node) != null;
+            // The command belongs to the folder that opened the context menu.
+            // Keep it available even when that folder is part of a previous
+            // multi-selection; the handler deliberately resolves this node only.
+            var canResync = isFolder && ResolveExactXiqProfile(node) != null;
             var canFabricResync = !multiple && isFolder && ResolveExactFabricNavigatorProfile(node) != null;
             SetContextVisibility(menu, "ContextXiqResync", canResync);
             SetContextVisibility(menu, "ContextFabricResync", canFabricResync);
