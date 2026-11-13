@@ -1727,7 +1727,6 @@ namespace NetOps.Workspace
         private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
         private void ReportFeedback_Click(object sender, RoutedEventArgs e) => new ReportFeedbackWindow { Owner = this }.ShowDialog();
         private void SnippetLibrary_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Snippet") { Owner = this }.ShowDialog();
-        private void TemplateManager_Click(object sender, RoutedEventArgs e) => new ConfigurationLibraryWindow("Template") { Owner = this }.ShowDialog();
         private void ConfigurationBackup_Click(object sender, RoutedEventArgs e)
         {
             var targets = ResolveRunTargets(sender).Where(node => node != null && !node.IsFolder && node.Protocol == 1).Distinct().ToList();
@@ -2044,7 +2043,6 @@ namespace NetOps.Workspace
             AccessConfigurationToolsMenu.Header = "Device Actions";
             AccessConfigurationToolsMenu.Items.Remove(ConfigGeneratorMenuItem);
             AccessConfigurationToolsMenu.Items.Remove(SnippetLibraryMenuItem);
-            AccessConfigurationToolsMenu.Items.Remove(TemplateManagerMenuItem);
             AccessConfigurationToolsMenu.Items.Remove(ConfigurationBackupMenuItem);
             AccessConfigurationToolsMenu.Items.Remove(ConfigurationCompareMenuItem);
             menu.Items.Remove(MainFileTransferTool);
@@ -2068,7 +2066,6 @@ namespace NetOps.Workspace
             };
             configuration.Items.Add(ConfigGeneratorMenuItem);
             configuration.Items.Add(SnippetLibraryMenuItem);
-            configuration.Items.Add(TemplateManagerMenuItem);
             configuration.Items.Add(new Separator());
             configuration.Items.Add(ConfigurationBackupMenuItem);
             configuration.Items.Add(ConfigurationCompareMenuItem);
