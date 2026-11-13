@@ -11864,10 +11864,26 @@ namespace NetOps.Workspace
 
         async Task LoadTopologyFromFileAsync(string fileName, bool showErrors)
         {
+            TopologyRefreshTitle.Text = LocalizationService.Language switch
+            {
+                "de" => "Topologie wird geladen",
+                "fr" => "Chargement de la topologie",
+                "es" => "Cargando topología",
+                _ => "Loading topology",
+            };
+            TopologyRefreshDetail.Text = LocalizationService.Language switch
+            {
+                "de" => "Topologiedatei wird gelesen…",
+                "fr" => "Lecture du fichier de topologie…",
+                "es" => "Leyendo el archivo de topología…",
+                _ => "Reading the topology file…",
+            };
+            TopologyRefreshOverlay.Visibility = Visibility.Visible;
+            Mouse.OverrideCursor = Cursors.Wait;
             try
             {
                 StatusText.Text = "Loading topology\u2026";
-                await Dispatcher.Yield(DispatcherPriority.Render);
+                await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
                 var json = await File.ReadAllTextAsync(fileName);
                 var parsed = await Task.Run(() => ParseTopologyJson(json));
                 var file = parsed.File;
@@ -11948,6 +11964,13 @@ namespace NetOps.Workspace
                     device.MatchedSshProfileName = "Direct credentials";
                 }
                 ReconcileLoadedRemoteAreaLinks();
+                TopologyRefreshDetail.Text = LocalizationService.Language switch
+                {
+                    "de" => "Darstellung und Layout werden aufgebaut…",
+                    "fr" => "Création de l’affichage et de la disposition…",
+                    "es" => "Creando la vista y el diseño…",
+                    _ => "Building the view and layout…",
+                };
                 StatusText.Text = "Rendering optimized topology\u2026";
                 await Dispatcher.Yield(DispatcherPriority.Render);
                 SnmpTopologyDiscoveryService.AppendRelatedLog(
@@ -11975,6 +11998,11 @@ namespace NetOps.Workspace
                         "The topology could not be loaded:" + Environment.NewLine + ex.Message,
                         ModernMessageKind.Error
                     );
+            }
+            finally
+            {
+                TopologyRefreshOverlay.Visibility = Visibility.Collapsed;
+                Mouse.OverrideCursor = null;
             }
         }
 
