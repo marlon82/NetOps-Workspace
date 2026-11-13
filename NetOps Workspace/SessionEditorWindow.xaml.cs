@@ -160,5 +160,6 @@ namespace NetOps.Workspace
         }
         private static string Safe(string value) { foreach (var character in Path.GetInvalidFileNameChars()) value = value.Replace(character, '_'); return value; }
         private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
+        private void RelayInfo_Click(object sender, RoutedEventArgs e) => new RelayHelpWindow { Owner = this }.ShowDialog();
     }
 }

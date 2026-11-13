@@ -126,7 +126,12 @@
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel x:Name="RelayRoutePanel" Grid.Column="6" Visibility="Collapsed">
-                                <TextBlock Text="CONNECTION ROUTE" Style="{StaticResource SessionFieldLabel}"/>
+                                <DockPanel LastChildFill="False">
+                                    <TextBlock Text="CONNECTION ROUTE" Style="{StaticResource SessionFieldLabel}" VerticalAlignment="Center"/>
+                                    <Button DockPanel.Dock="Right" Width="22" Height="22" Padding="0" Margin="6,-4,0,2" Style="{StaticResource CommandButton}" Click="RelayInfo_Click" ToolTip="Learn how NetOps Relay and connection routes work">
+                                        <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
+                                </DockPanel>
                                 <ComboBox x:Name="RelayRouteBox" Style="{StaticResource SessionComboBox}"/>
                             </StackPanel>
                         </Grid>
