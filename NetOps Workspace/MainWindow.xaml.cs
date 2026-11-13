@@ -1967,6 +1967,7 @@ namespace NetOps.Workspace
                 }
                 SetContextVisibility(toolOwner, "ToolSaveReboot", fabricCliTargets.Count > 0 && !pinnedActions.Contains("SaveReboot"));
                 SetContextVisibility(toolOwner, "ToolCommandRunner", commandTargets.Count > 0 && !pinnedActions.Contains("CommandRunner"));
+                SetContextVisibility(toolOwner, "ToolConfigurationBackup", fileTransferTargets.Count > 0);
                 UpdateToolGroupVisibility(toolOwner, "ToolMonitoring");
                 UpdateToolGroupVisibility(toolOwner, "ToolDiscoveryDiagnostics");
                 UpdateToolGroupVisibility(toolOwner, "ToolAccessConfiguration");

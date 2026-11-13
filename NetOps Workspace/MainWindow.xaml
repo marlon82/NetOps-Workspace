@@ -137,6 +137,7 @@
                                 <MenuItem.Icon><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
                                 <MenuItem Header="Web" Click="ContextHttps_Click" Tag="ToolWeb"><MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                                 <MenuItem Header="Command Runner…" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH or Telnet devices" Tag="ToolCommandRunner"><MenuItem.Icon><Image Source="Resources/command-runner.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Configuration Backup…" Click="ConfigurationBackup_Click" ToolTip="Capture running configurations from the selected SSH devices" Tag="ToolConfigurationBackup"><MenuItem.Icon><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
                                 <MenuItem Header="Save &amp; Reboot…" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine / VOSS devices" Tag="ToolSaveReboot"><MenuItem.Icon><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                             </MenuItem>
                             <Separator/>
@@ -680,6 +681,7 @@
                                                 <MenuItem.Icon><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
                                                 <MenuItem Header="Web" Click="ContextHttps_Click" Tag="ToolWeb"><MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                                                 <MenuItem Header="Command Runner…" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH or Telnet devices" Tag="ToolCommandRunner"><MenuItem.Icon><Image Source="Resources/command-runner.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="Configuration Backup…" Click="ConfigurationBackup_Click" ToolTip="Capture running configurations from the selected SSH devices" Tag="ToolConfigurationBackup"><MenuItem.Icon><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
                                                 <MenuItem Header="Save &amp; Reboot…" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine / VOSS devices" Tag="ToolSaveReboot"><MenuItem.Icon><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                                             </MenuItem>
                                             <Separator/>
