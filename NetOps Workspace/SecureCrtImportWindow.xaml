@@ -1,0 +1,51 @@
+<Window x:Class="ACLISessionManager.Wpf.SecureCrtImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Import SecureCRT"
+        Width="570"
+        Height="405"
+        MinWidth="570"
+        MinHeight="385"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Import from SecureCRT" FontSize="25" FontWeight="SemiBold"/>
+        <TextBlock Grid.Row="1" Text="Convert SecureCRT sessions into the ACLI session hierarchy."
+                   Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,22"/>
+
+        <TextBlock Grid.Row="2" Text="SOURCE FOLDER" Style="{StaticResource Caption}"/>
+        <Grid Grid.Row="3" Margin="0,6,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="Source"/>
+            <Button Grid.Column="1" Style="{StaticResource CommandButton}"
+                    Margin="8,0,0,0" Click="Browse_Click">Browse…</Button>
+        </Grid>
+
+        <TextBlock Grid.Row="4" Text="NEW ROOT FOLDER" Style="{StaticResource Caption}"/>
+        <TextBox Grid.Row="5" x:Name="Root" Text="SecureCRT" Margin="0,6,0,16"/>
+        <CheckBox Style="{StaticResource ModernToggleCheckBox}" Grid.Row="6" x:Name="SupportedOnly" IsChecked="True"
+                  Content="Import only SSH, Telnet and RDP"/>
+        <TextBlock Grid.Row="7" x:Name="Status" Foreground="{DynamicResource SecondaryBrush}"
+                   Margin="0,10,0,8" TextWrapping="Wrap"/>
+
+        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button>
+            <Button Style="{StaticResource PrimaryButton}" Margin="0" Click="Import_Click">Import</Button>
+        </StackPanel>
+    </Grid>
+</Window>

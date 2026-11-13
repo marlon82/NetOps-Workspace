@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>NetOps.Relay</AssemblyName>
+    <DefineConstants>$(DefineConstants);NETOPS_RELAY</DefineConstants>
+    <Version>0.1.28</Version>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.7" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <Compile Include="..\NetOps Workspace\Services\RelayContracts.cs" Link="Shared\RelayContracts.cs" />
+    <Compile Include="..\NetOps Workspace\Services\SnmpTopologyDiscoveryService.cs" Link="Shared\SnmpTopologyDiscoveryService.cs" />
+    <Compile Include="..\NetOps Workspace\Services\NetworkAddress.cs" Link="Shared\NetworkAddress.cs" />
+    <Compile Include="..\NetOps Workspace\Services\DeviceModelNormalizer.cs" Link="Shared\DeviceModelNormalizer.cs" />
+    <Compile Include="..\NetOps Workspace\Services\ExtremeProductOidCatalog.cs" Link="Shared\ExtremeProductOidCatalog.cs" />
+    <Compile Include="..\NetOps Workspace\Services\ExtremeProductOidCatalog.Data.cs" Link="Shared\ExtremeProductOidCatalog.Data.cs" />
+    <Compile Include="..\NetOps Workspace\Services\RapidCityProductOidCatalog.cs" Link="Shared\RapidCityProductOidCatalog.cs" />
+    <Compile Include="..\NetOps Workspace\Services\LldpNeighborIdentity.cs" Link="Shared\LldpNeighborIdentity.cs" />
+    <Compile Include="..\NetOps Workspace\Services\TopologyInterfaceIdentity.cs" Link="Shared\TopologyInterfaceIdentity.cs" />
+    <Compile Include="..\NetOps Workspace\Models\SnmpProfile.cs" Link="Shared\SnmpProfile.cs" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="..\NetOps Workspace\Services\SnmpProfileSelection.cs" Link="SnmpProfileSelection.cs" /></ItemGroup>
+</Project>

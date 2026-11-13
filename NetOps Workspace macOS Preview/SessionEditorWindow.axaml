@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="NetOpsWorkspace.MacPreview.SessionEditorWindow" Title="Session" Width="690" Height="720" MinWidth="620" MinHeight="650" Background="{DynamicResource WorkspaceBackground}" Foreground="{DynamicResource WorkspaceText}" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+    <StackPanel><TextBlock x:Name="TitleText" Text="New session" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Connection, device and metadata settings" Foreground="{DynamicResource WorkspaceMuted}" Margin="0,4,0,18"/></StackPanel>
+    <ScrollViewer Grid.Row="1"><Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="12">
+      <StackPanel Grid.ColumnSpan="2"><TextBlock Text="NAME" Classes="label"/><TextBox x:Name="NameBox"/></StackPanel>
+      <StackPanel Grid.Row="1"><TextBlock Text="HOST / IP" Classes="label"/><TextBox x:Name="HostBox"/></StackPanel>
+      <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Text="PORT" Classes="label"/><NumericUpDown x:Name="PortBox" Minimum="1" Maximum="65535" Value="22"/></StackPanel>
+      <StackPanel Grid.Row="2"><TextBlock Text="PROTOCOL" Classes="label"/><ComboBox x:Name="ProtocolBox" SelectedIndex="0"><ComboBoxItem>SSH</ComboBoxItem><ComboBoxItem>Telnet</ComboBoxItem><ComboBoxItem>RDP</ComboBoxItem><ComboBoxItem>Terminal server</ComboBoxItem></ComboBox></StackPanel>
+      <StackPanel Grid.Row="2" Grid.Column="1"><TextBlock Text="USERNAME" Classes="label"/><TextBox x:Name="UsernameBox"/></StackPanel>
+      <StackPanel Grid.Row="3"><TextBlock Text="WEB" Classes="label"/><ComboBox x:Name="WebSchemeBox" SelectedIndex="0"><ComboBoxItem>HTTPS</ComboBoxItem><ComboBoxItem>HTTP</ComboBoxItem></ComboBox></StackPanel>
+      <StackPanel Grid.Row="3" Grid.Column="1"><TextBlock Text="WEB PORT" Classes="label"/><NumericUpDown x:Name="WebPortBox" Minimum="1" Maximum="65535" Value="443"/></StackPanel>
+      <StackPanel Grid.Row="4"><TextBlock Text="DEVICE TYPE / DESCRIPTION" Classes="label"/><TextBox x:Name="DeviceTypeBox"/></StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="1"><TextBlock Text="SNMP PROFILE ID" Classes="label"/><TextBox x:Name="SnmpBox"/></StackPanel>
+      <StackPanel Grid.Row="5"><TextBlock Text="SOFTWARE" Classes="label"/><TextBox x:Name="VersionBox"/></StackPanel>
+      <StackPanel Grid.Row="5" Grid.Column="1"><TextBlock Text="SYSTEM UPTIME" Classes="label"/><TextBox x:Name="UptimeBox"/></StackPanel>
+      <StackPanel Grid.Row="6"><TextBlock Text="LOCATION" Classes="label"/><TextBox x:Name="LocationBox"/></StackPanel>
+        <StackPanel Grid.Row="6" Grid.Column="1"><TextBlock Text="FOLDER (RELATIVE)" Classes="label"/><TextBox x:Name="FolderBox" PlaceholderText="e.g. Lab/Switches"/></StackPanel>
+    </Grid></ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9" Margin="0,18,0,0"><TextBlock x:Name="ValidationText" Foreground="#FF6B6B" VerticalAlignment="Center" Margin="0,0,12,0"/><Button Click="Cancel_Click">Cancel</Button><Button Click="Save_Click" Background="{DynamicResource WorkspaceAccent}" Foreground="White">Save</Button></StackPanel>
+  </Grid>
+</Window>

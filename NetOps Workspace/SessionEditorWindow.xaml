@@ -1,0 +1,242 @@
+<Window x:Class="ACLISessionManager.Wpf.SessionEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ACLISessionManager.Wpf"
+        Title="Session" Width="980" Height="780" MinWidth="820" MinHeight="650"
+        WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <Style x:Key="SessionSection" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ElevatedBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="9"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="SessionSectionHeading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SessionSectionIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SessionFieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
+        <Style x:Key="SessionTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SessionPasswordBox" TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SessionComboBox" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Padding" Value="9,4"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="22,18,22,10">
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock x:Name="Heading" Text="New session" FontSize="26" FontWeight="SemiBold"/>
+                        <TextBlock Text="Connection, routing and authentication settings" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border Style="{StaticResource SessionSection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE713;" Style="{StaticResource SessionSectionIcon}"/>
+                            <TextBlock Text="IDENTITY" Style="{StaticResource SessionSectionHeading}"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="5*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="4*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="2.4*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="NAME" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="NameBox" Style="{StaticResource SessionTextBox}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="DEVICE TYPE / DESCRIPTION" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="DeviceTypeBox" Style="{StaticResource SessionTextBox}" ToolTip="Optional description shown in the tree and tooltip"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="DEVICE ICON" Style="{StaticResource SessionFieldLabel}"/>
+                                <ComboBox x:Name="DeviceIconBox" Style="{StaticResource SessionComboBox}">
+                                    <ComboBoxItem Tag="Automatic"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Automatic"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="Laptop"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Laptop" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Laptop"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="Endpoint"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Endpoint" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Endpoint"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="Switch"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Switch" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Switch"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="AccessPoint"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="AccessPoint" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Access Point"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="Firewall"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Firewall" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Firewall"/></StackPanel></ComboBoxItem>
+                                    <ComboBoxItem Tag="Server"><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Server" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock Text="Server"/></StackPanel></ComboBoxItem>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SessionSection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE968;" Style="{StaticResource SessionSectionIcon}"/>
+                            <TextBlock Text="CONNECTION" Style="{StaticResource SessionSectionHeading}"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="3.2*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="1.1*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="2.2*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="3.5*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="HOST" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="HostBox" Style="{StaticResource SessionTextBox}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PORT" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="PortBox" Text="22" Style="{StaticResource SessionTextBox}" ToolTip="Session connection port"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="PROTOCOL" Style="{StaticResource SessionFieldLabel}"/>
+                                <ComboBox x:Name="ProtocolBox" Style="{StaticResource SessionComboBox}" SelectionChanged="Protocol_Changed">
+                                    <ComboBoxItem IsSelected="True">SSH</ComboBoxItem><ComboBoxItem>Telnet</ComboBoxItem><ComboBoxItem>RDP</ComboBoxItem><ComboBoxItem>Terminal server</ComboBoxItem>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel x:Name="RelayRoutePanel" Grid.Column="6" Visibility="Collapsed">
+                                <TextBlock Text="CONNECTION ROUTE" Style="{StaticResource SessionFieldLabel}"/>
+                                <ComboBox x:Name="RelayRouteBox" Style="{StaticResource SessionComboBox}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.2*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="1.2*"/><ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="6.4*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="WEB PROTOCOL" Style="{StaticResource SessionFieldLabel}"/>
+                                <ComboBox x:Name="WebProtocolBox" Style="{StaticResource SessionComboBox}" SelectionChanged="WebProtocol_Changed"><ComboBoxItem Tag="https" IsSelected="True">HTTPS</ComboBoxItem><ComboBoxItem Tag="http">HTTP</ComboBoxItem></ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="WEB PORT" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="HttpsPortBox" Text="443" Style="{StaticResource SessionTextBox}" ToolTip="Port used by the Web action"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="CONTAINING WINDOW" Style="{StaticResource SessionFieldLabel}"/>
+                                <ComboBox x:Name="ContainingWindowBox" Style="{StaticResource SessionComboBox}" IsEditable="True" ToolTip="Leave empty to use the selected or default containing window"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SessionSection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE8D7;" Style="{StaticResource SessionSectionIcon}"/>
+                            <TextBlock Text="PROFILES AND AUTHENTICATION" Style="{StaticResource SessionSectionHeading}"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel x:Name="SshProfilePanel">
+                                <TextBlock Text="SSH PROFILE" Style="{StaticResource SessionFieldLabel}"/>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="ProfileBox" Style="{StaticResource SessionComboBox}" SelectionChanged="Profile_Changed"/>
+                                    <Button x:Name="EditSshProfileButton" Grid.Column="1" Style="{StaticResource CommandButton}" Width="38" Margin="7,0,0,0" Padding="0" Click="EditSshProfile_Click" ToolTip="Edit selected SSH profile"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel x:Name="SnmpProfilePanel" Grid.Column="2">
+                                <TextBlock Text="SNMP PROFILE" Style="{StaticResource SessionFieldLabel}"/>
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="SnmpProfileBox" DisplayMemberPath="Name" Style="{StaticResource SessionComboBox}" SelectionChanged="SnmpProfile_Changed" ToolTip="Preferred SNMP profile used by topology discovery and polling"/>
+                                    <Button x:Name="EditSnmpProfileButton" Grid.Column="1" Style="{StaticResource CommandButton}" Width="38" Margin="7,0,0,0" Padding="0" Click="EditSnmpProfile_Click" ToolTip="Edit selected SNMP profile"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="USERNAME" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="UserBox" Style="{StaticResource SessionTextBox}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="PASSWORD" Style="{StaticResource SessionFieldLabel}"/>
+                                <PasswordBox x:Name="PassBox" Style="{StaticResource SessionPasswordBox}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="SessionBehaviorSection" Style="{StaticResource SessionSection}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="&#xE9F5;" Style="{StaticResource SessionSectionIcon}"/>
+                            <TextBlock Text="SESSION BEHAVIOR" Style="{StaticResource SessionSectionHeading}"/>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="TopologyPollingBox" Content="Include in topology polling" IsChecked="True" Checked="TopologyPolling_Changed" Unchecked="TopologyPolling_Changed"/>
+                                <StackPanel Margin="24,8,0,0">
+                                    <TextBlock Text="POLLING INTERVAL" Style="{StaticResource SessionFieldLabel}"/>
+                                    <ComboBox x:Name="TopologyPollingIntervalBox" Style="{StaticResource SessionComboBox}">
+                                        <ComboBoxItem Tag="" IsSelected="True">Use topology default</ComboBoxItem>
+                                        <ComboBoxItem Tag="1">1 minute</ComboBoxItem><ComboBoxItem Tag="2">2 minutes</ComboBoxItem><ComboBoxItem Tag="5">5 minutes</ComboBoxItem><ComboBoxItem Tag="10">10 minutes</ComboBoxItem><ComboBoxItem Tag="15">15 minutes</ComboBoxItem><ComboBoxItem Tag="30">30 minutes</ComboBoxItem><ComboBoxItem Tag="60">60 minutes</ComboBoxItem>
+                                    </ComboBox>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="InteractiveBox" Content="Interactive terminal mode" IsChecked="True"/>
+                                <TextBlock Text="Enables ACLI features such as alias commands and interactive command handling." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}" Margin="24,7,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <Expander Margin="0,12,0,0">
+                            <Expander.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                                    <TextBlock Text="Advanced settings" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+                                </StackPanel>
+                            </Expander.Header>
+                            <StackPanel Margin="0,10,0,0">
+                                <TextBlock Text="SOCKETS" Style="{StaticResource SessionFieldLabel}"/>
+                                <TextBox x:Name="SocketsBox" Style="{StaticResource SessionTextBox}" ToolTip="Optional socket configuration"/>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="22,12">
+            <Grid>
+                <TextBlock Text="Required fields are validated when the session is saved." Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button>
+                    <Button Style="{StaticResource PrimaryButton}" Margin="0" Click="Save_Click">Save session</Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>NetOps Workspace</string>
+  <key>CFBundleDisplayName</key><string>NetOps Workspace</string>
+  <key>CFBundleIdentifier</key><string>de.netopsworkspace.macos</string>
+  <key>CFBundleVersion</key><string>3.2.1.12</string>
+  <key>CFBundleShortVersionString</key><string>3.2.1.12 Preview</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>NetOps Workspace</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict>
+</plist>

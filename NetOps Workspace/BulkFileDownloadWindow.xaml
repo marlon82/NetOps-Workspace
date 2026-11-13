@@ -1,0 +1,22 @@
+<Window x:Class="ACLISessionManager.Wpf.BulkFileDownloadWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Download files from selected devices" Width="620" Height="700" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+ <Grid Background="{DynamicResource BackgroundBrush}" Margin="24"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <TextBlock Text="Download from selected devices" FontSize="25" FontWeight="SemiBold"/>
+  <TextBlock Grid.Row="1" Text="Choose which files should be collected. A separate folder will be created for every device." Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Margin="0,7,0,18"/>
+  <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16"><StackPanel>
+   <TextBlock Text="FILE CATEGORIES" Style="{StaticResource Caption}" Margin="0,0,0,10"/>
+   <CheckBox x:Name="LogsBox" IsChecked="True" Margin="0,0,0,10"><StackPanel><TextBlock Text="Logs" FontWeight="SemiBold"/><TextBlock Text="log.* directly in /intflash and /intflash/shared" Foreground="{DynamicResource SecondaryBrush}" FontSize="12"/></StackPanel></CheckBox>
+   <CheckBox x:Name="ConfigsBox" IsChecked="True" Margin="0,0,0,6" Checked="ConfigsBox_Changed" Unchecked="ConfigsBox_Changed"><StackPanel><TextBlock Text="Configs" FontWeight="SemiBold"/><TextBlock Text="*.cfg directly in /intflash and /intflash/shared, plus *.tgz in /intflash" Foreground="{DynamicResource SecondaryBrush}" FontSize="12" TextWrapping="Wrap"/></StackPanel></CheckBox>
+   <StackPanel x:Name="FabricEngineConfigOptions" Margin="26,0,0,12">
+    <TextBlock Text="FABRIC ENGINE PREPARATION" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+    <CheckBox x:Name="SaveConfigBox" Margin="0,0,0,7"><StackPanel><TextBlock Text="Save current configuration" FontWeight="SemiBold"/><TextBlock Text="Run 'save config' before collecting configuration files" Foreground="{DynamicResource SecondaryBrush}" FontSize="12"/></StackPanel></CheckBox>
+    <CheckBox x:Name="BackupConfigBox"><StackPanel><TextBlock Text="Create complete configuration archive" FontWeight="SemiBold"/><TextBlock Text="Run 'backup configure &lt;filename.tgz&gt;' and include the generated archive" Foreground="{DynamicResource SecondaryBrush}" FontSize="12" TextWrapping="Wrap"/></StackPanel></CheckBox>
+   </StackPanel>
+   <CheckBox x:Name="HiddenBox" Margin="0,0,0,10"><StackPanel><TextBlock Text="Hidden files" FontWeight="SemiBold"/><TextBlock Text="*.txt below /intflash" Foreground="{DynamicResource SecondaryBrush}" FontSize="12"/></StackPanel></CheckBox>
+   <CheckBox x:Name="FullTechBox" Margin="0,0,0,10"><StackPanel><TextBlock Text="Fulltech" FontWeight="SemiBold"/><TextBlock Text="Generate a current fulltech file on Fabric Engine devices and download it" Foreground="{DynamicResource SecondaryBrush}" FontSize="12" TextWrapping="Wrap"/></StackPanel></CheckBox>
+   <CheckBox x:Name="ArchiveBox"><StackPanel><TextBlock Text="Create ZIP archive per device" FontWeight="SemiBold"/><TextBlock Text="Package all collected files and folders into SwitchName_yyyyMMdd_HH-mm-ss.zip" Foreground="{DynamicResource SecondaryBrush}" FontSize="12" TextWrapping="Wrap"/></StackPanel></CheckBox>
+  </StackPanel></Border>
+  <TextBlock Grid.Row="3" Text="TARGET FOLDER" Style="{StaticResource Caption}" Margin="0,18,0,6"/>
+  <Grid Grid.Row="4"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="TargetFolderBox" IsReadOnly="True" Padding="10,7" VerticalAlignment="Top"/><Button Grid.Column="1" Style="{StaticResource CommandButton}" Margin="8,0,0,0" VerticalAlignment="Top" Click="Browse_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Browse…"/></StackPanel></Button></Grid>
+  <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0"><Button Style="{StaticResource CommandButton}" Width="100" Click="Cancel_Click">Cancel</Button><Button Style="{StaticResource PrimaryButton}" Width="150" Margin="8,0,0,0" Click="Download_Click">Start download</Button></StackPanel>
+ </Grid>
+</Window>

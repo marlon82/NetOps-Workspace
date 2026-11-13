@@ -1,0 +1,754 @@
+<Window x:Class="ACLISessionManager.Wpf.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:model="clr-namespace:ACLISessionManager.Wpf.Models" xmlns:local="clr-namespace:ACLISessionManager.Wpf" Title="NetOps Workspace" Width="1180" Height="740" MinWidth="1050" MinHeight="600" WindowStartupLocation="CenterScreen" Icon="Resources/netops-workspace.ico">
+    <Window.Resources>
+        <local:TreeNodeWidthConverter x:Key="TreeNodeWidthConverter"/>
+        <Style x:Key="InfoCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style x:Key="BigValue" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="FontSize" Value="21" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,5,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="Detail" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,10,0,0" />
+        </Style>
+        <Style x:Key="SessionActionButton" TargetType="Button" BasedOn="{StaticResource CommandButton}">
+            <Setter Property="Height" Value="36"/><Setter Property="Margin" Value="0,0,7,7"/><Setter Property="VerticalAlignment" Value="Bottom"/>
+        </Style>
+        <Style x:Key="DeviceToolActionButton" TargetType="Button" BasedOn="{StaticResource SessionActionButton}">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SessionRunButton" TargetType="Button" BasedOn="{StaticResource CommandButton}">
+            <Setter Property="Width" Value="92"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="9,5"/>
+        </Style>
+        <Style x:Key="TableExportButton" TargetType="Button" BasedOn="{StaticResource CommandButton}">
+            <Setter Property="Width" Value="32"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="5"/><Setter Property="Margin" Value="6,0,0,6"/><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="ToolTip" Value="Export this table"/>
+        </Style>
+        <Style x:Key="DetailCopyButton" TargetType="Button" BasedOn="{StaticResource CommandButton}">
+            <Setter Property="Width" Value="27"/><Setter Property="Height" Value="27"/><Setter Property="Padding" Value="4"/><Setter Property="Margin" Value="7,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <ContextMenu x:Key="SummarySearchMenu" x:Shared="False">
+            <MenuItem Header="Search for this value" Click="SummarySearchReplace_Click"><MenuItem.Icon><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+            <Separator/>
+            <MenuItem Header="Add to search with AND" Click="SummarySearchAnd_Click"><MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem>
+            <MenuItem Header="Add to search with OR" Click="SummarySearchOr_Click"><MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem>
+        </ContextMenu>
+        <HierarchicalDataTemplate DataType="{x:Type model:SessionNode}" ItemsSource="{Binding Children}">
+            <Border x:Name="NodeCard" Background="Transparent" BorderBrush="Transparent" BorderThickness="0" CornerRadius="7" Padding="3,2" HorizontalAlignment="Left" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType={x:Type TreeViewItem}}, Converter={StaticResource TreeNodeWidthConverter}}" PreviewMouseLeftButtonDown="NodeCard_LeftClick" PreviewMouseMove="NodeCard_MouseMove" PreviewMouseRightButtonDown="NodeCard_RightClick" AllowDrop="True" DragOver="NodeCard_DragOver" DragLeave="NodeCard_DragLeave" Drop="NodeCard_Drop" ToolTipOpening="NodeCard_ToolTipOpening" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="30000">
+                <Border.ToolTip>
+                    <ToolTip Placement="Custom" Padding="8">
+                        <Grid Width="342">
+                            <Grid x:Name="SessionToolTipCard" Margin="0">
+                                <Grid.Style><Style TargetType="Grid"><Style.Triggers><DataTrigger Binding="{Binding IsFolder}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Grid.Style>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="4"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Background="{DynamicResource AccentBrush}" CornerRadius="2"/>
+                                <StackPanel Grid.Column="1" Margin="12,2,0,2">
+                                    <Grid Margin="0,0,0,9"><Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource SelectionBrush}" HorizontalAlignment="Left"><local:DeviceTreeIcon Kind="{Binding DeviceIconKind}" Accent="{DynamicResource AccentBrush}" Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding TooltipTypeLabel}" Foreground="{DynamicResource SecondaryBrush}" FontSize="9" FontWeight="SemiBold"/></StackPanel>
+                                        <Border Grid.Column="2" Background="{DynamicResource SelectionBrush}" CornerRadius="11" Padding="8,3" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><Ellipse Width="5" Height="5" Fill="{DynamicResource AccentBrush}" Margin="0,0,5,0"/><TextBlock Text="{Binding ProtocolName}" Foreground="{DynamicResource AccentBrush}" FontSize="10" FontWeight="Bold"/></StackPanel></Border>
+                                    </Grid>
+                                    <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="11,8" Margin="0,0,0,7">
+                                        <StackPanel><TextBlock Text="CONNECT TO" Style="{StaticResource Caption}" FontSize="9"/><StackPanel Orientation="Horizontal" Margin="0,3,0,0"><TextBlock Text="{Binding DisplayHost}" FontFamily="Cascadia Mono, Consolas" FontSize="14" FontWeight="Bold"/><TextBlock Text=":" Foreground="{DynamicResource SecondaryBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="14" FontWeight="Bold"/><TextBlock Text="{Binding Port}" Foreground="{DynamicResource AccentBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="14" FontWeight="Bold"/></StackPanel></StackPanel>
+                                    </Border>
+                                    <UniformGrid Columns="2" Margin="0,0,0,7">
+                                        <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="10,7" Margin="0,0,4,0"><StackPanel><TextBlock Text="DEVICE TYPE" Style="{StaticResource Caption}" FontSize="9"/><TextBlock Text="{Binding DisplaySwitchType}" FontSize="11" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+                                        <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="10,7" Margin="4,0,0,0"><StackPanel><TextBlock Text="SOFTWARE" Style="{StaticResource Caption}" FontSize="9"/><TextBlock Text="{Binding DisplaySoftwareVersion}" FontSize="11" FontWeight="SemiBold" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel></Border>
+                                    </UniformGrid>
+                                    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="10,7" Margin="0,0,0,7"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource SelectionBrush}"><TextBlock Text="&#xE916;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="SYSTEM UPTIME" Style="{StaticResource Caption}" FontSize="9"/><TextBlock Text="{Binding DisplayUptime}" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/></StackPanel></Grid></Border>
+                                    <Border Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="10,7"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="25"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="18" Height="18" CornerRadius="9" Background="{DynamicResource SelectionBrush}"><TextBlock Text="&#xE707;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="LOCATION" Style="{StaticResource Caption}" FontSize="9"/><TextBlock Text="{Binding DisplayLocation}" FontSize="11" FontWeight="SemiBold" Margin="0,2,0,0" TextWrapping="Wrap"/></StackPanel></Grid></Border>
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel x:Name="FolderToolTipCard">
+                                <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding IsFolder}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                                <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="34" Height="34" CornerRadius="9" Background="{DynamicResource SelectionBrush}" HorizontalAlignment="Left"><TextBlock Text="{Binding Glyph}" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding TooltipTypeLabel}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11"/></StackPanel></Grid>
+                                <Border Background="{DynamicResource SelectionBrush}" CornerRadius="8" Padding="12,9"><StackPanel><TextBlock Text="{Binding FolderTooltipSummary}" Foreground="{DynamicResource TextBrush}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding FolderSyncStatus}" Foreground="{DynamicResource AccentBrush}" FontSize="11" Margin="0,6,0,0" TextWrapping="Wrap"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding HasSyncRoot}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel></Border>
+                            </StackPanel>
+                        </Grid>
+                    </ToolTip>
+                </Border.ToolTip>
+                <Border.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Opened="SessionContextMenu_Opened">
+                        <MenuItem Tag="ContextToolStrip" StaysOpenOnClick="True" Padding="4">
+                            <MenuItem.Header>
+                                <StackPanel Orientation="Horizontal" Margin="-24,0,0,0">
+                                    <Button Tag="terminal" Click="ContextToolStrip_Click" ToolTip="Open terminal" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="ping" Click="ContextToolStrip_Click" ToolTip="Ping" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="traceroute" Click="ContextToolStrip_Click" ToolTip="Traceroute" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="web" Click="ContextToolStrip_Click" ToolTip="Open web interface" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="snmp" Click="ContextToolStrip_Click" ToolTip="SNMP Check" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="find-mac" Click="ContextToolStrip_Click" ToolTip="Find MAC" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="{StaticResource FindMacToolIcon}" Width="17" Height="17"/></Button>
+                                    <Button Tag="find-ip" Click="ContextToolStrip_Click" ToolTip="Find IP" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="{StaticResource FindIpToolIcon}" Width="17" Height="17"/></Button>
+                                    <Button Tag="transfer" Click="ContextToolStrip_Click" ToolTip="File Transfer" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="Resources/file-transfer.png" Width="17" Height="17" Stretch="Uniform"/></Button>
+                                    <Button Tag="update" Click="ContextToolStrip_Click" ToolTip="Software Update" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="save-reboot" Click="ContextToolStrip_Click" ToolTip="Save &amp; Reboot" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="commands" Click="ContextToolStrip_Click" ToolTip="Command Runner" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="Resources/command-runner.png" Width="17" Height="17" Stretch="Uniform"/></Button>
+                                    <Button Tag="refresh" Click="ContextToolStrip_Click" ToolTip="Refresh device information" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                    <Button Tag="details" Click="ContextToolStrip_Click" ToolTip="Device details" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                </StackPanel>
+                            </MenuItem.Header>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="New session" Click="ContextNewSession_Click" Tag="ContextNewSession">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="New folder" Click="ContextNewFolder_Click" Tag="ContextNewFolder">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Tools" Tag="ContextTools">
+                            <MenuItem.Icon>
+                                <TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" />
+                            </MenuItem.Icon>
+                            <MenuItem Header="Monitoring" Tag="ToolMonitoring">
+                                <MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M1,13 L5,13 L8,7 L11,19 L15,3 L18,17 L21,11 L24,11" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></MenuItem.Icon>
+                                <MenuItem Header="Ping" Click="ContextPing_Click" Tag="ToolPing"><MenuItem.Icon><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Traceroute" Click="ContextTraceroute_Click" Tag="ToolTraceroute"><MenuItem.Icon><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                            </MenuItem>
+                            <MenuItem Header="Discovery &amp; diagnostics" Tag="ToolDiscoveryDiagnostics">
+                                <MenuItem.Icon><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                                <MenuItem Header="SNMP Check" Click="ContextSnmpChecker_Click" Tag="ToolSnmpCheck"><MenuItem.Icon><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="SNMP Access Test…" Click="SnmpAccessTest_Click" ToolTip="Test one set of SNMP credentials across IP addresses and ranges"><MenuItem.Icon><TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                 <MenuItem Header="SNMP MIB Browser…" Click="SnmpMibBrowser_Click" ToolTip="Browse MIBs and query SNMP devices using your NetOps profiles"><MenuItem.Icon><Image Source="Resources/snmp-mib-browser.png" Width="17" Height="17"/></MenuItem.Icon></MenuItem>
+                                 <Separator/>
+                                <MenuItem Header="Find MAC…" Click="FindMac_Click" ToolTip="Locate a MAC address on selected switches" Tag="ToolFindMac"><MenuItem.Icon><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Find IP…" Click="FindIp_Click" ToolTip="Locate an IP address using NodeAlias and forwarding information" Tag="ToolFindIp"><MenuItem.Icon><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                                <Separator/>
+                                <MenuItem Header="Topology Discovery…" Click="ContextTopologyDiscovery_Click" ToolTip="Use the selected devices as topology discovery seeds" Tag="ToolTopologyDiscovery"><MenuItem.Icon><Image Source="Resources/topology-fabric.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                            </MenuItem>
+                            <MenuItem Header="Access &amp; configuration" Tag="ToolAccessConfiguration">
+                                <MenuItem.Icon><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                                <MenuItem Header="Web" Click="ContextHttps_Click" Tag="ToolWeb"><MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Command Runner…" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH or Telnet devices" Tag="ToolCommandRunner"><MenuItem.Icon><Image Source="Resources/command-runner.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Save &amp; Reboot…" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine / VOSS devices" Tag="ToolSaveReboot"><MenuItem.Icon><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                            </MenuItem>
+                            <Separator/>
+                            <MenuItem Header="File Transfer" Tag="ToolFileTransfer">
+                                <MenuItem.Icon><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon>
+                                <MenuItem Header="Open File Transfer" Click="ContextScp_Click" Tag="ToolFileTransferOpen"><MenuItem.Icon><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Upload file to selected devices…" Click="ContextScpUpload_Click" Tag="ToolFileTransferUpload"><MenuItem.Icon><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="Download files from selected devices…" Click="ContextScpDownload_Click" Tag="ToolFileTransferDownload"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                <Separator/>
+                                <MenuItem Header="Software Update…" Click="ContextSoftwareUpdate_Click" ToolTip="Update selected Fabric Engine / VSP devices" Tag="ToolSoftwareUpdate"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                            </MenuItem>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Edit" Click="ContextEdit_Click" Tag="ContextEdit">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Edit selected sessions…" Click="ContextBulkEdit_Click" Tag="ContextBulkEdit">
+                            <MenuItem.Icon>
+                                <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Set sequential ports…" Click="ContextSequentialPorts_Click" Tag="ContextSequentialPorts">
+                            <MenuItem.Icon>
+                                <TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Clone" Click="ContextClone_Click" Tag="ContextClone">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Delete" Click="ContextDelete_Click" Tag="ContextDelete">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="#E55B65" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Resync with XIQ-SE" Click="ContextResync_Click" Tag="ContextXiqResync">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Resync with FabricNavigator" Click="ContextFabricResync_Click" Tag="ContextFabricResync"><MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Expand folder and subfolders" Click="ContextExpandAll_Click" Tag="ContextExpandAll">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Collapse folder and subfolders" Click="ContextCollapseAll_Click" Tag="ContextCollapseAll">
+                            <MenuItem.Icon>
+                                <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Refresh device information" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP" Tag="ContextRefresh">
+                            <MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Device details" Click="ContextDeviceDetails_Click" Tag="ContextDetails"><MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Add to favorites" Click="ContextAddFavorite_Click" Tag="ContextAddFavorite"><MenuItem.Icon><TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Remove from favorites" Click="ContextRemoveFavorite_Click" Tag="ContextRemoveFavorite"><MenuItem.Icon><TextBlock Text="&#xE735;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                    </ContextMenu>
+                </Border.ContextMenu>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="27" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="23" Height="23" CornerRadius="6" Background="{DynamicResource ElevatedBrush}" VerticalAlignment="Top">
+                        <Grid>
+                            <local:DeviceTreeIcon x:Name="SessionDeviceIcon" Kind="{Binding DeviceIconKind}" Accent="{DynamicResource AccentBrush}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <local:DeviceTreeIcon x:Name="FolderNodeIcon" Kind="{Binding FolderIconKind}" Accent="{DynamicResource AccentBrush}" Visibility="Collapsed" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="7,0,6,0">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Metadata}" Foreground="{DynamicResource SecondaryBrush}" FontSize="9.5" Margin="0,1,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <StackPanel x:Name="SessionBadges" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                        <Border x:Name="RelayBadge" Visibility="Collapsed" Background="{DynamicResource SelectionBrush}" CornerRadius="8" Padding="7,4" Margin="0,0,4,0" ToolTip="{Binding RelayRouteToolTip}">
+                            <TextBlock Text="{Binding RelayBadgeText}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                        </Border>
+                        <Border x:Name="ProtocolBadge" Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="8,4">
+                            <TextBlock Text="{Binding ProtocolName}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <HierarchicalDataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFolder}" Value="True">
+                    <Setter TargetName="NodeCard" Property="Padding" Value="3,2" />
+                    <Setter TargetName="ProtocolBadge" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="SessionDeviceIcon" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="FolderNodeIcon" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSearchMatch}" Value="True">
+                    <Setter TargetName="NodeCard" Property="Background" Value="{DynamicResource SearchHighlightBrush}" />
+                    <Setter TargetName="NodeCard" Property="TextElement.Foreground" Value="{DynamicResource SearchHighlightTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding UsesRelay}" Value="True">
+                    <Setter TargetName="RelayBadge" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsMultiSelected}" Value="True">
+                    <Setter TargetName="NodeCard" Property="Background" Value="{DynamicResource SelectionBrush}" />
+                    <Setter TargetName="NodeCard" Property="TextElement.Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                </DataTrigger>
+            </HierarchicalDataTemplate.Triggers>
+        </HierarchicalDataTemplate>
+    </Window.Resources>
+    <Grid Background="{DynamicResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="58" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="28" />
+        </Grid.RowDefinitions>
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,9">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button x:Name="ConnectButton" Style="{StaticResource CommandButton}" Click="Connect_Click" IsEnabled="False" ToolTip="Connect the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
+                    <Button Style="{StaticResource CommandButton}" Click="QuickLaunch_Click" ToolTip="Open Quick Connect"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Quick"/></StackPanel></Button>
+                    <Button x:Name="ToolsButton" Style="{StaticResource CommandButton}" Click="ToolsMenu_Click" ToolTip="Open monitoring, discovery and access tools"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Tools"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom">
+                        <MenuItem x:Name="MonitoringToolsMenu" Header="Monitoring" Tag="ToolGroup">
+                            <MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M1,13 L5,13 L8,7 L11,19 L15,3 L18,17 L21,11 L24,11" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></MenuItem.Icon>
+                            <MenuItem Header="Ping Monitor" Click="PingMonitor_Click"><MenuItem.Icon><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                            <MenuItem Header="Port Monitor" Click="PortMonitor_Click"><MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M4,4 L20,4 L20,17 L16,21 L8,21 L4,17 Z M8,8 L8,13 M12,8 L12,13 M16,8 L16,13 M8,17 L16,17" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/></Canvas></Viewbox></MenuItem.Icon></MenuItem>
+                        </MenuItem>
+                        <MenuItem x:Name="DiscoveryDiagnosticsToolsMenu" Header="Discovery &amp; diagnostics" Tag="ToolGroup">
+                            <MenuItem.Icon><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                            <MenuItem Header="IP / Subnet Scanner" Click="IpSubnetScanner_Click"><MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                             <MenuItem Header="IP Subnet Calculator" Click="IpSubnetCalculator_Click"><MenuItem.Icon><TextBlock Text="&#xE8EF;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                             <MenuItem Header="Port Scanner" Click="PortScanner_Click"><MenuItem.Icon><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                             <Separator/>
+                             <MenuItem Header="SNMP Checker" Click="SnmpChecker_Click"><MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M12,3 L12,7 M5,12 L19,12 M5,12 L5,17 M12,12 L12,17 M19,12 L19,17 M3,17 L7,17 L7,21 L3,21 Z M10,17 L14,17 L14,21 L10,21 Z M17,17 L21,17 L21,21 L17,21 Z M9,7 L15,7 L15,11 L9,11 Z" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.7" Fill="Transparent" StrokeLineJoin="Round"/></Canvas></Viewbox></MenuItem.Icon></MenuItem>
+                             <MenuItem Header="SNMP Access Test" Click="SnmpAccessTest_Click" ToolTip="Test SNMP credentials across individual IP addresses and ranges"><MenuItem.Icon><TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                             <MenuItem Header="SNMP MIB Browser" Click="SnmpMibBrowser_Click" ToolTip="Browse MIBs and query SNMP devices using your NetOps profiles"><MenuItem.Icon><Image Source="Resources/snmp-mib-browser.png" Width="17" Height="17"/></MenuItem.Icon></MenuItem>
+                             <Separator/>
+                             <MenuItem Header="Find MAC" Click="FindMac_Click" ToolTip="Locate a MAC address across selected switches"><MenuItem.Icon><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                             <MenuItem Header="Find IP" Click="FindIp_Click" ToolTip="Locate an IP address using NodeAlias and forwarding information"><MenuItem.Icon><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                             <Separator/>
+                             <MenuItem Header="Topology Discovery" Click="TopologyDiscovery_Click"><MenuItem.Icon><Image Source="Resources/topology-fabric.png" Width="17" Height="17" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                        </MenuItem>
+                        <MenuItem x:Name="AccessConfigurationToolsMenu" Header="Access &amp; configuration" Tag="ToolGroup">
+                            <MenuItem.Icon><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                            <MenuItem x:Name="ConfigGeneratorMenuItem" Header="Configuration Generator" Click="ConfigGenerator_Click" ToolTip="Generate device configuration snippets from templates and column data"><MenuItem.Icon><TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                            <MenuItem Header="Command Runner" Click="CommandRunner_Click" ToolTip="Execute a command sequence on selected SSH devices" Tag="ToolCommandRunner"><MenuItem.Icon><Image Source="Resources/command-runner.png" Width="17" Height="17" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                            <MenuItem Header="Terminal Servers" Click="TerminalServers_Click"><MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                            <MenuItem Header="Serial Port Launcher" Click="SerialLaunch_Click"><MenuItem.Icon><TextBlock Text="&#xE7F8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                        </MenuItem>
+                        <Separator/>
+                        <MenuItem Header="File Transfer" Tag="ToolFileTransfer" Click="ContextScp_Click"><MenuItem.Icon><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="Relay Image Manager" Click="RelayImageManager_Click" ToolTip="Upload and manage software images stored on NetOps Relays"><MenuItem.Icon><Image Source="Resources/software-update.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon></MenuItem>
+                        <Separator/>
+                        <MenuItem Header="Report an issue or request" Click="ReportFeedback_Click"><MenuItem.Icon><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                    </ContextMenu></Button.ContextMenu></Button>
+                    <Button x:Name="NewButton" Style="{StaticResource CommandButton}" Click="NewMenu_Click" ToolTip="Create a new session or folder">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="New"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel>
+                        <Button.ContextMenu>
+                            <ContextMenu Placement="Bottom">
+                                <MenuItem Header="New session" Click="NewSession_Click"><MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem>
+                                <MenuItem Header="New folder" Click="RootNewFolder_Click"><MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                    <Button x:Name="ImportButton" Style="{StaticResource CommandButton}" Click="ImportMenu_Click" ToolTip="Import, export or securely transfer sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Import"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom"><MenuItem Header="Import from SecureCRT" Click="SecureCrtImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from MobaXterm" Click="MobaXtermImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from XIQ-SE" Click="XiqImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from FabricNavigator" Click="FabricNavigatorImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><Separator/><MenuItem Header="Export complete tree as CSV&#x2026;" Click="ExportTreeCsv_Click"><MenuItem.Icon><TextBlock Text="&#xE9F9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="Export complete tree as JSON&#x2026;" Click="ExportTreeJson_Click"><MenuItem.Icon><TextBlock Text="{}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><Separator/><MenuItem Header="Export secure package&#x2026;" Click="PortableExport_Click"><MenuItem.Icon><TextBlock Text="&#xE72D;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="Import secure package&#x2026;" Click="PortableImport_Click"><MenuItem.Icon><TextBlock Text="&#xE8B5;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem></ContextMenu></Button.ContextMenu></Button>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ComboBox x:Name="TerminalEngineQuickBox" Width="148" Padding="8,6" Margin="0,0,8,0" SelectionChanged="TerminalEngineQuickBox_SelectionChanged" ToolTip="Select the terminal used for new launches">
+                        <ComboBoxItem Tag="ConsoleZ"><StackPanel Orientation="Horizontal"><Image Source="Resources/consolez-terminal.png" Width="19" Height="19" Margin="0,0,8,0"/><TextBlock Text="ConsoleZ" VerticalAlignment="Center"/></StackPanel></ComboBoxItem>
+                        <ComboBoxItem Tag="Integrated"><StackPanel Orientation="Horizontal"><Image Source="Resources/integrated-terminal.png" Width="19" Height="19" Margin="0,0,8,0"/><TextBlock Text="Integrated" VerticalAlignment="Center"/></StackPanel></ComboBoxItem>
+                    </ComboBox>
+                    <Button x:Name="ProfilesButton" Style="{StaticResource CommandButton}" Click="ProfilesMenu_Click" ToolTip="Manage CLI, SNMP, XIQ-SE and FabricNavigator profiles"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Profiles"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom"><MenuItem Header="CLI" Click="ProfileManager_Click"><MenuItem.Icon><TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="SNMP" Click="SnmpProfileManager_Click"><MenuItem.Icon><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="XIQ-SE" Click="XiqProfileManager_Click"><MenuItem.Icon><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="FabricNavigator" Click="FabricNavigatorProfileManager_Click"><MenuItem.Icon><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem></ContextMenu></Button.ContextMenu></Button>
+                    <Button Style="{StaticResource CommandButton}" Click="Theme_Click" ToolTip="Switch between light and dark mode">
+                        <TextBlock x:Name="ThemeLabel" Text="Dark" />
+                    </Button>
+                    <Button Style="{StaticResource CommandButton}" Click="About_Click" ToolTip="About NetOps Workspace"><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets"/></Button>
+                    <Button Style="{StaticResource CommandButton}" Margin="0" Click="Settings_Click" ToolTip="Settings"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets"/></Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="390" MinWidth="240" MaxWidth="760" />
+                <ColumnDefinition Width="6" />
+                <ColumnDefinition Width="*" MinWidth="360" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel>
+                        <TextBlock Text="Sessions" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock x:Name="TreeCount" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryBrush}" />
+                        <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
+                            <Button x:Name="SessionTreeSortButton" Style="{StaticResource CommandButton}" Padding="6,3" Margin="0,0,4,0" ToolTip="Sort sessions and folders" Click="SessionTreeSortButton_Click">
+                                <TextBlock Text="&#xE8CB;" FontFamily="Segoe MDL2 Assets" FontSize="12"/>
+                                <Button.ContextMenu>
+                                    <ContextMenu x:Name="SessionTreeSortContextMenu" Placement="Bottom">
+                                        <MenuItem Header="Folders first">
+                                            <MenuItem Header="Name (A–Z) (default)" Tag="FoldersFirstNameAscending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                            <MenuItem Header="Name (Z–A)" Tag="FoldersFirstNameDescending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        </MenuItem>
+                                        <MenuItem Header="Sessions first">
+                                            <MenuItem Header="Name (A–Z)" Tag="SessionsFirstNameAscending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                            <MenuItem Header="Name (Z–A)" Tag="SessionsFirstNameDescending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        </MenuItem>
+                                        <MenuItem Header="Folders and sessions mixed">
+                                            <MenuItem Header="Name (A–Z)" Tag="MixedNameAscending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                            <MenuItem Header="Name (Z–A)" Tag="MixedNameDescending" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        </MenuItem>
+                                        <Separator/>
+                                        <MenuItem Header="Manual order (drag and drop)" Tag="Manual" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="IP address" Tag="FoldersFirstIpAddress" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        <MenuItem Header="Device type" Tag="FoldersFirstDeviceType" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                        <MenuItem Header="Location" Tag="FoldersFirstLocation" IsCheckable="True" Click="SessionTreeSortMode_Click"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                            <Button Style="{StaticResource CommandButton}" Padding="6,3" Margin="0,0,4,0" ToolTip="Expand entire tree" Click="GlobalExpandAll_Click"><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="11"/></Button>
+                            <Button Style="{StaticResource CommandButton}" Padding="6,3" Margin="0" ToolTip="Collapse entire tree" Click="GlobalCollapseAll_Click"><TextBlock Text="&#xE70E;" FontFamily="Segoe MDL2 Assets" FontSize="11"/></Button>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid Grid.Row="1" Margin="0,10,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="34" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="SearchBox" FontSize="12" ToolTip="Enter at least two characters. Search name, host, type, software or location. Use &amp;&amp; for AND, e.g. 5420M &amp;&amp; 9.4.1.0" TextChanged="SearchBox_TextChanged" Padding="9,6" />
+                        <Button x:Name="ClearSearchButton" Grid.Column="1" ToolTip="Clear search" Style="{StaticResource CommandButton}" Margin="4,0,0,0" Padding="7,3" FontSize="16" Click="ClearSearch_Click" Visibility="Collapsed"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets"/></Button>
+                    </Grid>
+                    <TreeView x:Name="SessionTree" Grid.Row="2" SelectedItemChanged="SessionTree_SelectedItemChanged" PreviewMouseLeftButtonDown="SessionTree_BackgroundClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.CacheLength="1" VirtualizingPanel.CacheLengthUnit="Page" />
+                </Grid>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeWE">
+                <GridSplitter.Template>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Grid Background="Transparent">
+                            <Border Width="1" HorizontalAlignment="Center" Background="{DynamicResource BorderBrush}" />
+                            <Border Width="3" HorizontalAlignment="Center" Background="{DynamicResource AccentBrush}" Opacity="0" x:Name="Grip" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="0.75" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="Grip" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
+            <Grid Grid.Column="2" Margin="18,24">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock x:Name="HeroTitle" Text="Infrastructure Inventory" FontSize="28" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button x:Name="CopySessionNameButton" Style="{StaticResource DetailCopyButton}" Visibility="Collapsed" Click="CopySessionName_Click" ToolTip="Copy session name">
+                            <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="12"/>
+                        </Button>
+                    </StackPanel>
+                    <TextBlock x:Name="HeroSubtitle" Grid.Row="1" Text="Choose a session to inspect its device data." Foreground="{DynamicResource SecondaryBrush}" FontSize="13" Margin="0,5,0,18" />
+                    <Grid Grid.Row="2">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <UniformGrid x:Name="OverviewCards" Grid.Row="1" Columns="2" Margin="0,0,0,16">
+                        <Border x:Name="SessionsCard" Style="{StaticResource InfoCard}" Margin="0,0,12,0">
+                            <StackPanel>
+                                <TextBlock Text="SESSIONS" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="SessionCount" Text="0" Style="{StaticResource BigValue}" />
+                                <TextBlock x:Name="SessionProtocolSummary" Text="—" Foreground="{DynamicResource TextBrush}" FontSize="12" FontWeight="SemiBold" Margin="0,7,0,0" TextWrapping="Wrap" />
+                                <TextBlock x:Name="SessionMetadataSummary" Text="—" Foreground="{DynamicResource SecondaryBrush}" FontSize="10.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="TypeCard" Style="{StaticResource InfoCard}" Margin="0,0,12,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="SWITCH TYPE" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="TypeValue" Text="&#x2014;" Style="{StaticResource BigValue}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="ProtocolCard" Style="{StaticResource InfoCard}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="PROTOCOL" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="ProtocolValue" Text="&#x2014;" Style="{StaticResource BigValue}" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="FoldersCard" Style="{StaticResource InfoCard}">
+                            <StackPanel>
+                                <TextBlock Text="FOLDERS" Style="{StaticResource Caption}" />
+                                <TextBlock x:Name="FolderCount" Text="0" Style="{StaticResource BigValue}" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <Border x:Name="DefaultActions" Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,14">
+                        <DockPanel><TextBlock Text="Quick actions" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,16,0"/><WrapPanel>
+                            <Button Style="{StaticResource CommandButton}" Click="NewSession_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="New session"/></StackPanel></Button>
+                            <Button Style="{StaticResource CommandButton}" Click="RootNewFolder_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="New folder"/></StackPanel></Button>
+                            <Button Style="{StaticResource CommandButton}" Click="QuickLaunch_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Quick"/></StackPanel></Button>
+                            <Button Style="{StaticResource CommandButton}" Click="Refresh_Click" Margin="0"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Refresh"/></StackPanel></Button>
+                        </WrapPanel></DockPanel>
+                    </Border>
+                    <Border x:Name="MultiSelectionPanel" Grid.Row="0" Grid.RowSpan="3" Visibility="Collapsed" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16" Padding="18">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,12"><Button DockPanel.Dock="Right" Style="{StaticResource TableExportButton}" Tag="MultiSelectionSessions" Click="TableExport_Click"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button><StackPanel><WrapPanel>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextConnect_Click" ToolTip="Connect selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextBulkEdit_Click" ToolTip="Edit selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Edit selected sessions…"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextSequentialPorts_Click" ToolTip="Assign increasing ports in selection order"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Set sequential ports…"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextDelete_Click" Foreground="#E55B65" ToolTip="Delete selected items"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete"/></StackPanel></Button>
+                                <Button x:Name="MultiRefreshDeviceInfoButton" Style="{StaticResource CommandButton}" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Refresh device info"/></StackPanel></Button>
+                            </WrapPanel><TextBlock Text="TOOLS" Style="{StaticResource Caption}" Margin="1,4,0,6"/><WrapPanel>
+                                <Button x:Name="MultiUploadButton" Style="{StaticResource CommandButton}" Click="ContextScpUpload_Click" ToolTip="Upload a file to selected Fabric Engine or VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Upload file…"/></StackPanel></Button>
+                                <Button x:Name="MultiDownloadButton" Style="{StaticResource CommandButton}" Click="ContextScpDownload_Click" ToolTip="Download files from selected Fabric Engine or VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Download files…"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextPing_Click" ToolTip="Run a continuous ping for the selected devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Ping"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextHttps_Click" ToolTip="Open the selected devices using their configured Web protocol"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Web"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextScp_Click" ToolTip="Open File Transfer for the selected SSH devices"><StackPanel Orientation="Horizontal"><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" Margin="0,0,7,0"/><TextBlock Text="File Transfer"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextSoftwareUpdate_Click" ToolTip="Update selected Fabric Engine / VSP devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Software Update"/></StackPanel></Button>
+                                <Button x:Name="MultiSaveRebootButton" Style="{StaticResource CommandButton}" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine / VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save &amp; Reboot"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindMac_Click" ToolTip="Locate a MAC address on selected switches"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find MAC"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindIp_Click" ToolTip="Locate an IP address on selected switches"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find IP"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH devices"><StackPanel Orientation="Horizontal"><Image Source="Resources/command-runner.png" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Command Runner"/></StackPanel></Button>
+                            </WrapPanel></StackPanel></DockPanel>
+                            <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="0,0,6,0"><StackPanel><TextBlock Text="SESSIONS" Style="{StaticResource Caption}"/><TextBlock x:Name="MultiSessionCount" Text="0" FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel></Border>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="2,0,4,0"><StackPanel><TextBlock Text="FOLDERS" Style="{StaticResource Caption}"/><TextBlock x:Name="MultiFolderCount" Text="0" FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0"/></StackPanel></Border>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="4,0,2,0"><StackPanel><TextBlock Text="PROTOCOLS" Style="{StaticResource Caption}"/><TextBlock x:Name="MultiProtocolSummary" Text="—" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel></Border>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="6,0,0,0"><StackPanel><TextBlock Text="DEVICE TYPES" Style="{StaticResource Caption}"/><TextBlock x:Name="MultiDeviceTypeSummary" Text="—" FontSize="14" FontWeight="SemiBold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel></Border>
+                            </UniformGrid>
+                            <DataGrid x:Name="MultiSelectionSessions" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeColumns="True" CanUserSortColumns="True" HeadersVisibility="Column" SelectionMode="Extended" EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="52" CanUserSort="False">
+                                        <DataGridTemplateColumn.Header>
+                                            <CheckBox x:Name="MultiSelectionSelectAllCheckBox" Width="18" Height="18" Margin="2,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsThreeState="True" Click="MultiSelectionSelectAllCheckBox_Click" ToolTip="Select or deselect all displayed sessions"/>
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" IsChecked="{Binding IsMultiSelected, Mode=OneWay}" PreviewMouseLeftButtonDown="MultiSelectionCheckBox_PreviewMouseLeftButtonDown" ToolTip="Add or remove this session from the selection"/>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="NAME" Binding="{Binding Name}" SortMemberPath="Name" Width="SizeToCells" MinWidth="120" MaxWidth="280"/>
+                                    <DataGridTextColumn Header="IP" Binding="{Binding Host}" SortMemberPath="Host" Width="SizeToCells" MinWidth="100" MaxWidth="190"/>
+                                    <DataGridTextColumn Header="PORT" Binding="{Binding Port}" SortMemberPath="Port" Width="SizeToHeader" MinWidth="58" MaxWidth="80"/>
+                                    <DataGridTextColumn Header="PROTOCOL" Binding="{Binding ProtocolName}" SortMemberPath="ProtocolName" Width="SizeToCells" MinWidth="78" MaxWidth="110"/>
+                                    <DataGridTextColumn Header="DEVICE TYPE" Binding="{Binding SwitchType}" SortMemberPath="SwitchType" Width="SizeToCells" MinWidth="115" MaxWidth="280"/>
+                                    <DataGridTextColumn Header="VERSION" Binding="{Binding SoftwareVersion}" SortMemberPath="SoftwareVersion" Width="SizeToCells" MinWidth="90" MaxWidth="240"/>
+                                    <DataGridTextColumn Header="UPTIME" Binding="{Binding DisplayUptime}" SortMemberPath="UptimeSortValue" Width="SizeToCells" MinWidth="135" MaxWidth="190"/>
+                                    <DataGridTextColumn Header="LOCATION" Binding="{Binding SysLocation}" SortMemberPath="SysLocation" Width="*" MinWidth="160"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="DeviceCard" Grid.Row="1" Grid.RowSpan="2" Visibility="Collapsed" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20">
+                        <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <TextBlock Text="Device details" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,0,12"/>
+                            <Border Grid.Row="1" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="12,10" Margin="0,0,0,14">
+                                <StackPanel x:Name="DeviceActions"><TextBlock Text="ACTIONS" Style="{StaticResource Caption}" Margin="1,0,0,7"/><WrapPanel>
+                                    <StackPanel Margin="0,0,8,7"><TextBlock Text="CONTAINING WINDOW" Style="{StaticResource Caption}" Margin="1,0,0,4"/><ComboBox x:Name="DetailContainingWindow" Width="156" IsEditable="True" Text="ACLI" Padding="9,6" DropDownOpened="DetailContainingWindow_DropDownOpened" ToolTip="Choose the window that will contain the connected session"/></StackPanel>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="DetailLaunch_Click" ToolTip="Connect this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextEdit_Click" ToolTip="Edit this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Edit"/></StackPanel></Button>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextClone_Click" ToolTip="Clone this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Clone"/></StackPanel></Button>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextDelete_Click" Foreground="#E55B65" ToolTip="Delete this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete"/></StackPanel></Button>
+                                    <Button x:Name="DetailRefreshDeviceInfoButton" Style="{StaticResource SessionActionButton}" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Refresh device info"/></StackPanel></Button>
+                                </WrapPanel><TextBlock Text="TOOLS" Style="{StaticResource Caption}" Margin="1,2,0,6"/><WrapPanel>
+                                    <Button x:Name="DetailPingButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextPing_Click" ToolTip="Run a continuous ping"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Ping"/></StackPanel></Button>
+                                    <Button x:Name="DetailTracerouteButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextTraceroute_Click" ToolTip="Open Ping Monitor with route details expanded"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Traceroute"/></StackPanel></Button>
+                                    <Button x:Name="DetailWebButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextHttps_Click" ToolTip="Open the device address using its configured Web protocol"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Web"/></StackPanel></Button>
+                                    <Button x:Name="DetailSnmpCheckButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextSnmpChecker_Click" ToolTip="Open SNMP Checker with this device and its assigned SNMP profile"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="SNMP Check"/></StackPanel></Button>
+                                    <Button Style="{StaticResource DeviceToolActionButton}" Click="FindMac_Click" ToolTip="Locate a MAC address using this switch"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find MAC"/></StackPanel></Button>
+                                    <Button Style="{StaticResource DeviceToolActionButton}" Click="FindIp_Click" ToolTip="Locate an IP address using this switch"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find IP"/></StackPanel></Button>
+                                    <Button x:Name="DetailUploadButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextScpUpload_Click" ToolTip="Upload a file to this Fabric Engine or VOSS device"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Upload"/></StackPanel></Button>
+                                    <Button x:Name="DetailDownloadButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextScpDownload_Click" ToolTip="Download files from this Fabric Engine or VOSS device"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Download"/></StackPanel></Button>
+                                    <Button x:Name="DetailFileTransferButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextScp_Click" ToolTip="Transfer files to or from this device"><StackPanel Orientation="Horizontal"><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" Margin="0,0,7,0"/><TextBlock Text="File Transfer"/></StackPanel></Button>
+                                    <Button x:Name="DetailSoftwareUpdateButton" Style="{StaticResource DeviceToolActionButton}" Click="ContextSoftwareUpdate_Click" ToolTip="Update this Fabric Engine / VSP device"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Software Update"/></StackPanel></Button>
+                                    <Button x:Name="DetailSaveRebootButton" Style="{StaticResource DeviceToolActionButton}" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor this device"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save &amp; Reboot"/></StackPanel></Button>
+                                    <Button x:Name="DetailCommandRunnerButton" Style="{StaticResource DeviceToolActionButton}" Click="CommandRunner_Click" ToolTip="Execute commands on this SSH or Telnet device"><StackPanel Orientation="Horizontal"><Image Source="Resources/command-runner.png" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Command Runner"/></StackPanel></Button>
+                                </WrapPanel></StackPanel>
+                            </Border>
+                            <TextBlock Grid.Row="2" Text="DEVICE INFORMATION" Style="{StaticResource Caption}" Margin="1,0,0,8"/>
+                            <StackPanel Grid.Row="3">
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="0,0,0,10"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="25" Height="25" CornerRadius="7" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE950;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="DEVICE TYPE" Style="{StaticResource Caption}"/><TextBlock x:Name="DeviceTypeValue" Text="&#x2014;" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel></Grid></Border>
+                                <UniformGrid Columns="3" VerticalAlignment="Top">
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,11" Margin="0,0,8,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="25" Height="25" CornerRadius="7" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="HOST" Style="{StaticResource Caption}"/><StackPanel Orientation="Horizontal" Margin="0,5,0,0"><StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="IP address and connection port"><TextBlock x:Name="HostAddressValue" Text="&#x2014;" FontFamily="Cascadia Mono, Consolas" FontSize="15" FontWeight="SemiBold"/><TextBlock Text=":" Foreground="{DynamicResource SecondaryBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="15" FontWeight="SemiBold"/><TextBlock x:Name="HostPortValue" Text="&#x2014;" Foreground="{DynamicResource AccentBrush}" FontFamily="Cascadia Mono, Consolas" FontSize="15" FontWeight="Bold"/></StackPanel><Button Style="{StaticResource DetailCopyButton}" Margin="7,-4,0,-4" Click="CopySessionIp_Click" ToolTip="Copy IP address"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="12"/></Button></StackPanel></StackPanel></Grid></Border>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,11" Margin="4,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="25" Height="25" CornerRadius="7" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE950;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="SOFTWARE" Style="{StaticResource Caption}"/><TextBlock x:Name="SoftwareValue" Text="&#x2014;" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel></Grid></Border>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,11" Margin="8,0,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="25" Height="25" CornerRadius="7" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE916;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="SYSTEM UPTIME" Style="{StaticResource Caption}"/><TextBlock x:Name="UptimeValue" Text="&#x2014;" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap"/></StackPanel></Grid></Border>
+                            </UniformGrid>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13,11" Margin="0,10,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="25" Height="25" CornerRadius="7" Background="{DynamicResource SurfaceBrush}" VerticalAlignment="Top"><TextBlock Text="&#xE707;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="LOCATION" Style="{StaticResource Caption}"/><TextBlock x:Name="LocationValue" Text="&#x2014;" FontSize="14" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/></StackPanel></Grid></Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Grid x:Name="InventorySummary" Grid.Row="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource InfoCard}" Padding="18">
+                            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Grid Margin="0,0,0,6"><TextBlock Text="Devices by type" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Style="{StaticResource TableExportButton}" Tag="DeviceTypeSummary" Click="TableExport_Click"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button></Grid>
+                                <DataGrid x:Name="DeviceTypeSummary" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" HeadersVisibility="Column" SelectionMode="Extended" SelectionUnit="FullRow" PreviewMouseRightButtonDown="SummaryGrid_RightClick" ContextMenu="{StaticResource SummarySearchMenu}">
+                                    <DataGrid.Columns><DataGridTextColumn Header="DEVICE TYPE" Binding="{Binding Label}" SortMemberPath="Label" SortDirection="Ascending" CanUserSort="True" Width="*"/><DataGridTextColumn Header="DEVICES" Binding="{Binding Count}" SortMemberPath="Count" CanUserSort="True" Width="Auto" MinWidth="75"/></DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource InfoCard}" Padding="18">
+                            <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                <Grid Margin="0,0,0,6"><TextBlock Text="Devices by software version" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Style="{StaticResource TableExportButton}" Tag="SoftwareVersionSummary" Click="TableExport_Click"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button></Grid>
+                                <DataGrid x:Name="SoftwareVersionSummary" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" HeadersVisibility="Column" SelectionMode="Extended" SelectionUnit="FullRow" PreviewMouseRightButtonDown="SummaryGrid_RightClick" ContextMenu="{StaticResource SummarySearchMenu}">
+                                    <DataGrid.Columns><DataGridTextColumn Header="VERSION" Binding="{Binding Label}" SortMemberPath="Label" SortDirection="Ascending" CanUserSort="True" Width="*"/><DataGridTextColumn Header="DEVICES" Binding="{Binding Count}" SortMemberPath="Count" CanUserSort="True" Width="Auto" MinWidth="75"/></DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    </Grid>
+                    <Border x:Name="FolderPanel" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16" Padding="20" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="2*" MinHeight="100"/><RowDefinition Height="6"/><RowDefinition Height="*" MinHeight="120"/></Grid.RowDefinitions>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Sessions" FontSize="18" FontWeight="SemiBold" />
+                                <Border x:Name="FolderXiqStatusBadge" Grid.Column="2" HorizontalAlignment="Right" Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="10,5">
+                                    <TextBlock x:Name="FolderXiqStatusText" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" FontWeight="SemiBold" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                </Border>
+                            </Grid>
+                            <StackPanel x:Name="FolderActions" Grid.Row="1" Margin="0,0,0,12">
+                              <Grid Margin="1,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="FOLDER ACTIONS" Style="{StaticResource Caption}"/><TextBlock Grid.Column="1" Margin="18,0,0,0" Text="Actions apply to this folder and its recursive contents" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextAlignment="Right" TextTrimming="CharacterEllipsis"/></Grid>
+                              <WrapPanel>
+                                <Button x:Name="FolderNewSessionButton" Style="{StaticResource CommandButton}" Click="ContextNewSession_Click" Margin="0,0,7,7"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="New session"/></StackPanel></Button>
+                                <Button x:Name="FolderNewFolderButton" Style="{StaticResource CommandButton}" Click="ContextNewFolder_Click" Margin="0,0,7,7"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="New folder"/></StackPanel></Button>
+                                <Button x:Name="FolderEditButton" Style="{StaticResource CommandButton}" Click="ContextEdit_Click" Margin="0,0,7,7"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Edit"/></StackPanel></Button>
+                                <Button x:Name="FolderResyncButton" Style="{StaticResource CommandButton}" Click="ContextResync_Click" Margin="0,0,7,7" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Resync with XIQ-SE"/></StackPanel></Button>
+                                <Button x:Name="FolderFabricResyncButton" Style="{StaticResource CommandButton}" Click="ContextFabricResync_Click" Margin="0,0,7,7" Visibility="Collapsed"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Resync with FabricNavigator"/></StackPanel></Button>
+                                <Button x:Name="FolderDeleteButton" Style="{StaticResource CommandButton}" Click="ContextDelete_Click" Margin="0,0,7,7" Foreground="#E55B65"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete"/></StackPanel></Button>
+                              </WrapPanel>
+                              <TextBlock Text="TOOLS" Style="{StaticResource Caption}" Margin="1,0,0,6"/>
+                              <WrapPanel>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextPing_Click" ToolTip="Run a continuous ping for all sessions in this folder and its subfolders"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Ping"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextHttps_Click" ToolTip="Open all device addresses in this folder using their configured Web protocol"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Web"/></StackPanel></Button>
+                                    <Button x:Name="FolderUploadButton" Style="{StaticResource CommandButton}" Click="ContextScpUpload_Click" ToolTip="Upload one file to Fabric Engine or VOSS devices in this folder"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Upload"/></StackPanel></Button>
+                                    <Button x:Name="FolderDownloadButton" Style="{StaticResource CommandButton}" Click="ContextScpDownload_Click" ToolTip="Download files from Fabric Engine or VOSS devices in this folder"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Download"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextScp_Click" ToolTip="Open File Transfer for the SSH sessions in this folder and its subfolders"><StackPanel Orientation="Horizontal"><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" Margin="0,0,7,0"/><TextBlock Text="File Transfer"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextSoftwareUpdate_Click" ToolTip="Update Fabric Engine / VSP devices in this folder"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Software Update"/></StackPanel></Button>
+                                <Button x:Name="FolderSaveRebootButton" Style="{StaticResource CommandButton}" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor Fabric Engine or VOSS devices in this folder"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save &amp; Reboot"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindMac_Click" ToolTip="Locate a MAC address on switches in this folder"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find MAC"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindIp_Click" ToolTip="Locate an IP address on switches in this folder"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find IP"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="CommandRunner_Click" ToolTip="Execute commands on SSH devices in this folder"><StackPanel Orientation="Horizontal"><Image Source="Resources/command-runner.png" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Command Runner"/></StackPanel></Button>
+                              </WrapPanel>
+                            </StackPanel>
+                            <StackPanel x:Name="FolderSelectedActions" Grid.Row="1" Margin="0,0,0,12" Visibility="Collapsed">
+                              <Grid Margin="1,0,0,7"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel Orientation="Horizontal"><local:DeviceTreeIcon Kind="Laptop" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" Margin="0,0,7,0"/><TextBlock x:Name="FolderSelectedActionTitle" Text="SESSION ACTIONS" Style="{StaticResource Caption}"/></StackPanel><TextBlock x:Name="FolderSelectedActionSubtitle" Grid.Column="1" Margin="18,0,0,0" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextAlignment="Right" TextTrimming="CharacterEllipsis"/></Grid>
+                              <WrapPanel>
+                                <Button Style="{StaticResource PrimaryButton}" Click="ContextConnect_Click" ToolTip="Connect the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FolderSelectedEdit_Click" ToolTip="Edit the selected session or sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Edit selected"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextDelete_Click" Foreground="#E55B65" ToolTip="Delete the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete"/></StackPanel></Button>
+                                <Button x:Name="FolderSelectionRefreshDeviceInfoButton" Style="{StaticResource CommandButton}" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Refresh device info"/></StackPanel></Button>
+                              </WrapPanel>
+                              <TextBlock Text="TOOLS" Style="{StaticResource Caption}" Margin="1,4,0,6"/>
+                              <WrapPanel>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextPing_Click" ToolTip="Run a continuous ping for the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Ping"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextHttps_Click" ToolTip="Open the selected sessions using their configured Web protocol"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Web"/></StackPanel></Button>
+                                    <Button x:Name="FolderSelectedUploadButton" Style="{StaticResource CommandButton}" Click="ContextScpUpload_Click" ToolTip="Upload one file to the selected Fabric Engine or VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Upload"/></StackPanel></Button>
+                                    <Button x:Name="FolderSelectedDownloadButton" Style="{StaticResource CommandButton}" Click="ContextScpDownload_Click" ToolTip="Download files from the selected Fabric Engine or VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Download"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextScp_Click" ToolTip="Open File Transfer for the selected SSH sessions"><StackPanel Orientation="Horizontal"><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" Margin="0,0,7,0"/><TextBlock Text="File Transfer"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="ContextSoftwareUpdate_Click" ToolTip="Update selected Fabric Engine / VSP devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Software Update"/></StackPanel></Button>
+                                <Button x:Name="FolderSelectedSaveRebootButton" Style="{StaticResource CommandButton}" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine or VOSS devices"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save &amp; Reboot"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindMac_Click" ToolTip="Locate a MAC address on selected switches"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find MAC"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="FindIp_Click" ToolTip="Locate an IP address on selected switches"><StackPanel Orientation="Horizontal"><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Find IP"/></StackPanel></Button>
+                                <Button Style="{StaticResource CommandButton}" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH devices"><StackPanel Orientation="Horizontal"><Image Source="Resources/command-runner.png" Width="16" Height="16" Margin="0,0,7,0"/><TextBlock Text="Command Runner"/></StackPanel></Button>
+                              </WrapPanel>
+                            </StackPanel>
+                            <Grid x:Name="FolderSessionsTablePanel" Grid.Row="2">
+                              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                              <DockPanel Margin="0,0,0,5">
+                                <Button x:Name="FolderSessionsExportButton" DockPanel.Dock="Right" Style="{StaticResource TableExportButton}" Tag="FolderSessions" Click="TableExport_Click" Margin="6,0,0,0" ToolTip="Export session table"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                <TextBlock Text="SESSION TABLE" Style="{StaticResource Caption}" Margin="1,0,0,0" VerticalAlignment="Center"/>
+                              </DockPanel>
+                              <DataGrid x:Name="FolderSessions" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeColumns="True" SelectionMode="Extended" SelectionUnit="FullRow" SelectionChanged="FolderSessions_SelectionChanged" PreviewMouseRightButtonDown="FolderSessions_RightClick" MouseDoubleClick="FolderSessions_DoubleClick" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu Opened="SessionContextMenu_Opened">
+                                        <MenuItem Tag="ContextToolStrip" StaysOpenOnClick="True" Padding="4">
+                                            <MenuItem.Header>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Tag="terminal" Click="ContextToolStrip_Click" ToolTip="Open terminal" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="ping" Click="ContextToolStrip_Click" ToolTip="Ping" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="traceroute" Click="ContextToolStrip_Click" ToolTip="Traceroute" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="web" Click="ContextToolStrip_Click" ToolTip="Open web interface" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="snmp" Click="ContextToolStrip_Click" ToolTip="SNMP Check" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="find-mac" Click="ContextToolStrip_Click" ToolTip="Find MAC" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="{StaticResource FindMacToolIcon}" Width="17" Height="17"/></Button>
+                                                    <Button Tag="find-ip" Click="ContextToolStrip_Click" ToolTip="Find IP" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="{StaticResource FindIpToolIcon}" Width="17" Height="17"/></Button>
+                                                    <Button Tag="transfer" Click="ContextToolStrip_Click" ToolTip="File Transfer" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="Resources/file-transfer.png" Width="17" Height="17" Stretch="Uniform"/></Button>
+                                                    <Button Tag="update" Click="ContextToolStrip_Click" ToolTip="Software Update" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="save-reboot" Click="ContextToolStrip_Click" ToolTip="Save &amp; Reboot" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="commands" Click="ContextToolStrip_Click" ToolTip="Command Runner" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><Image Source="Resources/command-runner.png" Width="17" Height="17" Stretch="Uniform"/></Button>
+                                                    <Button Tag="refresh" Click="ContextToolStrip_Click" ToolTip="Refresh device information" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                    <Button Tag="details" Click="ContextToolStrip_Click" ToolTip="Device details" Width="34" Height="32" Padding="0" Margin="1" Background="Transparent" BorderThickness="0"><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource AccentBrush}"/></Button>
+                                                </StackPanel>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Connect" Tag="ContextConnect" SubmenuOpened="ContextLaunch_SubmenuOpened">
+                                            <MenuItem.Icon><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon>
+                                            <MenuItem Header="Default window (ACLI)" Click="ContextConnect_Click" />
+                                            <Separator />
+                                            <MenuItem StaysOpenOnClick="True">
+                                                <MenuItem.Header>
+                                                    <StackPanel>
+                                                        <TextBlock Text="CUSTOM WINDOW NAME" Style="{StaticResource Caption}" />
+                                                        <TextBox Width="210" Padding="8,5" KeyDown="ContextLaunchName_KeyDown" />
+                                                    </StackPanel>
+                                                </MenuItem.Header>
+                                            </MenuItem>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="New session" Click="ContextNewSession_Click" Tag="ContextNewSession"><MenuItem.Icon><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="New folder" Click="ContextNewFolder_Click" Tag="ContextNewFolder"><MenuItem.Icon><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Tools" Tag="ContextTools">
+                                            <MenuItem.Icon><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon>
+                                            <MenuItem Header="Monitoring" Tag="ToolMonitoring">
+                                                <MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M1,13 L5,13 L8,7 L11,19 L15,3 L18,17 L21,11 L24,11" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></MenuItem.Icon>
+                                                <MenuItem Header="Ping" Click="ContextPing_Click" Tag="ToolPing"><MenuItem.Icon><TextBlock Text="&#xE95E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="Traceroute" Click="ContextTraceroute_Click" Tag="ToolTraceroute"><MenuItem.Icon><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                            </MenuItem>
+                                            <MenuItem Header="Discovery &amp; diagnostics" Tag="ToolDiscoveryDiagnostics">
+                                                <MenuItem.Icon><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                                                <MenuItem Header="SNMP Check" Click="ContextSnmpChecker_Click" Tag="ToolSnmpCheck"><MenuItem.Icon><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="SNMP Access Test…" Click="SnmpAccessTest_Click" ToolTip="Test one set of SNMP credentials across IP addresses and ranges"><MenuItem.Icon><TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                                 <MenuItem Header="SNMP MIB Browser…" Click="SnmpMibBrowser_Click" ToolTip="Browse MIBs and query SNMP devices using your NetOps profiles"><MenuItem.Icon><Image Source="Resources/snmp-mib-browser.png" Width="17" Height="17"/></MenuItem.Icon></MenuItem>
+                                                 <Separator/>
+                                                 <MenuItem Header="Find MAC…" Click="FindMac_Click" ToolTip="Locate a MAC address on selected switches" Tag="ToolFindMac"><MenuItem.Icon><Image Source="{StaticResource FindMacToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="Find IP…" Click="FindIp_Click" ToolTip="Locate an IP address using NodeAlias and forwarding information" Tag="ToolFindIp"><MenuItem.Icon><Image Source="{StaticResource FindIpToolIcon}" Width="16" Height="16"/></MenuItem.Icon></MenuItem>
+                                                <Separator/>
+                                                <MenuItem Header="Topology Discovery…" Click="ContextTopologyDiscovery_Click" ToolTip="Use the selected devices as topology discovery seeds" Tag="ToolTopologyDiscovery"><MenuItem.Icon><Image Source="Resources/topology-fabric.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                                            </MenuItem>
+                                            <MenuItem Header="Access &amp; configuration" Tag="ToolAccessConfiguration">
+                                                <MenuItem.Icon><TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon>
+                                                <MenuItem Header="Web" Click="ContextHttps_Click" Tag="ToolWeb"><MenuItem.Icon><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="Command Runner…" Click="CommandRunner_Click" ToolTip="Execute commands on selected SSH or Telnet devices" Tag="ToolCommandRunner"><MenuItem.Icon><Image Source="Resources/command-runner.png" Width="16" Height="16" Stretch="Uniform"/></MenuItem.Icon></MenuItem>
+                                                <MenuItem Header="Save &amp; Reboot…" Click="SaveReboot_Click" ToolTip="Save the configuration, reboot and monitor selected Fabric Engine / VOSS devices" Tag="ToolSaveReboot"><MenuItem.Icon><TextBlock Text="&#xE777;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                            </MenuItem>
+                                            <Separator/>
+                                            <MenuItem Header="File Transfer" Tag="ToolFileTransfer"><MenuItem.Icon><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon><MenuItem Header="Open File Transfer" Click="ContextScp_Click" Tag="ToolFileTransferOpen"><MenuItem.Icon><Image Source="Resources/file-transfer.png" Width="16" Height="16" Stretch="Uniform" /></MenuItem.Icon></MenuItem><MenuItem Header="Upload file to selected devices…" Click="ContextScpUpload_Click" Tag="ToolFileTransferUpload"><MenuItem.Icon><TextBlock Text="&#xE74A;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Download files from selected devices…" Click="ContextScpDownload_Click" Tag="ToolFileTransferDownload"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><Separator/><MenuItem Header="Software Update…" Click="ContextSoftwareUpdate_Click" ToolTip="Update selected Fabric Engine / VSP devices" Tag="ToolSoftwareUpdate"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem></MenuItem>
+                                        </MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Edit" Click="ContextEdit_Click" Tag="ContextEdit"><MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Edit selected sessions…" Click="ContextBulkEdit_Click" Tag="ContextBulkEdit"><MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Set sequential ports…" Click="ContextSequentialPorts_Click" Tag="ContextSequentialPorts"><MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Clone" Click="ContextClone_Click" Tag="ContextClone"><MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Delete" Click="ContextDelete_Click" Tag="ContextDelete"><MenuItem.Icon><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Foreground="#E55B65" /></MenuItem.Icon></MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Resync with XIQ-SE" Click="ContextResync_Click" Tag="ContextXiqResync"><MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Resync with FabricNavigator" Click="ContextFabricResync_Click" Tag="ContextFabricResync"><MenuItem.Icon><TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Expand folder and subfolders" Click="ContextExpandAll_Click" Tag="ContextExpandAll"><MenuItem.Icon><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Collapse folder and subfolders" Click="ContextCollapseAll_Click" Tag="ContextCollapseAll"><MenuItem.Icon><TextBlock Text="&#xE70E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Refresh device information" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP" Tag="ContextRefresh"><MenuItem.Icon><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <Separator />
+                                        <MenuItem Header="Device details" Click="ContextDeviceDetails_Click" Tag="ContextDetails"><MenuItem.Icon><TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Add to favorites" Click="ContextAddFavorite_Click" Tag="ContextAddFavorite"><MenuItem.Icon><TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Remove from favorites" Click="ContextRemoveFavorite_Click" Tag="ContextRemoveFavorite"><MenuItem.Icon><TextBlock Text="&#xE735;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="52" CanUserSort="False">
+                                        <DataGridTemplateColumn.Header>
+                                            <CheckBox x:Name="FolderSessionsSelectAllCheckBox" Width="18" Height="18" Margin="2,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsThreeState="True" Click="FolderSessionsSelectAllCheckBox_Click" ToolTip="Select or deselect all sessions"/>
+                                        </DataGridTemplateColumn.Header>
+                                        <DataGridTemplateColumn.CellTemplate><DataTemplate><CheckBox Width="18" Height="18" HorizontalAlignment="Center" VerticalAlignment="Center" IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}, Mode=OneWay}" PreviewMouseLeftButtonDown="FolderSessionCheckBox_PreviewMouseLeftButtonDown" ToolTip="Add or remove this session from the selection"/></DataTemplate></DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="NAME" SortMemberPath="Name" Width="SizeToCells" MinWidth="150" MaxWidth="280"><DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel Orientation="Horizontal"><Border Width="26" Height="26" CornerRadius="6" Background="{DynamicResource ElevatedBrush}" Margin="0,0,8,0"><local:DeviceTreeIcon Kind="{Binding Node.DeviceIconKind}" Accent="{DynamicResource AccentBrush}" Width="15" Height="15" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold"/></StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="IP" Binding="{Binding IP}" Width="SizeToCells" MinWidth="95" MaxWidth="180" />
+                                    <DataGridTextColumn Header="PORT" Binding="{Binding Port}" Width="SizeToHeader" MinWidth="58" MaxWidth="80" />
+                                    <DataGridTextColumn Header="DEVICE TYPE" Binding="{Binding DeviceType}" Width="SizeToCells" MinWidth="110" MaxWidth="280" />
+                                    <DataGridTextColumn Header="VERSION" Binding="{Binding Version}" Width="SizeToCells" MinWidth="90" MaxWidth="240" />
+                                    <DataGridTextColumn Header="UPTIME" Binding="{Binding Uptime}" SortMemberPath="UptimeSortValue" Width="SizeToCells" MinWidth="135" MaxWidth="190" />
+                                    <DataGridTextColumn Header="LOCATION" Binding="{Binding Location}" Width="*" MinWidth="160" />
+                                </DataGrid.Columns>
+                              </DataGrid>
+                            </Grid>
+                            <GridSplitter Grid.Row="3" Height="6" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="{DynamicResource BorderBrush}" Cursor="SizeNS" ToolTip="Drag to resize sessions and inventory tables"/>
+                            <Grid Grid.Row="4" Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid Margin="0,0,0,4"><TextBlock Text="Devices by type" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Style="{StaticResource TableExportButton}" Tag="FolderDeviceTypeSummary" Click="TableExport_Click"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button></Grid>
+                                        <DataGrid x:Name="FolderDeviceTypeSummary" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" SelectionMode="Extended" SelectionUnit="FullRow" PreviewMouseRightButtonDown="SummaryGrid_RightClick" ContextMenu="{StaticResource SummarySearchMenu}">
+                                            <DataGrid.Columns><DataGridTextColumn Header="DEVICE TYPE" Binding="{Binding Label}" SortMemberPath="Label" SortDirection="Ascending" Width="*"/><DataGridTextColumn Header="DEVICES" Binding="{Binding Count}" SortMemberPath="Count" Width="Auto" MinWidth="72"/></DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+                                <Border Grid.Column="2" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                                    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                        <Grid Margin="0,0,0,4"><TextBlock Text="Devices by software version" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/><Button Style="{StaticResource TableExportButton}" Tag="FolderSoftwareVersionSummary" Click="TableExport_Click"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button></Grid>
+                                        <DataGrid x:Name="FolderSoftwareVersionSummary" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True" SelectionMode="Extended" SelectionUnit="FullRow" PreviewMouseRightButtonDown="SummaryGrid_RightClick" ContextMenu="{StaticResource SummarySearchMenu}">
+                                            <DataGrid.Columns><DataGridTextColumn Header="VERSION" Binding="{Binding Label}" SortMemberPath="Label" SortDirection="Ascending" Width="*"/><DataGridTextColumn Header="DEVICES" Binding="{Binding Count}" SortMemberPath="Count" Width="Auto" MinWidth="72"/></DataGrid.Columns>
+                                        </DataGrid>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Border>
+            </Grid>
+        </Grid>
+        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="22,6">
+            <Grid>
+                <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,0,130,0"/>
+                <TextBlock x:Name="BuildVersionText" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" FontWeight="SemiBold"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

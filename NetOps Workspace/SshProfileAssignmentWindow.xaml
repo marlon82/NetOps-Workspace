@@ -1,0 +1,53 @@
+<Window x:Class="ACLISessionManager.Wpf.SshProfileAssignmentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Assign SSH credentials" Width="520" Height="470" MinWidth="460"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+  <Grid Margin="26">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+
+    <StackPanel>
+      <TextBlock Text="Assign SSH credentials" FontSize="24" FontWeight="SemiBold"/>
+      <TextBlock x:Name="DeviceText" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,20"/>
+    </StackPanel>
+
+    <StackPanel Grid.Row="1">
+      <TextBlock Text="CREDENTIAL SOURCE" Style="{StaticResource Caption}"/>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
+        <RadioButton x:Name="ProfileModeButton" Content="SSH profile" GroupName="CredentialMode"
+                     IsChecked="True" Margin="0,0,24,0" Checked="CredentialMode_Changed"/>
+        <RadioButton x:Name="DirectModeButton" Content="Username / password" GroupName="CredentialMode"
+                     Checked="CredentialMode_Changed"/>
+      </StackPanel>
+
+      <StackPanel x:Name="ProfilePanel">
+        <TextBlock Text="SSH PROFILE" Style="{StaticResource Caption}"/>
+        <Grid Margin="0,6,0,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <ComboBox x:Name="ProfileBox" DisplayMemberPath="Name" Padding="9" SelectionChanged="ProfileBox_SelectionChanged"/>
+          <Button x:Name="EditProfileButton" Grid.Column="1" Style="{StaticResource CommandButton}" Width="38" Margin="7,0,0,0" Padding="0" Click="EditProfile_Click" ToolTip="Edit selected SSH profile"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button>
+        </Grid>
+      </StackPanel>
+
+      <StackPanel x:Name="DirectCredentialsPanel" Visibility="Collapsed">
+        <TextBlock Text="USERNAME" Style="{StaticResource Caption}"/>
+        <TextBox x:Name="UsernameBox" Padding="9" Margin="0,6,0,12"/>
+        <TextBlock Text="PASSWORD" Style="{StaticResource Caption}"/>
+        <PasswordBox x:Name="DirectPasswordBox" Padding="9" Margin="0,6,0,12"/>
+      </StackPanel>
+
+      <TextBlock Text="The assignment applies only to this discovered device. Direct passwords are protected for the current Windows user with DPAPI. No NetOps session will be created."
+                 TextWrapping="Wrap" Foreground="{DynamicResource SecondaryBrush}"/>
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+      <Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button>
+      <Button x:Name="AssignButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Assign_Click">
+        <TextBlock Text="Assign credentials" Foreground="White"/>
+      </Button>
+    </StackPanel>
+  </Grid>
+</Window>

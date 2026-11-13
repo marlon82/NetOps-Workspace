@@ -1,0 +1,269 @@
+<Window x:Class="ACLISessionManager.Wpf.CommandRunnerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ACLISessionManager.Wpf"
+        Title="Command Runner" Width="1240" Height="820" MinWidth="960" MinHeight="620"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="True" Topmost="False"
+        Icon="Resources/command-runner.ico">
+    <Window.Resources>
+        <Style x:Key="RunnerCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14"/>
+        </Style>
+        <Style x:Key="RunnerStatusDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="10"/><Setter Property="Height" Value="10"/>
+            <Setter Property="Fill" Value="#667085"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding State}" Value="Running"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Completed"><Setter Property="Fill" Value="#22C55E"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Failed"><Setter Property="Fill" Value="#EF4444"/></DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Stopped"><Setter Property="Fill" Value="#F59E0B"/></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RunnerToggleSwitch" TargetType="ToggleButton">
+            <Setter Property="Width" Value="38"/><Setter Property="Height" Value="21"/>
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                            <Border x:Name="Track" CornerRadius="11" Background="{TemplateBinding Background}"/>
+                            <Ellipse x:Name="Thumb" Width="15" Height="15" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Background="{DynamicResource BackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="205" MinHeight="170"/>
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="*" MinHeight="190"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Margin="24,20,24,14">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE756;" FontFamily="Segoe MDL2 Assets" FontSize="28" Foreground="{DynamicResource AccentBrush}" Margin="0,1,12,0"/>
+                    <StackPanel>
+                        <TextBlock x:Name="HeaderTitleText" Text="Command Runner" FontSize="28" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="HeaderSubtitleText" Text="Execute a command sequence on selected devices" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="StopButton" Style="{StaticResource CommandButton}" MinWidth="92" Height="38" IsEnabled="False" Click="Stop_Click" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE71A;" FontFamily="Segoe MDL2 Assets" Foreground="#EF4444" Margin="0,0,7,0"/><TextBlock Text="Stop"/></StackPanel>
+                </Button>
+                <Button x:Name="StartButton" Style="{StaticResource PrimaryButton}" MinWidth="104" Height="38" Click="Start_Click">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Start"/></StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource RunnerCard}" Margin="24,0,24,14">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="92"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid>
+                    <TextBlock Text="COMMANDS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="One command per line" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Button x:Name="LoadTemplateButton" Style="{StaticResource CommandButton}" MinHeight="30" Padding="10,4" Margin="0,0,6,0" Click="LoadTemplate_Click" ToolTip="Load commands from a configuration template">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="Load template…"/></StackPanel>
+                        </Button>
+                        <Button x:Name="SaveTemplateButton" Style="{StaticResource CommandButton}" MinHeight="30" Padding="10,4" Click="SaveTemplate_Click" ToolTip="Save the current command sequence as a configuration template">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="Save template…"/></StackPanel>
+                        </Button>
+                        <Button x:Name="VariablesButton" Style="{StaticResource CommandButton}" MinHeight="30" Padding="10,4" Margin="6,0,0,0" Click="Variables_Click" ToolTip="Define shared and per-device template variables">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="Variables…"/></StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+                <TextBox x:Name="CommandsBox" Grid.Row="1" Margin="0,8,0,10" AcceptsReturn="True" AcceptsTab="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                         FontFamily="Consolas" FontSize="13" Padding="10" TextChanged="CommandsBox_TextChanged" SpellCheck.IsEnabled="False"/>
+                <WrapPanel Grid.Row="2" VerticalAlignment="Center">
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="UseVariablesBox" Content="Use template variables" IsChecked="True" Margin="0,0,24,0"
+                              Checked="UseVariablesBox_Changed" Unchecked="UseVariablesBox_Changed"
+                              ToolTip="Resolve {{variable}} placeholders separately for every selected device"/>
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="StopOnErrorBox" Content="Stop affected device on error" IsChecked="True" Margin="0,0,24,0"/>
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="SeparateLogsBox" Content="Save a separate log for every device" IsChecked="True" Margin="0,0,24,0"/>
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="SequentialBox" Content="Run devices sequentially" Margin="0,0,24,0"/>
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="PingMonitorBox" Content="Add devices to Ping Monitor"
+                              ToolTip="Add every Command Runner target to Ping Monitor when the run starts" Margin="0,0,24,0"/>
+                    <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="AutoAnswerBox"
+                              Content="Automatically answer (y/n) prompts" Margin="0,0,8,0"
+                              Checked="AutoAnswerBox_Changed" Unchecked="AutoAnswerBox_Changed"
+                              ToolTip="Automatically answer confirmation prompts that end with (y/n), [y/n], (yes/no) or [yes/no]"/>
+                    <ComboBox x:Name="AutoAnswerChoice" Width="82" Height="30" SelectedIndex="0" IsEnabled="False"
+                              ToolTip="Answer sent to detected confirmation prompts">
+                        <ComboBoxItem Content="Yes" Tag="y"/>
+                        <ComboBoxItem Content="No" Tag="n"/>
+                    </ComboBox>
+                </WrapPanel>
+            </Grid>
+        </Border>
+
+        <GridSplitter Grid.Row="2"
+                      Height="8"
+                      Margin="24,0"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch"
+                      ResizeDirection="Rows"
+                      ResizeBehavior="PreviousAndNext"
+                      ShowsPreview="True"
+                      Background="Transparent"
+                      BorderBrush="{DynamicResource BorderBrush}"
+                      BorderThickness="0,1"/>
+
+        <Grid Grid.Row="3" Margin="24,0,24,14">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource RunnerCard}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid Margin="14,13,14,10">
+                        <TextBlock Text="DEVICES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}"/>
+                        <Border HorizontalAlignment="Right" Background="{DynamicResource ElevatedBrush}" CornerRadius="10" Padding="8,2"><TextBlock x:Name="DeviceCountText" FontSize="11"/></Border>
+                    </Grid>
+                    <TreeView x:Name="DevicesList" Grid.Row="1" ItemsSource="{Binding DeviceTreeRoots}" BorderThickness="0" Background="{DynamicResource SurfaceBrush}"
+                              SelectedItemChanged="DevicesList_SelectedItemChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <TreeView.Resources>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{DynamicResource SurfaceColor}"/>
+                            <ControlTemplate x:Key="RunnerDeviceTreeItemTemplate" TargetType="{x:Type TreeViewItem}">
+                                <Grid SnapsToDevicePixels="True">
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <Border x:Name="HeaderBorder" Grid.Row="0" Background="Transparent" CornerRadius="3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <ToggleButton x:Name="Expander" Grid.Column="0" Width="12" Height="20" Margin="0" Padding="0"
+                                                          Focusable="False" ClickMode="Press"
+                                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                                        <Border Background="Transparent">
+                                                            <Path x:Name="Arrow" Width="5" Height="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                  Data="M 0 0 L 5 4 L 0 8 Z" Fill="{DynamicResource SecondaryBrush}" RenderTransformOrigin="0.5,0.5"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                            </ToggleButton>
+                                            <ContentPresenter Grid.Column="1" ContentSource="Header"
+                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalAlignment="Center" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="9,0,0,0"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="HasItems" Value="False"><Setter TargetName="Expander" Property="Visibility" Value="Hidden"/></Trigger>
+                                    <Trigger Property="IsExpanded" Value="False"><Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/></Trigger>
+                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource SelectionBrush}"/></Trigger>
+                                    <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.56"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </TreeView.Resources>
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="Template" Value="{StaticResource RunnerDeviceTreeItemTemplate}"/>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                <Grid Margin="4,5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="92"/></Grid.ColumnDefinitions>
+                                    <ToggleButton IsChecked="{Binding IsChecked, Mode=OneWay}" IsThreeState="True"
+                                                  Style="{StaticResource RunnerToggleSwitch}" Width="38" Height="21" Margin="0,0,8,0"
+                                                  ToolTip="Include this folder or device in the command run" Click="DeviceCheck_Click"/>
+                                    <local:DeviceTreeIcon Grid.Column="1" Kind="{Binding IconKind}" Accent="{DynamicResource AccentBrush}"
+                                                          Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" HorizontalAlignment="Stretch" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Status}" FontSize="11" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource SecondaryBrush}" FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource RunnerCard}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid Margin="16,13,16,10">
+                        <StackPanel>
+                            <TextBlock x:Name="SelectedDeviceName" Text="Select a device" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="SelectedDeviceHost" Foreground="{DynamicResource SecondaryBrush}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4">
+                            <TextBlock x:Name="SelectedDeviceStatus" Text="Queued"/>
+                        </Border>
+                    </Grid>
+                    <ProgressBar x:Name="SelectedProgress" Grid.Row="1" Height="4" Minimum="0" Maximum="100" Margin="16,0,16,10"/>
+                    <Grid x:Name="OutputSearchPanel" Grid.Row="2" Margin="12,0,12,9" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="260"/><ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="15" VerticalAlignment="Center" Margin="2,0,8,0"/>
+                        <TextBox x:Name="OutputSearchBox" Grid.Column="1" Height="30" Padding="8,4" VerticalContentAlignment="Center"
+                                 TextChanged="OutputSearchBox_TextChanged" KeyDown="OutputSearchBox_KeyDown" ToolTip="Search the combined device output"/>
+                        <TextBlock x:Name="OutputSearchCountText" Grid.Column="2" Text="0 matches" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" Margin="10,0" MinWidth="72"/>
+                        <Button Grid.Column="3" Style="{StaticResource CommandButton}" Width="32" Height="30" Padding="0" Margin="0,0,4,0" Click="PreviousOutputMatch_Click" ToolTip="Previous match">
+                            <TextBlock Text="&#xE70E;" FontFamily="Segoe MDL2 Assets"/>
+                        </Button>
+                        <Button Grid.Column="4" Style="{StaticResource CommandButton}" Width="32" Height="30" Padding="0" Margin="0" Click="NextOutputMatch_Click" ToolTip="Next match">
+                            <TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets"/>
+                        </Button>
+                        <Button Grid.Column="6" Style="{StaticResource CommandButton}" Height="30" Padding="10,4" Margin="8,0,0,0" Click="SaveCombinedOutput_Click" ToolTip="Save the combined output of all devices in this group">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="Save combined output…"/></StackPanel>
+                        </Button>
+                    </Grid>
+                    <RichTextBox x:Name="OutputBox" Grid.Row="3" IsReadOnly="True" IsDocumentEnabled="False"
+                                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12.5"
+                                 Foreground="{DynamicResource TextBrush}" Padding="12" BorderThickness="0" Background="{DynamicResource BackgroundBrush}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="24,0,24,20">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="OverallStatusText" Text="Ready" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
+                <ProgressBar x:Name="OverallProgress" Width="190" Height="5" Minimum="0" Maximum="100" Margin="14,0,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Style="{StaticResource CommandButton}" Click="SaveSelectedLog_Click" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save selected log"/></StackPanel></Button>
+                <Button Style="{StaticResource CommandButton}" Click="SaveAllLogs_Click" Margin="0,0,8,0"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Save all logs"/></StackPanel></Button>
+                <Button Style="{StaticResource CommandButton}" Click="OpenLogFolder_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Open log folder"/></StackPanel></Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,170 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+
+  <title>ACLI Session Manager Changelog</title>
+  <meta name="description" content="ACLI SessionMgr Changelog">
+  <meta name="author" content="Marlon Scheid">
+
+  
+</head>
+
+<body>
+	<h3>v2.0.0.021</h3>
+    <ul>
+        <li>new: ability to predefine contain window in settings</li>
+		<li>changed: quicklaunch has also the new contain window options</li>
+        <li>changed: in quicklaunch pressing "enter" will start the connection</li>
+    </ul>
+	<h3>v2.0.0.020</h3>
+    <ul>
+        <li>new: ability to launch session in a specific containing window from launch (new menu item with combobox | combobox will be filled with already running console windows)</li>
+        <li>changed: containing window changed from textbox to combobox (combobox will be filled with already running console windows)</li>
+    </ul>
+	<h3>v2.0.0.019</h3>
+    <ul>
+        <li>new: filter option for XIQ-SE import - ignore specific Device Families, like unknown, ...</li>
+    </ul>
+	<h3>v2.0.0.016</h3>
+    <ul>
+        <li>fixed: sometimes the launch button was not available when multiple sessions selected</li>
+    </ul>
+	<h3>v2.0.0.015</h3>
+    <ul>
+		<li>new: XIQ-SE Profile Manager, to manage the XIQ-SE logins</li>
+		<li>new: Status of Sync/ReSync with XIQ-SE shown in status bar</li>
+		<li>new: When creating a new folder node the last selected treeview path will be openend</li>
+		<li>changed: Save xiq-se infos only when connection has been established</li>
+        <li>fixed: tab stops in quicklaunch</li>
+        <li>fixed: cloning a session didnt use Interactive mode or sockets</li>
+        <li>fixed: expand all option was missing after session node was selected</li>
+    </ul>
+	<h3>v2.0.0.013</h3>
+    <ul>
+		<li>new: Option to clear existing sessions when resyncing with xiq-se (default=false)</li>
+		<li>new: When deleting a node the last selected treeview path will be openend</li>
+        <li>fixed: delete multiple selected sessions/folders</li>
+    </ul>
+	<h3>v2.0.0.012</h3>
+    <ul>
+        <li>new: When editing a node the last selected treeview path will be openend</li>
+        <li>new: ReSync Folder that was imported from xiq-se (you need to import it new for the feature to work)</li>
+        <li>new: option to expand all nodes</li>
+        <li>new: possibility to ping device</li>
+        <li>new: possibility to open browser for device</li>
+        <li>changed: message box for quicklaunch if password contains a "&"</li>
+        <li>fixed: when cloning a session, the name does contain the file extension</li>
+    </ul>
+	<h3>v2.0.0.010</h3>
+    <ul>
+        <li>new: option to overwrite session credentials when importing from xiq-se</li>
+        <li>new: launch serial sessions from ACLI Session Manager</li>
+    </ul>
+	<h3>v2.0.0.008</h3>
+    <ul>
+        <li>fixed: SecureCRT import sessions with non standard ports</li>
+    </ul>
+	<h3>v2.0.0.007</h3>
+    <ul>
+        <li>new: Icons in the Tree reflect now if its a telnet/ssh or terminal session</li>
+        <li>new: <b>[BETA]</b> RDP Sessions can be created and launched in own window</li>
+        <li>new: Option added for import telnet/ssh and rdp sessions only from SecureCRT</li>
+        <li>fixed: when editing a session the password was incorrect when no profile was used</li>
+        <li>fixed: crash when editing a session with port value of 0</li>
+        <li>fixed: SecureCRT import sessions detection for telnet/ssh</li>
+		
+    </ul>
+    <h3>v2.0.0.006</h3>
+    <ul>
+        <li>new: the search works now also for the host entries instead of only for the name</li>
+    </ul>
+	<h3>v2.0.0.005</h3>
+    <ul>
+        <li>new: completly rebuild Sessions/nodes. <b>No backward compatibility with previous sessions. You need to create your sessions from scratch.</b></li>
+        <li>new: sockets can be set per session and also on quicklaunch</li>
+        <li>changed: Interactive or transparent mode is now per session selectable</li>
+        <li>changed: Profiles need to be recreated</li>
+        <li>fixed: deletion not working for childs/subfolders</li>
+        <li>fixed: sort in treeview (folders first)</li>
+		<li>fixed: searchbar currently not working as expected</li>
+        <li>fixed: release notes in aboutbox</li>
+    </ul>
+    <h3>v1.0.0.020</h3>
+    <ul>
+        <li>fixed: added interactive sessions to acli.trmsrv file</li>
+    </ul>
+    <h3>v1.0.0.019</h3>
+    <ul>
+        <li>changed: prompt for root folder name when importing SecureCRT session</li>
+        <li>changed: terminal server session now start with non interactive mode (no device detection, autologin, ...)</li>
+        <li>changed: quick launch for terminal server session: ACLI tab name now displays IP:Port</li>
+    </ul>
+    <h3>v1.0.0.018</h3>
+    <ul>
+        <li>new: autosave sessions option added. Default = false</li>
+        <li>changed: new session / edit session: pressing "Enter" Key (in name and host field) saves and closes the session</li>
+        <li>changed: option added to keep quicklaunch window open after connect</li>
+        <li>changed: option added for default mode interactive or transparent</li>
+    </ul>
+    <h3>v1.0.0.016</h3>
+    <ul>
+        <li>changed: multiple sessions are now started in an ascending order</li>
+        <li>fixed: sessions were always opened using interactive mode</li>
+    </ul>
+    <h3>v1.0.0.015</h3>
+    <ul>
+        <li>new: Added Aboutbox with release notes</li>
+    </ul>
+    <h3>v1.0.0.014</h3>
+    <ul>
+        <li>new: settings are now saved also on a per user basis</li>
+    </ul>
+    <h3>v1.0.0.013</h3>
+    <ul>
+        <li>new: configureable folder path for sessions and profile (default: %USERPROFILE%\.acli)</li>
+    </ul>
+    <h3>v1.0.0.012</h3>
+    <ul>
+        <li>new: ability to change the doubleclick action on a node (edit or launch)</li>
+        <li>new: quicklaunch new sessions</li>
+        <li>new: check for update on startup option added</li>
+        <li>changed: node tooltip shows hostname/ip#port</li>
+        <li>changed: rearranged toolstrip</li>
+    </ul>
+    <h3>v1.0.0.011</h3>
+    <ul>
+        <li>new: import sessions from XMC/XIQ-SE</li>
+        <li>new: node tooltip shows hostname/ip</li>
+    </ul>
+    <h3>v1.0.0.010</h3>
+    <ul>
+        <li>new: ability to clone session</li>
+    </ul>
+    <h3>v1.0.0.009</h3>
+    <ul>
+        <li>new: search in tree - works now for all nodes</li>
+        <li>fixed: creating new node</li>
+    </ul>
+    <h3>v1.0.0.008</h3>
+    <ul>
+        <li>fixed: error on startup when no session table exists</li>
+        <li>fixed: cancel creating new session</li>
+        <li>fixed: save state for profiles not refreshed</li>
+        <li>fixed: save state after import from secureCrt not refreshed</li>
+        <li>fixed: launching telnet session was not working correct</li>
+        <li>fixed: wrong icon for telnet sessions</li>
+    </ul>
+    <h3>v1.0.0.007</h3>
+    <ul>
+        <li>changed: ReBuild Session table from scratch - Only passwords are encrypted</li>
+        <li>new: Multi Launch sessions</li>
+        <li>new: MultiEdit sessions</li>
+    </ul>
+    <h3>v1.0.0.006</h3>
+    <ul>
+        <li>initial Version</li>
+    </ul>
+</body>
+</html>

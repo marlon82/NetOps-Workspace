@@ -1,0 +1,26 @@
+<Window x:Class="ACLISessionManager.Wpf.UpdateDialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NetOps Workspace update" Width="510" Height="330" MaxHeight="720"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="26">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="54"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Width="42" Height="42" CornerRadius="12" Background="{DynamicResource ElevatedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
+                <TextBlock x:Name="IconText" Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1">
+                <TextBlock x:Name="HeadingText" Text="Update" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock x:Name="SubtitleText" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,0"/>
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,20,0,18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="13" LineHeight="20" VerticalAlignment="Top"/></ScrollViewer>
+        </Border>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="SecondaryButton" Style="{StaticResource CommandButton}" Click="Secondary_Click">Later</Button>
+            <Button x:Name="PrimaryButton" Style="{StaticResource PrimaryButton}" Foreground="White" Margin="0" Click="Primary_Click">Open GitHub</Button>
+        </StackPanel>
+    </Grid>
+</Window>

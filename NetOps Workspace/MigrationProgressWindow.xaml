@@ -1,0 +1,9 @@
+<Window x:Class="ACLISessionManager.Wpf.MigrationProgressWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Password migration" Width="520" Height="270" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" ShowInTaskbar="True" ShowActivated="True" Topmost="True">
+    <Grid Margin="30"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock x:Name="HeadingText" Text="Securing existing ACLI data" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock x:Name="DescriptionText" Grid.Row="1" Text="Please wait. Do not close the application." Foreground="{DynamicResource SecondaryBrush}" Margin="0,6,0,24"/>
+        <ProgressBar Grid.Row="2" Height="7" IsIndeterminate="True" Foreground="{DynamicResource AccentBrush}"/>
+        <Button x:Name="CancelButton" Grid.Row="4" Visibility="Collapsed" Style="{StaticResource CommandButton}" HorizontalAlignment="Right" Margin="0,16,0,0" Click="Cancel_Click">Cancel</Button>
+        <TextBlock x:Name="StatusText" Grid.Row="3" Text="Preparing migration…" Foreground="{DynamicResource SecondaryBrush}" FontWeight="SemiBold" Margin="0,15,0,0" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

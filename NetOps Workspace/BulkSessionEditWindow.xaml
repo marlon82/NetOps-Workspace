@@ -1,0 +1,78 @@
+<Window x:Class="ACLISessionManager.Wpf.BulkSessionEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit selected sessions" Width="680" Height="920" MinWidth="620" MinHeight="800"
+        ResizeMode="CanResize" WindowStartupLocation="CenterOwner">
+    <Grid Margin="26">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Edit selected sessions" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SubtitleText" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,8,0">
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <CheckBox x:Name="ChangeProtocolBox" Content="Change protocol" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <ComboBox x:Name="ProtocolBox" Margin="0,9,0,0" Padding="9" IsEnabled="False"><ComboBoxItem IsSelected="True">SSH</ComboBoxItem><ComboBoxItem>Telnet</ComboBoxItem><ComboBoxItem>RDP</ComboBoxItem><ComboBoxItem>Terminal server</ComboBoxItem></ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <CheckBox x:Name="ChangeDeviceTypeBox" Content="Change device type / description" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <TextBox x:Name="DeviceTypeBox" Margin="0,9,0,0" Padding="9" IsEnabled="False" TextChanged="Options_Changed"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,15,0,0">
+                        <CheckBox x:Name="ChangeContainingWindowBox" Content="Change containing window" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <ComboBox x:Name="ContainingWindowBox" Margin="0,9,0,0" Padding="9" IsEditable="True" IsEnabled="False" ToolTip="Leave empty to clear the session setting and use the selected or default window"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <CheckBox x:Name="ChangeHostBox" Content="Change IP / host" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <TextBox x:Name="HostBox" Margin="0,9,0,0" Padding="9" IsEnabled="False" TextChanged="Options_Changed" ToolTip="Set the same IP address or host name for all selected sessions"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <CheckBox x:Name="ChangePortBox" Content="Change port" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <TextBox x:Name="PortBox" Margin="0,9,0,0" Padding="9" IsEnabled="False" Text="22" TextChanged="Options_Changed"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,8,0">
+                        <CheckBox x:Name="ChangeInteractiveBox" Content="Change interactive mode" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <ComboBox x:Name="InteractiveBox" Margin="0,9,0,0" Padding="9" IsEnabled="False"><ComboBoxItem Tag="true" IsSelected="True">Enabled</ComboBoxItem><ComboBoxItem Tag="false">Disabled</ComboBoxItem></ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                        <CheckBox x:Name="ChangeSocketsBox" Content="Change sockets" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                        <TextBox x:Name="SocketsBox" Margin="0,9,0,0" Padding="9" IsEnabled="False"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
+                <StackPanel>
+                    <CheckBox x:Name="ChangeConnectionRouteBox" Content="Change connection route / Relay" Checked="Options_Changed" Unchecked="Options_Changed"/>
+                    <ComboBox x:Name="ConnectionRouteBox" Margin="0,9,0,0" Padding="9" IsEnabled="False"/>
+                    <TextBlock Text="Default inherits the route from the containing folder. Direct bypasses every Relay profile."
+                               Foreground="{DynamicResource SecondaryBrush}" FontSize="11" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16">
+                <StackPanel>
+                    <TextBlock Text="AUTHENTICATION" Style="{StaticResource Caption}"/>
+                    <ComboBox x:Name="AuthenticationModeBox" Margin="0,7,0,12" Padding="9" SelectionChanged="Options_Changed"><ComboBoxItem Tag="keep" IsSelected="True">Keep authentication unchanged</ComboBoxItem><ComboBoxItem Tag="profile">Use profile</ComboBoxItem><ComboBoxItem Tag="direct">Use username and password</ComboBoxItem></ComboBox>
+                    <StackPanel x:Name="ProfilePanel" IsEnabled="False"><TextBlock Text="PROFILE" Style="{StaticResource Caption}"/><Grid Margin="0,6,0,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><ComboBox x:Name="ProfileBox" Padding="9"/><Button Grid.Column="1" Style="{StaticResource CommandButton}" Width="38" Margin="7,0,0,0" Padding="0" Click="EditProfile_Click" ToolTip="Edit selected SSH profile"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></Button></Grid></StackPanel>
+                    <Grid x:Name="CredentialsPanel" IsEnabled="False"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><StackPanel Margin="0,0,7,0"><TextBlock Text="USERNAME" Style="{StaticResource Caption}"/><TextBox x:Name="UserBox" Margin="0,6,0,0"/></StackPanel><StackPanel Grid.Column="1" Margin="7,0,0,0"><TextBlock Text="PASSWORD" Style="{StaticResource Caption}"/><PasswordBox x:Name="PasswordBox" Margin="0,6,0,0" Padding="9"/></StackPanel></Grid>
+                    <TextBlock Text="Using username and password removes any profile assignment from the selected sessions." Foreground="{DynamicResource SecondaryBrush}" FontSize="11" Margin="0,11,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="2" Margin="0,16,0,0"><TextBlock x:Name="ValidationText" Foreground="#E55B65" VerticalAlignment="Center" Margin="0,0,190,0" TextWrapping="Wrap"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Apply_Click">Apply changes</Button></StackPanel></Grid>
+    </Grid>
+</Window>

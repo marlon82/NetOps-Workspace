@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable><DefineConstants>$(DefineConstants);RELAY_VERIFICATION</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <Content Include="..\..\Themes\Light.xaml" Link="Themes\Light.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Themes\Dark.xaml" Link="Themes\Dark.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\Themes\Controls.xaml" Link="Themes\Controls.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.7" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <Compile Include="..\..\Services\RelaySetupService.cs" Link="Source\RelaySetupService.cs" />
+    <Compile Include="..\..\Services\RelayInstallerDownloadService.cs" Link="Source\RelayInstallerDownloadService.cs" />
+    <Compile Include="..\..\Services\TopologyPortLabelLayout.cs" Link="Source\TopologyPortLabelLayout.cs" />
+    <Compile Include="..\..\Services\TopologyParallelLinkLayout.cs" Link="Source\TopologyParallelLinkLayout.cs" />
+    <Compile Include="..\..\Services\TopologyInterfaceIdentity.cs" Link="Source\TopologyInterfaceIdentity.cs" />
+    <Compile Include="..\..\Services\TopologyFileDialogDefaults.cs" Link="Source\TopologyFileDialogDefaults.cs" />
+    <Compile Include="..\..\Services\SessionFolderCatalog.cs" Link="Source\SessionFolderCatalog.cs" />
+    <Compile Include="..\..\Services\TopologyNniSummary.cs" Link="Source\TopologyNniSummary.cs" />
+    <Compile Include="..\..\Services\LldpNeighborIdentity.cs" Link="Source\LldpNeighborIdentity.cs" />
+    <Compile Include="..\..\Services\SessionSnmpAssignment.cs" Link="Source\SessionSnmpAssignment.cs" />
+    <Compile Include="..\..\Services\SnmpProfileSelection.cs" Link="Source\SnmpProfileSelection.cs" />
+    <Compile Include="..\..\Services\TerminalTrafficLog.cs" Link="Source\TerminalTrafficLog.cs" />
+    <Compile Include="..\..\Services\TerminalVtDiagnosticLog.cs" Link="Source\TerminalVtDiagnosticLog.cs" />
+    <Compile Include="..\..\Services\TerminalBuffer.cs" Link="Source\TerminalBuffer.cs" />
+    <Compile Include="..\..\Services\TerminalPagerInputState.cs" Link="Source\TerminalPagerInputState.cs" />
+    <Compile Include="..\..\Services\TerminalDeviceBehavior.cs" Link="Source\TerminalDeviceBehavior.cs" />
+    <Compile Include="..\..\Services\MultiCommandModePolicy.cs" Link="Source\MultiCommandModePolicy.cs" />
+    <Compile Include="..\..\Services\ConfigurationGeneratorEngine.cs" Link="Source\ConfigurationGeneratorEngine.cs" />
+    <Compile Include="..\..\Services\ConPtySession.cs" Link="Source\ConPtySession.cs" />
+    <Compile Include="..\..\Services\SessionCredentialResolver.cs" Link="Source\SessionCredentialResolver.cs" />
+    <Compile Include="..\..\Services\ProfileRepository.cs" Link="Source\ProfileRepository.cs" />
+    <Compile Include="..\..\Services\NetOpsDataPath.cs" Link="Source\NetOpsDataPath.cs" />
+    <Compile Include="..\..\Models\ConnectionProfile.cs" Link="Source\ConnectionProfile.cs" />
+    <Compile Include="..\..\RelaySetupWindow.cs" Link="Source\RelaySetupWindow.cs" />
+    <Compile Include="..\..\WindowsRelayUpdateWindow.cs" Link="Source\WindowsRelayUpdateWindow.cs" />
+    <Compile Include="..\..\WindowsRelaySetupWindow.cs" Link="Source\WindowsRelaySetupWindow.cs" />
+    <Compile Include="..\..\Services\WindowsRelaySetupService.cs" Link="Source\WindowsRelaySetupService.cs" />
+    <Compile Include="..\..\Services\RelayTransferService.cs" Link="Source\RelayTransferService.cs" />
+    <Compile Include="..\..\RelayTransferWindow.cs" Link="Source\RelayTransferWindow.cs" />
+    <Compile Include="..\..\RelaySetupIntegration.cs" Link="Source\RelaySetupIntegration.cs" />
+    <Compile Include="..\..\RelayWizardWindowManager.cs" Link="Source\RelayWizardWindowManager.cs" />
+    <Compile Include="..\..\SettingsWindow.Normal.cs" Link="Source\SettingsWindow.Normal.cs" />
+    <Compile Include="..\..\Services\LocalizationService.cs" Link="Source\LocalizationService.cs" />
+    <Compile Include="..\..\Services\RelayFeatureAccess.cs" Link="Source\RelayFeatureAccess.cs" />
+    <Compile Include="..\..\Services\RelayProfileRepository.cs" Link="Source\RelayProfileRepository.cs" />
+    <Compile Include="..\..\Services\RelayContracts.cs" Link="Source\RelayContracts.cs" />
+    <Compile Include="..\..\Services\NetOpsRelayClient.cs" Link="Source\NetOpsRelayClient.cs" />
+    <Compile Include="..\..\Services\RelayTcpBridge.cs" Link="Source\RelayTcpBridge.cs" />
+    <Compile Include="..\..\Services\SessionRepository.cs" Link="Source\SessionRepository.cs" />
+    <Compile Include="..\..\Services\SessionSyncPreferenceStore.cs" Link="Source\SessionSyncPreferenceStore.cs" />
+    <Compile Include="..\..\Services\FolderSettingsRepository.cs" Link="Source\FolderSettingsRepository.cs" />
+    <Compile Include="..\..\Services\NaturalStringComparer.cs" Link="Source\NaturalStringComparer.cs" />
+    <Compile Include="..\..\Services\DeviceModelNormalizer.cs" Link="Source\DeviceModelNormalizer.cs" />
+    <Compile Include="..\..\Services\ExtremeProductOidCatalog.cs" Link="Source\ExtremeProductOidCatalog.cs" />
+    <Compile Include="..\..\Services\ExtremeProductOidCatalog.Data.cs" Link="Source\ExtremeProductOidCatalog.Data.cs" />
+    <Compile Include="..\..\Services\RapidCityProductOidCatalog.cs" Link="Source\RapidCityProductOidCatalog.cs" />
+    <Compile Include="..\..\Services\NetworkAddress.cs" Link="Source\NetworkAddress.cs" />
+    <Compile Include="..\..\Services\XiqSessionIdentity.cs" Link="Source\XiqSessionIdentity.cs" />
+    <Compile Include="..\..\Services\DisplayResolutionService.cs" Link="Source\DisplayResolutionService.cs" />
+    <Compile Include="..\..\..\NetOps Relay Windows\WindowsConnectionInformation.cs" Link="Source\WindowsConnectionInformation.cs" />
+    <Compile Include="..\..\Services\UptimeFormatter.cs" Link="Source\UptimeFormatter.cs" />
+    <Compile Include="..\..\Models\SessionNode.cs" Link="Source\SessionNode.cs" />
+    <Compile Include="..\..\Models\SnmpProfile.cs" Link="Source\SnmpProfile.cs" />
+    <Compile Include="..\..\RelayDialogIntegration.cs" Link="Source\RelayDialogIntegration.cs" />
+    <Compile Include="..\..\RelaySettingsPanel.cs" Link="Source\RelaySettingsPanel.cs" />
+    <Compile Include="..\..\FolderSettingsWindow.cs" Link="Source\FolderSettingsWindow.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelayPolicy.cs" Link="Source\RelayPolicy.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelayImageStore.cs" Link="Source\RelayImageStore.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelayImageMetadataReader.cs" Link="Source\RelayImageMetadataReader.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelayRuntimeSettingsStore.cs" Link="Source\RelayRuntimeSettingsStore.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelayDiagnosticsLog.cs" Link="Source\RelayDiagnosticsLog.cs" />
+    <Compile Include="..\..\..\NetOps Relay\RelaySystemInformation.cs" Link="Source\RelaySystemInformation.cs" />
+  </ItemGroup>
+</Project>

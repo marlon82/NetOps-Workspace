@@ -1,0 +1,157 @@
+<Window x:Class="ACLISessionManager.Wpf.SoftwareUpdateWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Software Update" Width="1180" Height="760" MinWidth="1050" MinHeight="650"
+        WindowStartupLocation="CenterScreen" Topmost="False" ShowInTaskbar="True"
+        Icon="Resources/software-update.ico">
+    <Window.Resources>
+        <Style x:Key="UpdateSwitch" TargetType="ToggleButton">
+            <Setter Property="Width" Value="42"/><Setter Property="Height" Value="22"/>
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton"><Grid>
+                <Border x:Name="Track" Background="{TemplateBinding Background}" CornerRadius="11" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"/>
+                <Ellipse x:Name="Thumb" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+            </Grid><ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="StepCard" TargetType="Border"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="0,0,8,0"/></Style>
+        <Style x:Key="CenteredUpdateGridText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="TextAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="10,0"/>
+        </Style>
+    </Window.Resources>
+    <Grid Background="{DynamicResource BackgroundBrush}" Margin="24">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel><TextBlock Text="Software Update" FontSize="28" FontWeight="SemiBold"/><TextBlock Text="Update one or more Fabric Engine / VSP devices with family-aware validation." Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/></StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,20,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="ImagePathBox" IsReadOnly="True" Padding="11,8" VerticalContentAlignment="Center"/>
+            <Button Grid.Column="1" Style="{StaticResource CommandButton}" Margin="8,0,0,0" Click="Browse_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Select images…"/></StackPanel></Button>
+            <Button Grid.Column="2" Style="{StaticResource CommandButton}" Margin="8,0,0,0" Click="BrowseRelay_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Relay images…"/></StackPanel></Button>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="0,15,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource StepCard}"><DockPanel><ToggleButton x:Name="CleanupToggle" Style="{StaticResource UpdateSwitch}" IsChecked="True" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="0. Cleanup" FontWeight="SemiBold"/><TextBlock Text="Check pending boot release; remove old images and unused releases" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+            <Border Grid.Column="1" Style="{StaticResource StepCard}"><DockPanel><ToggleButton x:Name="UploadToggle" Style="{StaticResource UpdateSwitch}" IsChecked="True" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="1. Upload" FontWeight="SemiBold"/><TextBlock Text="/intflash/shared, fallback /intflash" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+            <Border Grid.Column="2" Style="{StaticResource StepCard}"><DockPanel><ToggleButton x:Name="AddToggle" Style="{StaticResource UpdateSwitch}" IsChecked="True" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="2. Add software" FontWeight="SemiBold"/><TextBlock Text="software add &lt;image&gt;" FontSize="11" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></DockPanel></Border>
+            <Border Grid.Column="3" Style="{StaticResource StepCard}"><DockPanel><ToggleButton x:Name="ActivateToggle" Style="{StaticResource UpdateSwitch}" IsChecked="True" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="3. Activate" FontWeight="SemiBold"/><TextBlock Text="Activate detected software name" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+            <Border Grid.Column="4" Style="{StaticResource StepCard}"><DockPanel><ToggleButton x:Name="FullTechToggle" Style="{StaticResource UpdateSwitch}" IsChecked="False" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="4. Create Fulltech" FontWeight="SemiBold"/><TextBlock Text="configure terminal, show fulltech file" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/></StackPanel></DockPanel></Border>
+            <Border Grid.Column="5" Style="{StaticResource StepCard}" Margin="0"><DockPanel><ToggleButton x:Name="RebootToggle" Style="{StaticResource UpdateSwitch}" IsChecked="True" DockPanel.Dock="Right"/><StackPanel><TextBlock Text="5. Save + reboot" FontWeight="SemiBold"/><TextBlock Text="save config, reset -y" FontSize="11" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></DockPanel></Border>
+        </Grid>
+
+        <Border Grid.Row="3" x:Name="ValidationCard" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="13" Margin="0,15,0,12">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock x:Name="ValidationIcon" Text="&#xE946;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="18" Margin="0,0,10,0"/><StackPanel Grid.Column="1"><TextBlock x:Name="ValidationTitle" Text="Select a software image" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/><TextBlock x:Name="ReleaseMetadataText" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0" Visibility="Collapsed"/><TextBlock x:Name="ValidationText" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/></StackPanel></Grid>
+        </Border>
+
+        <Grid Grid.Row="4"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Margin="0,0,0,7"><TextBlock Text="SELECTED DEVICES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}"/><TextBlock x:Name="DeviceSummaryText" HorizontalAlignment="Right" Foreground="{DynamicResource SecondaryBrush}"/></Grid>
+            <DataGrid Grid.Row="1" x:Name="DevicesGrid" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserSortColumns="True" HeadersVisibility="Column" SelectionMode="Extended">
+                <DataGrid.Columns>
+                            <DataGridTextColumn Header="DEVICE" Binding="{Binding Name, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="Name" CanUserSort="True" Width="Auto" MinWidth="90"/>
+                            <DataGridTextColumn Header="HOST" Binding="{Binding Host, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="Host" CanUserSort="True" Width="Auto" MinWidth="85"/>
+                            <DataGridTextColumn Header="DEVICE TYPE" Binding="{Binding DeviceType, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="DeviceType" CanUserSort="True" Width="Auto" MinWidth="115"/>
+                            <DataGridTextColumn Header="FAMILY" Binding="{Binding Family, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="Family" CanUserSort="True" Width="Auto" MinWidth="75"/>
+                            <DataGridTextColumn Header="INSTALLED SW" Binding="{Binding InstalledSoftware, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="InstalledSoftware" CanUserSort="True" Width="Auto" MinWidth="105"/>
+                            <DataGridTextColumn Header="TARGET SW" Binding="{Binding TargetSoftware, Mode=OneWay}" ElementStyle="{StaticResource CenteredUpdateGridText}" SortMemberPath="TargetSoftware" CanUserSort="True" Width="Auto" MinWidth="95"/>
+                            <DataGridTemplateColumn Header="IMAGE" SortMemberPath="ImageName" CanUserSort="True" Width="Auto" MinWidth="90">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate><TextBlock Text="{Binding ImageName}" ToolTip="{Binding AssignedImagePath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0"/></DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="STATUS" SortMemberPath="StatusSortKey" CanUserSort="True" Width="*" MinWidth="300">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid Margin="4,3">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="30"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="12" VerticalAlignment="Top" Margin="0,1,0,0">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="#26303D"/>
+                                                <Setter Property="BorderBrush" Value="#667085"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding StatusVisualState}" Value="Success"><Setter Property="Background" Value="#173F2A"/><Setter Property="BorderBrush" Value="#22C55E"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusVisualState}" Value="Active"><Setter Property="Background" Value="#38234E"/><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusVisualState}" Value="Waiting"><Setter Property="Background" Value="#493714"/><Setter Property="BorderBrush" Value="#F59E0B"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusVisualState}" Value="Failed"><Setter Property="Background" Value="#4B1F26"/><Setter Property="BorderBrush" Value="#EF4444"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding StatusVisualState}" Value="Cancelled"><Setter Property="Background" Value="#333842"/><Setter Property="BorderBrush" Value="#94A3B8"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="13">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="&#x2022;"/><Setter Property="Foreground" Value="#CBD5E1"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StatusVisualState}" Value="Success"><Setter Property="Text" Value="&#x2713;"/><Setter Property="Foreground" Value="#4ADE80"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusVisualState}" Value="Active"><Setter Property="Text" Value="&#x21BB;"/><Setter Property="Foreground" Value="#D8B4FE"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusVisualState}" Value="Waiting"><Setter Property="Text" Value="&#x23F3;"/><Setter Property="Foreground" Value="#FBBF24"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusVisualState}" Value="Failed"><Setter Property="Text" Value="&#x00D7;"/><Setter Property="Foreground" Value="#F87171"/></DataTrigger>
+                                                        <DataTrigger Binding="{Binding StatusVisualState}" Value="Cancelled"><Setter Property="Text" Value="&#x2013;"/><Setter Property="Foreground" Value="#CBD5E1"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="{Binding StatusTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding StatusDetail}" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                                        <ItemsControl ItemsSource="{Binding StepIndicators}" Margin="0,5,0,0">
+                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Ellipse Width="7" Height="7" Margin="0,0,5,0">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="#46505E"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding State}" Value="Complete"><Setter Property="Fill" Value="#22C55E"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding State}" Value="Current"><Setter Property="Fill" Value="{DynamicResource AccentBrush}"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding State}" Value="Waiting"><Setter Property="Fill" Value="#F59E0B"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding State}" Value="Failed"><Setter Property="Fill" Value="#EF4444"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="DETAILS" CanUserSort="False" Width="112" MinWidth="112">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource CommandButton}" Padding="12,5" Margin="5,2" HorizontalAlignment="Stretch" Click="Details_Click" ToolTip="Show commands, switch output and diagnostic details">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Details"/>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="OverallStatusText" Text="Ready" Foreground="{DynamicResource SecondaryBrush}"/><TextBlock x:Name="OverallPercentText" Grid.Column="1" Text="0%"/></Grid><ProgressBar x:Name="OverallProgress" Height="7" Margin="0,6,0,0" Minimum="0" Maximum="100"/></StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="5" Margin="0,18,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="PARALLEL DEVICES" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <ComboBox x:Name="ParallelDevicesBox" Width="76" SelectedIndex="4" VerticalContentAlignment="Center">
+                    <ComboBoxItem Content="1" Tag="1"/><ComboBoxItem Content="2" Tag="2"/><ComboBoxItem Content="3" Tag="3"/><ComboBoxItem Content="4" Tag="4"/><ComboBoxItem Content="5" Tag="5"/><ComboBoxItem Content="10" Tag="10"/>
+                </ComboBox>
+                <TextBlock Text="Higher values increase management-network load." Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+            </StackPanel>
+            <Button x:Name="CancelButton" Grid.Column="1" Style="{StaticResource CommandButton}" Width="100" Click="Cancel_Click">Cancel</Button>
+            <Button x:Name="StartButton" Grid.Column="2" Style="{StaticResource PrimaryButton}" Width="145" Margin="8,0,0,0" Click="Start_Click">Start update</Button>
+        </Grid>
+    </Grid>
+</Window>

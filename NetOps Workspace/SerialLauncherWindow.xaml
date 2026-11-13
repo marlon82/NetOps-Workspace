@@ -1,0 +1,86 @@
+<Window x:Class="ACLISessionManager.Wpf.SerialLauncherWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Serial Port Launcher" Width="520" Height="460" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <Window.Icon>
+        <DrawingImage><DrawingImage.Drawing><DrawingGroup>
+            <GeometryDrawing Brush="Transparent" Geometry="M5,8 L27,8 L24,24 L8,24 Z"><GeometryDrawing.Pen><Pen Brush="{DynamicResource AccentBrush}" Thickness="2.2" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+            <GeometryDrawing Geometry="M10,13 L10,13 M16,13 L16,13 M22,13 L22,13 M13,19 L13,19 M19,19 L19,19 M10,28 L22,28"><GeometryDrawing.Pen><Pen Brush="{DynamicResource AccentBrush}" Thickness="3" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+        </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+    </Window.Icon>
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Serial Port Launcher" FontSize="26" FontWeight="SemiBold" />
+            <TextBlock Text="Open a local COM port in an ACLI serial window." Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,20" />
+        </StackPanel>
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <DockPanel Margin="0,0,0,7">
+                <TextBlock Text="SERIAL PORTS" Style="{StaticResource Caption}" />
+                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource CommandButton}" Width="34" Height="30" Padding="0" Margin="0" Click="Refresh_Click" IsEnabled="False" ToolTip="Refresh">
+                    <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Button>
+            </DockPanel>
+            <ListBox x:Name="Ports" Grid.Row="1" HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="5,4">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Border Width="42" Height="38" CornerRadius="8" Background="{DynamicResource ElevatedBrush}" HorizontalAlignment="Left">
+                                <TextBlock Text="{Binding Port}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Details}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Border x:Name="LoadingPanel" Grid.Row="1" Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Panel.ZIndex="2">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Width="250">
+                    <TextBlock Text="Detecting serial ports…" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                    <ProgressBar Height="7" IsIndeterminate="True" Foreground="{DynamicResource AccentBrush}" Margin="0,14,0,0"/>
+                    <TextBlock Text="Reading Windows device information" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+            <StackPanel Grid.Row="2" Margin="0,16,0,0">
+                <TextBlock Text="BAUD RATE" Style="{StaticResource Caption}" />
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110"/>
+                        <ColumnDefinition Width="90"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <RadioButton x:Name="Baud115200" Content="115200" GroupName="BaudRate" IsChecked="True" VerticalAlignment="Center"/>
+                    <RadioButton x:Name="Baud9600" Grid.Column="1" Content="9600" GroupName="BaudRate" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <RadioButton x:Name="BaudOther" GroupName="BaudRate" VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Other baud rate"/>
+                        <ComboBox x:Name="Baud" Grid.Column="1" Padding="8" IsEditable="True" IsTextSearchEnabled="False"
+                                  IsEnabled="{Binding IsChecked, ElementName=BaudOther}">
+                            <ComboBoxItem>921600</ComboBoxItem>
+                            <ComboBoxItem>460800</ComboBoxItem>
+                            <ComboBoxItem>230400</ComboBoxItem>
+                            <ComboBoxItem>57600</ComboBoxItem>
+                            <ComboBoxItem>38400</ComboBoxItem>
+                            <ComboBoxItem>19200</ComboBoxItem>
+                            <ComboBoxItem>4800</ComboBoxItem>
+                            <ComboBoxItem>2400</ComboBoxItem>
+                        </ComboBox>
+                    </Grid>
+                </Grid>
+            </StackPanel>
+        </Grid>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button>
+            <Button x:Name="LaunchButton" Style="{StaticResource CommandButton}" Margin="0" Click="Launch_Click" IsEnabled="False">Connect serial</Button>
+        </StackPanel>
+    </Grid>
+</Window>

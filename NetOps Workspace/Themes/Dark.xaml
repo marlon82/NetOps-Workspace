@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="WindowColor">#111318</Color><SolidColorBrush x:Key="WindowBrush" Color="{StaticResource WindowColor}"/>
+    <Color x:Key="SurfaceColor">#1A1D24</Color><SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}"/>
+    <SolidColorBrush x:Key="ElevatedBrush" Color="#222630"/><SolidColorBrush x:Key="BorderBrush" Color="#303541"/>
+    <SolidColorBrush x:Key="TextBrush" Color="#F2F4F8"/><SolidColorBrush x:Key="SecondaryBrush" Color="#AEB5C2"/>
+    <Color x:Key="AccentColor">#4B91F7</Color><SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}"/><Color x:Key="AccentHoverColor">#6DA7FA</Color><SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}"/>
+    <SolidColorBrush x:Key="SelectionBrush" Color="#243C60"/><SolidColorBrush x:Key="SelectionTextBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#243C60"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SearchHighlightBrush" Color="#6A5211"/><SolidColorBrush x:Key="SearchHighlightTextBrush" Color="#FFF4C2"/>
+    <SolidColorBrush x:Key="ScrollTrackBrush" Color="#161920"/>
+    <!-- WPF uses the system control brush for the square where both scrollbars meet. -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#161920"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush" Color="#454B58"/>
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#626B7A"/>
+    <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#4B91F7"/>
+    <SolidColorBrush x:Key="PingOnlineBackgroundBrush" Color="#143921"/><SolidColorBrush x:Key="PingOnlineBorderBrush" Color="#227A40"/><SolidColorBrush x:Key="PingOnlineTextBrush" Color="#5DE47A"/>
+    <SolidColorBrush x:Key="PingUnstableBackgroundBrush" Color="#3A2D0A"/><SolidColorBrush x:Key="PingUnstableBorderBrush" Color="#A77700"/><SolidColorBrush x:Key="PingUnstableTextBrush" Color="#FFC42E"/>
+    <SolidColorBrush x:Key="PingTimeoutBackgroundBrush" Color="#3C151B"/><SolidColorBrush x:Key="PingTimeoutBorderBrush" Color="#A52D3A"/><SolidColorBrush x:Key="PingTimeoutTextBrush" Color="#FF6673"/>
+    <SolidColorBrush x:Key="PingHopBackgroundBrush" Color="#18395A"/><SolidColorBrush x:Key="PingHopBorderBrush" Color="#3B8CFF"/><SolidColorBrush x:Key="PingHopTextBrush" Color="#F2F4F8"/><SolidColorBrush x:Key="PingHopLineBrush" Color="#54718F"/>
+    <SolidColorBrush x:Key="PingProfileBackgroundBrush" Color="#173B61"/>
+</ResourceDictionary>

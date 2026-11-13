@@ -1,0 +1,73 @@
+<Window x:Class="ACLISessionManager.Wpf.RelayHelpWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="920" Height="760" MinWidth="760" MinHeight="620"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize">
+ <Window.Resources>
+  <Style x:Key="HelpCard" TargetType="Border"><Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="11"/><Setter Property="Padding" Value="15"/></Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style x:Key="HintText" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource SecondaryBrush}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="19"/></Style>
+ </Window.Resources>
+ <Grid Margin="26">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="64"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Border Width="50" Height="50" CornerRadius="14" Background="{DynamicResource ElevatedBrush}" HorizontalAlignment="Left"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="25" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+   <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="HeaderTitle" FontSize="25" FontWeight="SemiBold"/><TextBlock x:Name="HeaderSubtitle" Margin="0,4,0,0" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel>
+  </Grid>
+  <ScrollViewer Grid.Row="1" Margin="0,22,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <StackPanel>
+    <Border Style="{StaticResource HelpCard}"><StackPanel><TextBlock x:Name="OverviewTitle" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="OverviewText" Style="{StaticResource HintText}" Margin="0,7,0,0"/></StackPanel></Border>
+    <Border Style="{StaticResource HelpCard}" Margin="0,12,0,0">
+     <StackPanel>
+      <TextBlock x:Name="FlowTitle" Style="{StaticResource SectionTitle}"/>
+      <Viewbox Margin="0,12,0,2" Height="270" Stretch="Uniform">
+       <Canvas Width="900" Height="270">
+        <!-- Legacy named fields remain hidden for binary/XAML compatibility. -->
+        <TextBlock x:Name="DevicesNodeTitle" Visibility="Collapsed"/>
+        <TextBlock x:Name="DevicesNodeText" Visibility="Collapsed"/>
+        <!-- Remote-site trust boundary -->
+        <Rectangle Canvas.Left="450" Canvas.Top="5" Width="440" Height="255" RadiusX="14" RadiusY="14" Fill="{DynamicResource ElevatedBrush}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.4" StrokeDashArray="5 3" Opacity="0.92"/>
+        <Border Canvas.Left="470" Canvas.Top="16" Background="{DynamicResource SurfaceBrush}" CornerRadius="7" Padding="9,4"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock x:Name="RemoteNetworkTitle" FontSize="11" FontWeight="SemiBold"/></StackPanel></Border>
+
+        <!-- Connections are behind nodes so the topology remains readable. -->
+        <Line X1="210" Y1="137" X2="485" Y2="137" Stroke="{DynamicResource AccentBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+        <Path Data="M 485,137 L 473,130 L 473,144 Z" Fill="{DynamicResource AccentBrush}"/>
+        <Line X1="645" Y1="137" X2="750" Y2="68" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" Opacity="0.78"/>
+        <Line X1="645" Y1="137" X2="750" Y2="116" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" Opacity="0.78"/>
+        <Line X1="645" Y1="137" X2="750" Y2="164" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" Opacity="0.78"/>
+        <Line X1="645" Y1="137" X2="750" Y2="212" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" Opacity="0.78"/>
+
+        <Border Canvas.Left="272" Canvas.Top="82" Width="150" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="8,6"><StackPanel><StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,6,0"/><TextBlock Text="HTTPS / TCP 7443" FontSize="10" FontWeight="SemiBold"/></StackPanel><TextBlock x:Name="SecureLinkText" Style="{StaticResource HintText}" FontSize="9" TextAlignment="Center" Margin="0,3,0,0"/></StackPanel></Border>
+        <Border Canvas.Left="649" Canvas.Top="104" Width="67" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="4"><StackPanel><TextBlock Text="SNMP / SSH" FontSize="8" FontWeight="SemiBold" TextAlignment="Center"/><TextBlock Text="HTTPS / SCP" FontSize="8" FontWeight="SemiBold" TextAlignment="Center"/><TextBlock x:Name="DeviceLinkText" Visibility="Collapsed"/></StackPanel></Border>
+
+        <!-- NetOps administrator workstation -->
+        <Border Canvas.Left="20" Canvas.Top="77" Width="190" Height="120" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="14"><StackPanel HorizontalAlignment="Center"><TextBlock Text="&#xE770;" FontFamily="Segoe MDL2 Assets" FontSize="29" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center"/><TextBlock x:Name="WorkspaceNodeTitle" FontWeight="SemiBold" Margin="0,7,0,0" HorizontalAlignment="Center"/><TextBlock x:Name="WorkspaceNodeText" Style="{StaticResource HintText}" FontSize="10" TextAlignment="Center" Margin="0,3,0,0"/></StackPanel></Border>
+        <Border Canvas.Left="62" Canvas.Top="207" Background="{DynamicResource ElevatedBrush}" CornerRadius="8" Padding="9,4"><TextBlock x:Name="WorkstationLabel" FontSize="9" Foreground="{DynamicResource SecondaryBrush}"/></Border>
+
+        <!-- Relay inside the remote network -->
+        <Border Canvas.Left="485" Canvas.Top="78" Width="160" Height="118" Background="{DynamicResource SelectionBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1.5" CornerRadius="12" Padding="13"><StackPanel HorizontalAlignment="Center"><Border Width="39" Height="39" CornerRadius="10" Background="{DynamicResource SurfaceBrush}"><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="NetOps Relay" FontWeight="SemiBold" Margin="0,7,0,0" HorizontalAlignment="Center"/><TextBlock x:Name="RelayNodeText" Style="{StaticResource HintText}" FontSize="9.5" TextAlignment="Center" Margin="0,3,0,0"/></StackPanel></Border>
+
+        <!-- Managed devices -->
+        <Border Canvas.Left="720" Canvas.Top="46" Width="150" Height="43" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE968;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="SwitchNodeTitle" FontSize="10.5" FontWeight="SemiBold"/><TextBlock Text="SNMP / SSH" FontSize="8.5" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></Grid></Border>
+        <Border Canvas.Left="720" Canvas.Top="94" Width="150" Height="43" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE83D;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="FirewallNodeTitle" FontSize="10.5" FontWeight="SemiBold"/><TextBlock Text="HTTPS / SSH" FontSize="8.5" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></Grid></Border>
+        <Border Canvas.Left="720" Canvas.Top="142" Width="150" Height="43" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE701;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="AccessPointNodeTitle" FontSize="10.5" FontWeight="SemiBold"/><TextBlock Text="SNMP / HTTPS" FontSize="8.5" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></Grid></Border>
+        <Border Canvas.Left="720" Canvas.Top="190" Width="150" Height="43" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="10,6"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="&#xE7F8;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center"/><StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock x:Name="ServerNodeTitle" FontSize="10.5" FontWeight="SemiBold"/><TextBlock Text="SSH / SCP" FontSize="8.5" Foreground="{DynamicResource SecondaryBrush}"/></StackPanel></Grid></Border>
+       </Canvas>
+      </Viewbox>
+     </StackPanel>
+    </Border>
+    <Grid Margin="0,12,0,0">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <Border Style="{StaticResource HelpCard}"><StackPanel><TextBlock x:Name="StepsTitle" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="StepsText" Style="{StaticResource HintText}" Margin="0,8,0,0"/></StackPanel></Border>
+     <Border Grid.Column="2" Style="{StaticResource HelpCard}"><StackPanel><TextBlock x:Name="SecurityTitle" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="SecurityText" Style="{StaticResource HintText}" Margin="0,8,0,0"/></StackPanel></Border>
+    </Grid>
+    <Border Style="{StaticResource HelpCard}" Margin="0,12,0,0"><StackPanel><TextBlock x:Name="UsesTitle" Style="{StaticResource SectionTitle}"/><TextBlock x:Name="UsesText" Style="{StaticResource HintText}" Margin="0,8,0,0"/></StackPanel></Border>
+   </StackPanel>
+  </ScrollViewer>
+  <DockPanel Grid.Row="2" Margin="0,18,0,0" LastChildFill="False">
+   <TextBlock x:Name="FooterHint" DockPanel.Dock="Left" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="650"/>
+   <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Foreground="White" MinWidth="104" Margin="12,0,0,0" Click="Close_Click"><TextBlock x:Name="CloseButtonText" Foreground="White"/></Button>
+  </DockPanel>
+ </Grid>
+</Window>

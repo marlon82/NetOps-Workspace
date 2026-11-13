@@ -1,0 +1,30 @@
+<Window x:Class="ACLISessionManager.Wpf.SequentialPortWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Set sequential ports" Width="650" Height="540" MinWidth="560" MinHeight="440"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="26">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+            <TextBlock Text="Set sequential ports" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock Text="Assign increasing port numbers in the order the sessions were selected." Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,18" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock Text="START PORT" Style="{StaticResource Caption}"/><TextBox x:Name="StartPortBox" Text="7001" Margin="0,6,0,0" Padding="9" TextChanged="StartPort_TextChanged"/></StackPanel>
+            <TextBlock x:Name="RangeText" Grid.Column="1" VerticalAlignment="Bottom" Margin="18,0,0,8" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/>
+        </Grid>
+        <DataGrid x:Name="PreviewGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="#" Binding="{Binding Order}" Width="52"/>
+                <DataGridTextColumn Header="SESSION" Binding="{Binding Name}" Width="*" MinWidth="180"/>
+                <DataGridTextColumn Header="CURRENT PORT" Binding="{Binding CurrentPort}" Width="120"/>
+                <DataGridTextColumn Header="NEW PORT" Binding="{Binding NewPort}" Width="120"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <Grid Grid.Row="3" Margin="0,16,0,0">
+            <TextBlock x:Name="ValidationText" Foreground="#E55B65" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,190,0"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Apply_Click">Apply ports</Button></StackPanel>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,14 @@
+<Window x:Class="ACLISessionManager.Wpf.MobaXtermImportWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Import MobaXterm" Width="610" Height="470" MinWidth="610" MinHeight="450" ResizeMode="CanResize" WindowStartupLocation="CenterOwner">
+    <Grid Margin="28">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="Import from MobaXterm" FontSize="25" FontWeight="SemiBold"/>
+        <TextBlock Grid.Row="1" Text="Import SSH, Telnet and RDP bookmarks, including their folder structure." Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,22" TextWrapping="Wrap"/>
+        <TextBlock Grid.Row="2" Text="MOBA CONFIGURATION OR SESSION EXPORT" Style="{StaticResource Caption}"/>
+        <Grid Grid.Row="3" Margin="0,6,0,16"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBox x:Name="Source" TextChanged="Source_Changed"/><Button Grid.Column="1" Style="{StaticResource CommandButton}" Margin="8,0,0,0" Click="Browse_Click">Browse&#x2026;</Button></Grid>
+        <TextBlock Grid.Row="4" Text="NEW ROOT FOLDER" Style="{StaticResource Caption}"/>
+        <TextBox Grid.Row="5" x:Name="Root" Text="MobaXterm" Margin="0,6,0,12"/>
+        <Border Grid.Row="6" Background="{DynamicResource ElevatedBrush}" CornerRadius="9" Padding="12" Margin="0,0,0,10"><StackPanel><TextBlock x:Name="Preview" FontWeight="SemiBold"/><TextBlock Text="Stored MobaXterm passwords are encrypted separately and are not imported. Assign a CLI profile or enter credentials after import." Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel></Border>
+        <TextBlock Grid.Row="7" x:Name="Status" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,8" TextWrapping="Wrap"/>
+        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button x:Name="ImportButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Import_Click">Import</Button></StackPanel>
+    </Grid>
+</Window>

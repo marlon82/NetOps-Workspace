@@ -1,0 +1,25 @@
+<Window x:Class="ACLISessionManager.Wpf.DeleteConfirmationWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Confirm deletion" Width="760" Height="520" MinWidth="650" MinHeight="430" WindowStartupLocation="CenterOwner">
+    <Grid Margin="26">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Width="44" Height="44" CornerRadius="12" Background="#2EC42B1C" VerticalAlignment="Top"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#E65A4F" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+            <StackPanel Grid.Column="1"><TextBlock Text="Delete selected items?" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="Review exactly what will be permanently removed." Foreground="{DynamicResource SecondaryBrush}" Margin="0,5,0,0"/></StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,20,0,14">
+            <TextBlock x:Name="SummaryText" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        </Border>
+        <DataGrid x:Name="ItemsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Extended">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="NAME" Binding="{Binding Name}" Width="SizeToCells" MinWidth="130" MaxWidth="230"/>
+                <DataGridTextColumn Header="TYPE / CONTENTS" Binding="{Binding Details}" Width="SizeToCells" MinWidth="170" MaxWidth="270"/>
+                <DataGridTextColumn Header="LOCATION" Binding="{Binding Location}" Width="*" MinWidth="220"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <Grid Grid.Row="3" Margin="0,18,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="This action cannot be undone. Session-specific credentials are deleted with their session files." Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,18,0"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button Margin="0" Background="#C42B1C" Foreground="White" Style="{StaticResource CommandButton}" Click="Delete_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete permanently"/></StackPanel></Button></StackPanel>
+        </Grid>
+    </Grid>
+</Window>

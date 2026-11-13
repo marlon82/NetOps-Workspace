@@ -1,0 +1,71 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>NetOps Workspace</AssemblyName>
+    <RootNamespace>ACLISessionManager.Wpf</RootNamespace>
+    <ApplicationIcon>Resources\netops-workspace.ico</ApplicationIcon>
+    <Product>NetOps Workspace</Product>
+    <Description>Network device operations, access and monitoring workspace</Description>
+    <Version>3.3.3.2</Version>
+    <FileVersion>3.3.3.2</FileVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <DistributionFlavor Condition="'$(DistributionFlavor)' == '' and '$(SelfContained)' == 'true'">SelfContained</DistributionFlavor>
+    <DistributionFlavor Condition="'$(DistributionFlavor)' == ''">FrameworkDependent</DistributionFlavor>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+    <SatelliteResourceLanguages>de;en;fr;es</SatelliteResourceLanguages>
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
+    <DefaultItemExcludes>$(DefaultItemExcludes);MobaSmoke\**;IntegratedTools\**</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="DistributionFlavor" Value="$(DistributionFlavor)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Tools\**\*.cs" />
+    <Compile Remove="Diagnostics\**\*.cs" />
+    <Compile Remove="work\**\*.cs" />
+    <None Include="Tools\**\*" />
+    <None Include="Diagnostics\**\*" />
+    <Resource Include="Resources\terminal_window.ico" />
+    <Resource Include="Resources\consolez-terminal.png" />
+    <Resource Include="Resources\integrated-terminal.png" />
+    <Resource Include="Resources\integrated-terminal.ico" />
+    <Resource Include="Resources\netops-workspace.ico" />
+    <Resource Include="Resources\netops-workspace.png" />
+    <Resource Include="Resources\topology-fabric.png" />
+    <Resource Include="Resources\topology-fabric.ico" />
+    <Resource Include="Resources\file-transfer.png" />
+    <Resource Include="Resources\file-transfer.ico" />
+    <Resource Include="Resources\software-update.png" />
+    <Resource Include="Resources\software-update.ico" />
+    <Resource Include="Resources\command-runner.png" />
+    <Resource Include="Resources\command-runner.ico" />
+    <Resource Include="Resources\save-reboot.png" />
+    <Resource Include="Resources\save-reboot.ico" />
+    <Resource Include="Resources\find-mac.png" />
+    <Resource Include="Resources\find-mac.ico" />
+    <Resource Include="Resources\snmp-mib-browser.png" />
+    <Resource Include="Resources\snmp-mib-browser.ico" />
+    <Resource Include="Resources\subnet-scanner.png" />
+    <Resource Include="Resources\subnet-scanner.ico" />
+    <EmbeddedResource Include="Resources\AcliRuntime\acli-runtime-6.05.zip" LogicalName="NetOpsWorkspace.AcliRuntime.zip" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SNMP MibBrowser\SnmpMibBrowser\SnmpMibBrowser.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.7" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="System.IO.Ports" Version="10.0.0" />
+    <PackageReference Include="System.Management" Version="10.0.0" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+  </ItemGroup>
+</Project>
+

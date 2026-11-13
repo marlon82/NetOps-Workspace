@@ -1,0 +1,432 @@
+<Window x:Class="ACLISessionManager.Wpf.FindMacWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ACLISessionManager.Wpf"
+        Title="Find MAC" Width="1280" Height="820" MinWidth="980" MinHeight="640"
+        Icon="Resources/find-mac.ico"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <local:TreeNodeWidthConverter x:Key="FindDeviceTreeWidthConverter"/>
+        <Style x:Key="FindMacToggleSwitch" TargetType="ToggleButton">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="23"/>
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                            <Border x:Name="Track" CornerRadius="12" Background="{TemplateBinding Background}"/>
+                            <Ellipse x:Name="Thumb" Width="17" Height="17" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FindSearchProgressBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="Minimum" Value="0"/>
+            <Setter Property="Maximum" Value="100"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource ElevatedBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid x:Name="PART_Track" SnapsToDevicePixels="True">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="5"/>
+                            <Border x:Name="PART_Indicator"
+                                    HorizontalAlignment="Left"
+                                    Margin="2"
+                                    Background="{TemplateBinding Foreground}"
+                                    CornerRadius="3">
+                                <Grid ClipToBounds="True">
+                                    <Border x:Name="ProgressShimmer" Width="52" HorizontalAlignment="Left" CornerRadius="3">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                                <GradientStop Color="#55FFFFFF" Offset="0.5"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="ProgressShimmerTransform" X="-52"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsVisible" Value="True">
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="ProgressShimmerTransform"
+                                                             Storyboard.TargetProperty="X"
+                                                             From="-52" To="260" Duration="0:0:1.35"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid Background="{DynamicResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Margin="24,20,24,14">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <Border Width="54" Height="54" CornerRadius="12" Background="{DynamicResource SelectionBrush}" Margin="0,0,16,0">
+                <Image x:Name="HeaderToolIcon" Source="{StaticResource FindMacToolIcon}" Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock x:Name="HeaderTitleText" Text="Find MAC" FontSize="28" FontWeight="SemiBold"/>
+                <TextBlock x:Name="HeaderSubtitleText" Text="Locate a MAC address across selected network switches" Foreground="{DynamicResource SecondaryBrush}" Margin="0,3,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="24,0,24,14" Padding="18" CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2.1*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="1.25*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock x:Name="AddressLabelText" Text="MAC ADDRESS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource SecondaryBrush}"/>
+                    <TextBox x:Name="MacAddressBox" Height="40" Margin="0,7,0,0" VerticalContentAlignment="Center" FontSize="15" TextChanged="MacAddressBox_TextChanged" ToolTip="Examples: D8-D0-90-14-3D-0B, 00:11:22:33:44:55, 0011.2233.4455 or 001122334455"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="SEARCH AREA" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource SecondaryBrush}"/>
+                    <ComboBox x:Name="ScopeBox" Height="40" Margin="0,7,0,0" SelectionChanged="ScopeBox_SelectionChanged">
+                        <ComboBoxItem Content="Selected devices" Tag="Selected" IsSelected="True"/>
+                        <ComboBoxItem Content="Current folder" Tag="Folder"/>
+                        <ComboBoxItem Content="Current folder + subfolders" Tag="Recursive"/>
+                        <ComboBoxItem Content="All supported switches" Tag="All"/>
+                        <ComboBoxItem Content="Custom selection" Tag="Custom"/>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="DEVICE FAMILY" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource SecondaryBrush}"/>
+                    <ComboBox x:Name="FamilyBox" Height="40" Margin="0,7,0,0" SelectionChanged="ScopeBox_SelectionChanged">
+                        <ComboBoxItem Content="All supported switches" Tag="All" IsSelected="True"/>
+                        <ComboBoxItem Content="Fabric Engine / VOSS" Tag="VOSS"/>
+                        <ComboBoxItem Content="Switch Engine / EXOS" Tag="EXOS"/>
+                        <ComboBoxItem Content="Cisco" Tag="Cisco"/>
+                        <ComboBoxItem Content="HP / Aruba" Tag="Aruba"/>
+                        <ComboBoxItem Content="Other SSH / Telnet" Tag="Other"/>
+                    </ComboBox>
+                </StackPanel>
+                <Button x:Name="StartButton" Grid.Column="6" Height="40" MinWidth="122" Margin="0,23,0,0" Click="Start_Click" Background="{DynamicResource AccentBrush}" Foreground="White">
+                    <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0"/><TextBlock Text="Start search" FontWeight="SemiBold"/></StackPanel>
+                </Button>
+
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="7" Orientation="Horizontal" Margin="0,16,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,26,0">
+                        <ToggleButton x:Name="UseRouteBox" IsChecked="True" Style="{StaticResource FindMacToggleSwitch}"/>
+                        <TextBlock Text="Use configured connection route" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,26,0">
+                        <ToggleButton x:Name="StopAtEdgeBox" Style="{StaticResource FindMacToggleSwitch}"/>
+                        <TextBlock Text="Stop after likely location" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,26,0">
+                        <ToggleButton x:Name="SaveLogsBox" IsChecked="True" Style="{StaticResource FindMacToggleSwitch}"/>
+                        <TextBlock Text="Save readable device logs" VerticalAlignment="Center" Margin="9,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,26,0">
+                        <ToggleButton x:Name="ReuseSnmpDataBox" IsChecked="True" Style="{StaticResource FindMacToggleSwitch}" Checked="ReuseSnmpData_Changed" Unchecked="ReuseSnmpData_Changed"/>
+                        <TextBlock Text="Reuse switch data" VerticalAlignment="Center" Margin="9,0,0,0"
+                                   ToolTip="Keeps successful SNMP table responses and CLI fallback output until this window is closed. Turn it off to clear the cache and query every switch again."/>
+                    </StackPanel>
+                    <TextBlock Text="Parallel switches" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="ParallelBox" Width="70" SelectedIndex="3">
+                        <ComboBoxItem Content="1"/><ComboBoxItem Content="2"/><ComboBoxItem Content="4"/><ComboBoxItem Content="8"/><ComboBoxItem Content="12"/><ComboBoxItem Content="16"/>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="24,0,24,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="390" MinWidth="260"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="*" MinWidth="520"/>
+            </Grid.ColumnDefinitions>
+            <Border Padding="14" CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid Margin="2,0,2,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="DEVICES" FontWeight="SemiBold" FontSize="13"/>
+                        <TextBlock x:Name="DeviceCountText" Grid.Column="1" Foreground="{DynamicResource SecondaryBrush}"/>
+                    </Grid>
+                    <TreeView x:Name="DevicesList" Grid.Row="1" ItemsSource="{Binding DeviceTreeRoots}" SelectedItemChanged="DevicesList_SelectedItemChanged"
+                              BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <TreeView.Resources>
+                            <!-- Theme the intersection shown when both scrollbars are visible. -->
+                            <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{DynamicResource SurfaceColor}"/>
+                            <ControlTemplate x:Key="CompactFindDeviceTreeItemTemplate" TargetType="{x:Type TreeViewItem}">
+                                <Grid SnapsToDevicePixels="True">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Border x:Name="HeaderBorder" Grid.Row="0" Background="Transparent" CornerRadius="3">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ToggleButton x:Name="Expander"
+                                                          Grid.Column="0"
+                                                          Width="12"
+                                                          Height="20"
+                                                          Margin="0"
+                                                          Padding="0"
+                                                          Focusable="False"
+                                                          ClickMode="Press"
+                                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                                        <Border Background="Transparent">
+                                                            <Path x:Name="Arrow"
+                                                                  Width="5"
+                                                                  Height="8"
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"
+                                                                  Data="M 0 0 L 5 4 L 0 8 Z"
+                                                                  Fill="{DynamicResource SecondaryBrush}"
+                                                                  RenderTransformOrigin="0.5,0.5"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="True">
+                                                                <Setter TargetName="Arrow" Property="RenderTransform">
+                                                                    <Setter.Value>
+                                                                        <RotateTransform Angle="90"/>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                            </ToggleButton>
+                                            <ContentPresenter Grid.Column="1"
+                                                              ContentSource="Header"
+                                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalAlignment="Center"
+                                                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                        </Grid>
+                                    </Border>
+                                    <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="9,0,0,0"/>
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="HasItems" Value="False">
+                                        <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
+                                    </Trigger>
+                                    <Trigger Property="IsExpanded" Value="False">
+                                        <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource SelectionBrush}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value="0.56"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </TreeView.Resources>
+                        <TreeView.ItemContainerStyle>
+                            <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                                <Setter Property="Template" Value="{StaticResource CompactFindDeviceTreeItemTemplate}"/>
+                            </Style>
+                        </TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                <Grid Margin="2,5">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="112"/></Grid.ColumnDefinitions>
+                                    <ToggleButton IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                                  IsThreeState="True"
+                                                  Style="{StaticResource FindMacToggleSwitch}"
+                                                  Width="38" Height="21"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,8,0"
+                                                  ToolTip="Include this folder or device in the search"
+                                                  Click="DeviceCheck_Click"/>
+                                    <local:DeviceTreeIcon Grid.Column="1" Kind="{Binding IconKind}" Accent="{DynamicResource AccentBrush}" Width="19" Height="19" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="3" HorizontalAlignment="Stretch">
+                                        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource AccentBrush}" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource SecondaryBrush}" FontSize="10" HorizontalAlignment="Right"/>
+                                    </StackPanel>
+                                </Grid>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1"
+                          Width="8"
+                          HorizontalAlignment="Stretch"
+                          VerticalAlignment="Stretch"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          ShowsPreview="True"
+                          Background="Transparent"
+                          BorderBrush="{DynamicResource BorderBrush}"
+                          BorderThickness="1,0"/>
+
+            <Border Grid.Column="2" Padding="14" CornerRadius="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="150" MinHeight="90"/>
+                        <RowDefinition Height="8"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*" MinHeight="100"/>
+                        <RowDefinition Height="0"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Margin="2,0,2,10">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="CONNECTION PATH" FontWeight="SemiBold" FontSize="13"/>
+                        <Button Grid.Column="1" Content="Fit path" Click="FitPath_Click" Padding="12,5"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                            <Canvas x:Name="PathCanvas" Width="900" Height="130" Background="Transparent"/>
+                        </ScrollViewer>
+                    </Border>
+                    <GridSplitter Grid.Row="2" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ShowsPreview="True" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1"/>
+                    <Grid Grid.Row="3" Margin="2,8,2,8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock Text="MATCHES" FontWeight="SemiBold" FontSize="13"/>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Content="Copy result" Click="CopyResult_Click" Margin="0,0,8,0"/>
+                            <Button Content="Export CSV…" Click="ExportCsv_Click" Margin="0,0,8,0"/>
+                            <Button Click="ExportDiagnostics_Click" ToolTip="Collect search information and all device logs in one ZIP file">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/>
+                                    <TextBlock Text="Diagnostic ZIP…"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>                    <DataGrid x:Name="MatchesGrid" Grid.Row="4" ItemsSource="{Binding Matches}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionChanged="MatchesGrid_SelectionChanged" HeadersVisibility="Column" CanUserAddRows="False">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsLikelyLocation}" Value="True">
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="ToolTip" Value="Most likely physical attachment point"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DEVICE" Binding="{Binding Device}" Width="Auto"/>
+                            <DataGridTextColumn Header="IP" Binding="{Binding Host}" Width="Auto"/>
+                            <DataGridTextColumn Header="VLAN" Binding="{Binding Vlan}" Width="Auto">
+                                <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextAlignment" Value="Center"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style></DataGridTextColumn.ElementStyle>
+                                <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}"><Setter Property="HorizontalContentAlignment" Value="Center"/></Style></DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="PORT" Binding="{Binding Port}" Width="Auto">
+                                <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextAlignment" Value="Center"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style></DataGridTextColumn.ElementStyle>
+                                <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}"><Setter Property="HorizontalContentAlignment" Value="Center"/></Style></DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn x:Name="EndpointIpColumn" Header="CLIENT IP" Binding="{Binding EndpointIp}" Width="Auto"/>
+                            <DataGridTemplateColumn Header="RESULT" Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border x:Name="ResultBadge" CornerRadius="9" Padding="8,3" HorizontalAlignment="Left" Background="#6B7280">
+                                            <TextBlock Text="{Binding Result}" Foreground="White" FontWeight="SemiBold"/>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsLikelyLocation}" Value="True">
+                                                <Setter TargetName="ResultBadge" Property="Background" Value="#16834A"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="REASON" Binding="{Binding Reason}" Width="*" MinWidth="160"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Grid x:Name="OutputSection" Grid.Row="6" Margin="2,8,2,8" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <ToggleButton x:Name="OutputToggle" IsChecked="False" HorizontalAlignment="Left" Padding="8,4"
+                                      Checked="OutputToggle_Changed" Unchecked="OutputToggle_Changed"
+                                      Background="{DynamicResource ElevatedBrush}" Foreground="{DynamicResource TextBrush}"
+                                      BorderBrush="{DynamicResource BorderBrush}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="ToggleBorder" CornerRadius="7" Padding="{TemplateBinding Padding}"
+                                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="ToggleBorder" Property="Background" Value="{DynamicResource SelectionBrush}"/><Setter TargetName="ToggleBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,8,0">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="▸"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding IsChecked, ElementName=OutputToggle}" Value="True"><Setter Property="Text" Value="▾"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock x:Name="OutputHeaderText" Text="COMMAND OUTPUT" FontWeight="SemiBold" FontSize="13"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button Grid.Column="1" Content="Save log…" Click="SaveLog_Click"/>
+                    </Grid>
+                    <TextBox x:Name="OutputBox" Grid.Row="7" Height="115" Visibility="Collapsed" IsReadOnly="True" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"
+                             Background="{DynamicResource ElevatedBrush}" Foreground="{DynamicResource TextBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                             SelectionBrush="{DynamicResource SelectionBrush}" SelectionTextBrush="{DynamicResource SelectionTextBrush}"/>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="3" Padding="24,11" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="230"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="OverallStatusText" Text="Enter a MAC address and select the switches to search." VerticalAlignment="Center" Foreground="{DynamicResource SecondaryBrush}"/>
+                <ProgressBar x:Name="OverallProgress" Grid.Column="1" Style="{StaticResource FindSearchProgressBar}"
+                             VerticalAlignment="Center" Margin="16,0" Visibility="Collapsed"/>
+                <Button x:Name="StopButton" Grid.Column="2" Content="Stop" Click="Stop_Click" IsEnabled="False" MinWidth="90"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

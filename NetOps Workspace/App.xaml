@@ -1,0 +1,36 @@
+<Application x:Class="ACLISessionManager.Wpf.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             >
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Light.xaml"/>
+                <ResourceDictionary Source="Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}"/>
+            <DrawingImage x:Key="FindMacToolIcon">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#7C3AED"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,32,32" RadiusX="7" RadiusY="7"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent" Geometry="M5.5,9.5 L19.5,9.5 L19.5,20.5 L5.5,20.5 Z M3,12 L5.5,12 M3,16 L5.5,16 M3,19 L5.5,19 M19.5,12 L22,12"><GeometryDrawing.Pen><Pen Brush="White" Thickness="1.7" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                        <GeometryDrawing Brush="White" Geometry="M8,12 L10,12 L10,14 L8,14 Z M12,12 L14,12 L14,14 L12,14 Z M16,12 L18,12 L18,14 L16,14 Z M8,16 L10,16 L10,18 L8,18 Z M12,16 L14,16 L14,18 L12,18 Z"/>
+                        <GeometryDrawing Brush="#7C3AED"><GeometryDrawing.Geometry><EllipseGeometry Center="21.5,20.5" RadiusX="6.25" RadiusY="6.25"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><EllipseGeometry Center="21.5,20.5" RadiusX="4.4" RadiusY="4.4"/></GeometryDrawing.Geometry><GeometryDrawing.Pen><Pen Brush="White" Thickness="2"/></GeometryDrawing.Pen></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent" Geometry="M24.7,23.7 L28.5,27.5"><GeometryDrawing.Pen><Pen Brush="White" Thickness="2.2" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
+            <DrawingImage x:Key="FindIpToolIcon">
+                <DrawingImage.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#5B4BC4"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,32,32" RadiusX="7" RadiusY="7"/></GeometryDrawing.Geometry></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent"><GeometryDrawing.Geometry><EllipseGeometry Center="14,14" RadiusX="8" RadiusY="8"/></GeometryDrawing.Geometry><GeometryDrawing.Pen><Pen Brush="White" Thickness="2"/></GeometryDrawing.Pen></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent" Geometry="M19.8,19.8 L27,27"><GeometryDrawing.Pen><Pen Brush="White" Thickness="2.4" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                        <GeometryDrawing Brush="Transparent" Geometry="M10,10 L10,18 M13.5,18 L13.5,10 L17,10 C20,10 20,14.5 17,14.5 L13.5,14.5"><GeometryDrawing.Pen><Pen Brush="White" Thickness="1.8" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                    </DrawingGroup>
+                </DrawingImage.Drawing>
+            </DrawingImage>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

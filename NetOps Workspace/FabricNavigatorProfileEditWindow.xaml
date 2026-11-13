@@ -1,0 +1,14 @@
+﻿<Window x:Class="ACLISessionManager.Wpf.FabricNavigatorProfileEditWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FabricNavigator profile" Width="560" Height="570" MinHeight="540" WindowStartupLocation="CenterOwner">
+  <Grid Margin="28">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel><TextBlock Text="FabricNavigator profile" FontSize="25" FontWeight="SemiBold"/><TextBlock Text="Secure API connection and synchronized session folder" Foreground="{DynamicResource SecondaryBrush}" Margin="0,4,0,18"/></StackPanel>
+    <StackPanel Grid.Row="1">
+      <TextBlock Text="SERVER / IP" Style="{StaticResource Caption}"/><TextBox x:Name="ServerBox" Margin="0,6,0,13"/>
+      <TextBlock Text="API TOKEN" Style="{StaticResource Caption}"/><PasswordBox x:Name="TokenBox" Padding="9" Margin="0,6,0,13"/>
+      <TextBlock Text="SYNC FOLDER" Style="{StaticResource Caption}"/><TextBox x:Name="FolderBox" Margin="0,6,0,13"/>
+      <TextBlock Text="CONNECTION ROUTE" Style="{StaticResource Caption}"/><ComboBox x:Name="ConnectionRouteBox" DisplayMemberPath="Label" Margin="0,6,0,13"/>
+      <CheckBox x:Name="AllowUntrustedBox" Content="Allow a self-signed server certificate" Style="{StaticResource ModernToggleCheckBox}"/>
+    </StackPanel>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button Style="{StaticResource PrimaryButton}" Margin="0" Click="Save_Click">Save</Button></StackPanel>
+  </Grid>
+</Window>
