@@ -1932,19 +1932,20 @@ namespace NetOps.Workspace
             SetContextVisibility(menu, "ContextRemoveFavorite", targets.Any(item => item.IsFavoriteLink));
 
             var tools = FindContextItem(menu, "ContextTools");
+            ItemsControl toolOwner = tools;
             if (tools != null)
+                toolOwner = ApplyContextToolMenuLayout(tools);
+            else if (UsesCategorizedToolMenu())
+                toolOwner = menu;
+            if (toolOwner != null)
             {
-                ApplyContextToolMenuLayout(tools);
-            }
-            if (tools != null)
-            {
-                SetContextVisibility(tools, "ToolWeb", canRun && !pinnedActions.Contains("Web"));
-                SetContextVisibility(tools, "ToolPing", canRun && !pinnedActions.Contains("Ping"));
-                SetContextVisibility(tools, "ToolTraceroute", canRun && !pinnedActions.Contains("Traceroute"));
-                SetContextVisibility(tools, "ToolSnmpCheck", canSnmpCheck && !pinnedActions.Contains("SnmpCheck"));
-                SetContextVisibility(tools, "ToolFindMac", commandTargets.Count > 0 && !pinnedActions.Contains("FindMac"));
-                SetContextVisibility(tools, "ToolFindIp", commandTargets.Count > 0 && !pinnedActions.Contains("FindIp"));
-                var fileTransferGroup = FindContextItem(tools, "ToolFileTransfer");
+                SetContextVisibility(toolOwner, "ToolWeb", canRun && !pinnedActions.Contains("Web"));
+                SetContextVisibility(toolOwner, "ToolPing", canRun && !pinnedActions.Contains("Ping"));
+                SetContextVisibility(toolOwner, "ToolTraceroute", canRun && !pinnedActions.Contains("Traceroute"));
+                SetContextVisibility(toolOwner, "ToolSnmpCheck", canSnmpCheck && !pinnedActions.Contains("SnmpCheck"));
+                SetContextVisibility(toolOwner, "ToolFindMac", commandTargets.Count > 0 && !pinnedActions.Contains("FindMac"));
+                SetContextVisibility(toolOwner, "ToolFindIp", commandTargets.Count > 0 && !pinnedActions.Contains("FindIp"));
+                var fileTransferGroup = FindContextItem(toolOwner, "ToolFileTransfer");
                 if (fileTransferGroup != null)
                 {
                     SetContextVisibility(fileTransferGroup, "ToolFileTransferOpen", fileTransferTargets.Count > 0 && !pinnedActions.Contains("FileTransfer"));
@@ -1957,14 +1958,15 @@ namespace NetOps.Workspace
                         ? Visibility.Visible
                         : Visibility.Collapsed;
                 }
-                SetContextVisibility(tools, "ToolSaveReboot", fabricCliTargets.Count > 0 && !pinnedActions.Contains("SaveReboot"));
-                SetContextVisibility(tools, "ToolCommandRunner", commandTargets.Count > 0 && !pinnedActions.Contains("CommandRunner"));
-                UpdateToolGroupVisibility(tools, "ToolMonitoring");
-                UpdateToolGroupVisibility(tools, "ToolDiscoveryDiagnostics");
-                UpdateToolGroupVisibility(tools, "ToolAccessConfiguration");
-                tools.Visibility = tools.Items.OfType<MenuItem>().Any(item => item.Visibility == Visibility.Visible)
-                    ? Visibility.Visible : Visibility.Collapsed;
-                NormalizeContextSeparators(tools);
+                SetContextVisibility(toolOwner, "ToolSaveReboot", fabricCliTargets.Count > 0 && !pinnedActions.Contains("SaveReboot"));
+                SetContextVisibility(toolOwner, "ToolCommandRunner", commandTargets.Count > 0 && !pinnedActions.Contains("CommandRunner"));
+                UpdateToolGroupVisibility(toolOwner, "ToolMonitoring");
+                UpdateToolGroupVisibility(toolOwner, "ToolDiscoveryDiagnostics");
+                UpdateToolGroupVisibility(toolOwner, "ToolAccessConfiguration");
+                if (toolOwner is MenuItem toolWrapper)
+                    toolWrapper.Visibility = toolWrapper.Items.OfType<MenuItem>().Any(item => item.Visibility == Visibility.Visible)
+                        ? Visibility.Visible : Visibility.Collapsed;
+                NormalizeContextSeparators(toolOwner);
             }
 
             var strip = FindContextItem(menu, "ContextToolStrip");
@@ -2053,21 +2055,81 @@ namespace NetOps.Workspace
                 },
             };
             configuration.Items.Add(ConfigGeneratorMenuItem);
+            var feedback = menu.Items.OfType<MenuItem>()
+                .FirstOrDefault(item => string.Equals(item.Header?.ToString(), "Report an issue or request", StringComparison.Ordinal));
+            if (feedback != null)
+            {
+                menu.Items.Remove(feedback);
+                configuration.Items.Add(new Separator());
+                configuration.Items.Add(feedback);
+            }
             var analysisIndex = menu.Items.IndexOf(DiscoveryDiagnosticsToolsMenu);
             menu.Items.Insert(analysisIndex + 1, configuration);
+
+            if (ToolsButton.Parent is StackPanel toolbar)
+            {
+                var insertAt = toolbar.Children.IndexOf(ToolsButton);
+                toolbar.Children.Insert(insertAt++, CreateDirectToolButton("Device Actions", "\uE756", "DeviceActions", AccessConfigurationToolsMenu));
+                toolbar.Children.Insert(insertAt++, CreateDirectToolButton("Analysis & diagnostics", "\uE721", "AnalysisDiagnostics", DiscoveryDiagnosticsToolsMenu));
+                toolbar.Children.Insert(insertAt, CreateDirectToolButton("Configuration & planning", "\uE943", "ConfigurationPlanning", configuration));
+                ToolsButton.Visibility = Visibility.Collapsed;
+            }
         }
 
-        private void ApplyContextToolMenuLayout(MenuItem tools)
+        private Button CreateDirectToolButton(string header, string glyph, string tag, MenuItem category)
         {
-            if (!UsesCategorizedToolMenu() || string.Equals(tools.Uid, "Categorized", StringComparison.Ordinal))
-                return;
+            var contextMenu = new ContextMenu { Placement = PlacementMode.Bottom };
+            foreach (var child in category.Items.Cast<object>().ToList())
+            {
+                category.Items.Remove(child);
+                contextMenu.Items.Add(child);
+            }
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            content.Children.Add(new TextBlock
+            {
+                Text = glyph,
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                Foreground = (Brush)FindResource("AccentBrush"),
+                Margin = new Thickness(0, 0, 7, 0),
+            });
+            content.Children.Add(new TextBlock { Text = header });
+            content.Children.Add(new TextBlock
+            {
+                Text = "\uE70D",
+                FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                FontSize = 9,
+                Margin = new Thickness(7, 1, 0, 0),
+            });
+            var button = new Button
+            {
+                Content = content,
+                ContextMenu = contextMenu,
+                Tag = "DirectToolMenu:" + tag,
+                ToolTip = "Open " + header,
+            };
+            button.SetResourceReference(StyleProperty, "CommandButton");
+            button.Click += (_, __) =>
+            {
+                contextMenu.PlacementTarget = button;
+                contextMenu.Placement = PlacementMode.Bottom;
+                contextMenu.IsOpen = true;
+            };
+            return button;
+        }
+
+        private ItemsControl ApplyContextToolMenuLayout(MenuItem tools)
+        {
+            if (!UsesCategorizedToolMenu())
+                return tools;
+            if (ItemsControl.ItemsControlFromItemContainer(tools) is not ItemsControl parent)
+                return tools;
 
             var monitoring = FindContextItem(tools, "ToolMonitoring");
             var diagnostics = FindContextItem(tools, "ToolDiscoveryDiagnostics");
             var actions = FindContextItem(tools, "ToolAccessConfiguration");
             var transfer = FindContextItem(tools, "ToolFileTransfer");
             if (monitoring == null || diagnostics == null || actions == null || transfer == null)
-                return;
+                return parent;
 
             diagnostics.Header = "Analysis & diagnostics";
             MoveMenuChildren(monitoring, diagnostics, prepend: true);
@@ -2077,8 +2139,12 @@ namespace NetOps.Workspace
             actions.Items.Add(new Separator());
             actions.Items.Add(transfer);
             tools.Items.Remove(actions);
-            tools.Items.Insert(0, actions);
-            tools.Uid = "Categorized";
+            tools.Items.Remove(diagnostics);
+            var toolsIndex = parent.Items.IndexOf(tools);
+            parent.Items.Remove(tools);
+            parent.Items.Insert(toolsIndex, actions);
+            parent.Items.Insert(toolsIndex + 1, diagnostics);
+            return parent;
         }
 
         private static void MoveMenuChildren(MenuItem source, MenuItem destination, bool prepend)
