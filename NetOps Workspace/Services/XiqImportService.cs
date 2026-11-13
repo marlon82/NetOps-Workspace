@@ -37,6 +37,9 @@ namespace NetOps.Workspace.Services
 
         public static async Task<XiqImportResult> ImportAsync(XiqProfile input, IProgress<string> progress, CancellationToken cancellationToken = default)
         {
+            if (input == null) throw new ArgumentNullException(nameof(input));
+            var credentialError = XiqProfileValidation.SeparateSessionCredentialsError(input);
+            if (credentialError != null) throw new InvalidOperationException(credentialError);
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Report(LocalizationService.Xiq("Connecting"));
             var configuredEndpoint = NetworkAddress.BuildUri(input.IP, "https", 8443);

@@ -103,18 +103,18 @@ namespace NetOps.Workspace
                 }
 
                 var terminalServer = node.Protocol == 2 || node.Protocol == 4;
-                var mode = terminalServer ? "-nt " : interactive ? "" : "-n ";
-                var login = "";
                 var usesTerminalServerLookup = terminalServer && !string.IsNullOrWhiteSpace(value("terminalserver"));
                 if (usesTerminalServerLookup && RelayRouteResolver.Resolve(node.Host, node.FilePath) != null) throw new InvalidOperationException("Relay terminal-server connections require an explicit host and port.");
-                var target = usesTerminalServerLookup ? "trmsrv:" + value("terminalserver") : routedEndpoint.Host;
-                if (!string.IsNullOrWhiteSpace(user))
-                {
-                    if (node.Protocol == 1) login = "-l " + AcliProcessArguments.SshLogin(user, password) + " ";
-                    else if (node.Protocol == 0) target = AcliProcessArguments.TelnetTarget(user, password, target);
-                }
-                var socketArguments = string.IsNullOrWhiteSpace(sockets) ? "" : "-s \"" + sockets.Replace("\"", "\\\"") + "\" ";
-                var remoteCommand = mode + (terminalServer ? "" : login + socketArguments) + target + (!usesTerminalServerLookup && routedEndpoint.Port > 0 ? " " + routedEndpoint.Port : "");
+                var remoteCommand = AcliSessionCommandBuilder.Build(
+                    node.Protocol,
+                    interactive,
+                    user,
+                    password,
+                    sockets,
+                    routedEndpoint.Host,
+                    routedEndpoint.Port,
+                    usesTerminalServerLookup,
+                    value("terminalserver"));
                 var windowName = string.IsNullOrWhiteSpace(containingWindow) ? "ACLI" : containingWindow;
                 if (AppSettings.Load().TerminalEngine == "Integrated") IntegratedTerminalService.Open(windowName, node.Name, remoteCommand, node.Host, string.Join(" ", node.SwitchType, node.SoftwareVersion));
                 else AcliProcessArguments.StartConsoleZ(windowName, node.Name, remoteCommand);

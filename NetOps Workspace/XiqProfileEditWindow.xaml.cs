@@ -113,6 +113,13 @@ namespace NetOps.Workspace
         {
             if (string.IsNullOrWhiteSpace(Ip.Text)) { SetStatus("Missing information", "Server / IP is required.", false); return; }
             var updated = BuildProfile();
+            var credentialError = XiqProfileValidation.SeparateSessionCredentialsError(updated);
+            if (credentialError != null)
+            {
+                SetStatus("Missing session credentials", credentialError, false);
+                SessionUser.Focus();
+                return;
+            }
             profile.IP = updated.IP;
             profile.Name = updated.Name;
             profile.User = updated.User;
