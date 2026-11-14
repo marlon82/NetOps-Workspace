@@ -61,7 +61,25 @@ namespace NetOps.Workspace
         }
         private void Select(PythonScriptManifest item) { selected = item; name.Text = item?.Name ?? ""; description.Text = item?.Description ?? ""; multiple.IsChecked = item?.SupportsMultipleSessions ?? true; credentials.IsChecked = item?.RequiresCredentials ?? false; }
         private void Save(object sender, RoutedEventArgs e) { if (selected == null) return; selected.Name = string.IsNullOrWhiteSpace(name.Text) ? Path.GetFileNameWithoutExtension(selected.ScriptFile) : name.Text.Trim(); selected.Description = description.Text?.Trim() ?? ""; selected.SupportsMultipleSessions = multiple.IsChecked == true; selected.RequiresCredentials = credentials.IsChecked == true; PythonScriptService.SaveManifest(selected); list.Items.Refresh(); }
-        private void Import(object sender, RoutedEventArgs e) { var dialog = new OpenFileDialog { Filter = "Python scripts (*.py)|*.py" }; if (dialog.ShowDialog(this) != true) return; Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var target = Unique(Path.Combine(PythonScriptService.ScriptsFolder, Path.GetFileName(dialog.FileName))); File.Copy(dialog.FileName, target); var sourceManifest = Path.ChangeExtension(dialog.FileName, ".netops-script.json"); if (File.Exists(sourceManifest)) File.Copy(sourceManifest, Path.ChangeExtension(target, ".netops-script.json"), true); var helper = Path.Combine(Path.GetDirectoryName(dialog.FileName), "netops_site_engine.py"); if (File.Exists(helper)) File.Copy(helper, Path.Combine(PythonScriptService.ScriptsFolder, "netops_site_engine.py"), true); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => item.ScriptFile == target); }
+        private void Import(object sender, RoutedEventArgs e)
+        {
+            var dialog = new OpenFileDialog { Filter = "Python scripts (*.py)|*.py", Multiselect = true, Title = "Import Python scripts" };
+            if (dialog.ShowDialog(this) != true) return;
+            Directory.CreateDirectory(PythonScriptService.ScriptsFolder);
+            string lastTarget = null;
+            foreach (var source in dialog.FileNames)
+            {
+                if (string.Equals(Path.GetFileName(source), "netops_site_engine.py", StringComparison.OrdinalIgnoreCase)) continue;
+                var target = Unique(Path.Combine(PythonScriptService.ScriptsFolder, Path.GetFileName(source)));
+                File.Copy(source, target); lastTarget = target;
+                var sourceManifest = Path.ChangeExtension(source, ".netops-script.json");
+                if (File.Exists(sourceManifest)) File.Copy(sourceManifest, Path.ChangeExtension(target, ".netops-script.json"), true);
+                var helper = Path.Combine(Path.GetDirectoryName(source), "netops_site_engine.py");
+                if (File.Exists(helper)) File.Copy(helper, Path.Combine(PythonScriptService.ScriptsFolder, "netops_site_engine.py"), true);
+            }
+            Reload();
+            if (lastTarget != null) list.SelectedItem = scripts.FirstOrDefault(item => string.Equals(item.ScriptFile, lastTarget, StringComparison.OrdinalIgnoreCase));
+        }
         private void Example(object sender, RoutedEventArgs e)
         {
             Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var file = Unique(Path.Combine(PythonScriptService.ScriptsFolder, "session_inventory.py"));
