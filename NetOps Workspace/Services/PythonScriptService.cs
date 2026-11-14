@@ -131,8 +131,13 @@ namespace NetOps.Workspace.Services
                 };
             }).ToList();
             var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = parameters ?? new Dictionary<string, string>(), sessions = contextSessions });
-            var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(script.ScriptFile) };
-            start.ArgumentList.Add("-u"); start.ArgumentList.Add(script.ScriptFile);
+            var scriptFolder = Path.GetDirectoryName(script.ScriptFile);
+            var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = scriptFolder };
+            start.ArgumentList.Add("-u");
+            start.ArgumentList.Add("-c");
+            start.ArgumentList.Add("import runpy,sys;sys.path.insert(0,sys.argv[1]);runpy.run_path(sys.argv[2],run_name='__main__')");
+            start.ArgumentList.Add(scriptFolder);
+            start.ArgumentList.Add(script.ScriptFile);
             using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
             if (!process.Start()) throw new InvalidOperationException("Python could not be started.");
             using var abort = token.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch { } });
