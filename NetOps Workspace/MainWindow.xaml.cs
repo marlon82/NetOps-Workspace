@@ -1744,6 +1744,11 @@ namespace NetOps.Workspace
             new ConfigurationBackupWindow(targets) { Owner = this }.ShowDialog();
         }
         private void ConfigurationCompare_Click(object sender, RoutedEventArgs e) => new ConfigurationCompareWindow { Owner = this }.ShowDialog();
+        private void PythonScripts_Click(object sender, RoutedEventArgs e)
+        {
+            var targets = ResolveRunTargets(sender).Where(node => node != null && !node.IsFolder).Distinct().ToList();
+            new PythonScriptManagerWindow(targets) { Owner = this }.ShowDialog();
+        }
         private void ExportTreeCsv_Click(object sender, RoutedEventArgs e) => ExportTree("csv");
         private void ExportTreeJson_Click(object sender, RoutedEventArgs e) => ExportTree("json");
         private void TableExport_Click(object sender, RoutedEventArgs e)
@@ -1979,6 +1984,7 @@ namespace NetOps.Workspace
                 SetContextVisibility(toolOwner, "ToolSaveReboot", fabricCliTargets.Count > 0 && !pinnedActions.Contains("SaveReboot"));
                 SetContextVisibility(toolOwner, "ToolCommandRunner", commandTargets.Count > 0 && !pinnedActions.Contains("CommandRunner"));
                 SetContextVisibility(toolOwner, "ToolConfigurationBackup", fileTransferTargets.Count > 0);
+                SetContextVisibility(toolOwner, "ToolPythonScripts", targets.Count > 0);
                 UpdateToolGroupVisibility(toolOwner, "ToolMonitoring");
                 UpdateToolGroupVisibility(toolOwner, "ToolDiscoveryDiagnostics");
                 UpdateToolGroupVisibility(toolOwner, "ToolAccessConfiguration");

@@ -111,6 +111,7 @@ namespace NetOps.Workspace.Services
         // Categorized is opt-in. This marker distinguishes a deliberate choice
         // from the value written while Variant 2 was temporarily the default.
         public bool ToolMenuLayoutExplicit { get; set; }
+        public string PythonExecutablePath { get; set; } = "";
         public string MibBrowserMibFolder { get; set; } = "";
         public bool MibBrowserLoadFolderOnStart { get; set; } = true;
         public int MibBrowserTimeoutMilliseconds { get; set; } = 3000;
@@ -166,6 +167,7 @@ namespace NetOps.Workspace.Services
                 if(parts[0]=="DeviceActionBarActions"){value.DeviceActionBarActions=parts[1]??"";continue;}
                 if(parts[0]=="ToolMenuLayout"){value.ToolMenuLayout=string.Equals(parts[1],"Classic",StringComparison.OrdinalIgnoreCase)?"Classic":"Categorized";continue;}
                 if(parts[0]=="ToolMenuLayoutExplicit"){value.ToolMenuLayoutExplicit=Bool(parts[1]);continue;}
+                if(parts[0]=="PythonExecutablePath"){value.PythonExecutablePath=parts[1]??"";continue;}
                 if(parts[0]=="MibBrowserMibFolder"){value.MibBrowserMibFolder=parts[1]??"";continue;}
                 if(parts[0]=="MibBrowserLoadFolderOnStart"){value.MibBrowserLoadFolderOnStart=Bool(parts[1]);continue;}
                 if(parts[0]=="MibBrowserTimeoutMilliseconds"){if(int.TryParse(parts[1],out var mibTimeout))value.MibBrowserTimeoutMilliseconds=Math.Max(100,Math.Min(120000,mibTimeout));continue;}
@@ -187,7 +189,7 @@ namespace NetOps.Workspace.Services
             File.AppendAllLines(FileName,new[]{"KeepConsoleZWindowsOpenOnExit="+KeepConsoleZWindowsOpenOnExit,"AcliLoginTimeoutSeconds="+Math.Max(10,Math.Min(300,AcliLoginTimeoutSeconds))});
             File.AppendAllLines(FileName,new[]{"SessionTreeSortMode="+NormalizeSessionTreeSortMode(SessionTreeSortMode)});
             File.AppendAllLines(FileName,new[]{"DeviceActionBarActions="+(DeviceActionBarActions??"")});
-            File.AppendAllLines(FileName,new[]{"ToolMenuLayout="+(string.Equals(ToolMenuLayout,"Classic",StringComparison.OrdinalIgnoreCase)?"Classic":"Categorized"),"ToolMenuLayoutExplicit="+ToolMenuLayoutExplicit});
+            File.AppendAllLines(FileName,new[]{"ToolMenuLayout="+(string.Equals(ToolMenuLayout,"Classic",StringComparison.OrdinalIgnoreCase)?"Classic":"Categorized"),"ToolMenuLayoutExplicit="+ToolMenuLayoutExplicit,"PythonExecutablePath="+(PythonExecutablePath??"")});
             File.AppendAllLines(FileName,new[]{"MibBrowserMibFolder="+(MibBrowserMibFolder??""),"MibBrowserLoadFolderOnStart="+MibBrowserLoadFolderOnStart,"MibBrowserTimeoutMilliseconds="+Math.Max(100,Math.Min(120000,MibBrowserTimeoutMilliseconds))});
             File.AppendAllLines(FileName,new[]{"AccentColor="+AccentColor,"UpdatePackagePreference="+UpdatePackagePreference,"PingIntervalMilliseconds="+PingIntervalMilliseconds,"PingTimeoutMilliseconds="+PingTimeoutMilliseconds,"PingPayloadSize="+Math.Max(0,Math.Min(65500,PingPayloadSize)),"PingDontFragment="+PingDontFragment,"PingTracerouteRefreshSeconds="+Math.Max(30,Math.Min(3600,PingTracerouteRefreshSeconds)),"PortMonitorIntervalMilliseconds="+PortMonitorIntervalMilliseconds,"PortMonitorGraphSeconds="+PortMonitorGraphSeconds,"PortMonitorViewMode="+PortMonitorViewMode,"TopologyStatusDisplay="+TopologyStatusDisplay,"TopologyLayout="+TopologyLayout,"TopologyPollingEnabled="+TopologyPollingEnabled,"TopologyPollingIntervalMinutes="+TopologyPollingIntervalMinutes,"TopologySshMatching="+TopologySshMatching,"TopologyDiscoveryMaxDepth="+Math.Max(0,TopologyDiscoveryMaxDepth),"TopologyDiscoveryExcludedDeviceTypes="+(TopologyDiscoveryExcludedDeviceTypes??""),"TopologyDiscoveryExcludedIpRanges="+(TopologyDiscoveryExcludedIpRanges??""),"TopologyHiddenDevices="+(TopologyHiddenDevices??""),"TopologyGroupLargeBranches="+TopologyGroupLargeBranches,"TopologyGroupThreshold="+Math.Max(3,TopologyGroupThreshold),"TopologyDeviceGroupOpenMode="+(string.Equals(TopologyDeviceGroupOpenMode,"Window",StringComparison.OrdinalIgnoreCase)?"Window":"Inline"),"TopologyAnimations="+TopologyAnimations,"TopologyLinkColorMode="+TopologyLinkColorMode,"TopologyNodeLabel="+TopologyNodeLabel,"TopologyShowPortLabels="+TopologyShowPortLabels,"TopologyShowRemoteAreaFrames="+TopologyShowRemoteAreaFrames,"TopologyAreaLabelMode="+(TopologyAreaLabelMode??"Name"),"TopologyDeviceDetailsView="+TopologyDeviceDetailsView,"TopologyLoadDefaultOnOpen="+TopologyLoadDefaultOnOpen,"DefaultTopologyPath="+(DefaultTopologyPath??""),"RecentTopologyPaths="+(RecentTopologyPaths??"")});
 

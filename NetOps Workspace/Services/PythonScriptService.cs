@@ -1,0 +1,134 @@
+using NetOps.Workspace.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace NetOps.Workspace.Services
+{
+    internal sealed class PythonScriptManifest
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        [JsonIgnore]
+        public string ScriptFile { get; set; } = string.Empty;
+        public bool SupportsMultipleSessions { get; set; } = true;
+        public bool RequiresCredentials { get; set; }
+    }
+
+    internal sealed class PythonRunResult
+    {
+        public int ExitCode { get; set; }
+        public string Output { get; set; } = string.Empty;
+        public string Error { get; set; } = string.Empty;
+    }
+
+    internal static class PythonScriptService
+    {
+        internal static string ScriptsFolder => Path.Combine(ApplicationDataPath.Root, "Scripts");
+        internal static string RuntimeFolder => Path.Combine(ApplicationDataPath.Root, "Runtime", "Python");
+        internal static string BundledExecutable => Path.Combine(RuntimeFolder, "python.exe");
+        internal const string RuntimeVersion = "3.13.17";
+        internal static readonly Uri RuntimeUri = new Uri("https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip");
+
+        internal static string ResolvePython()
+        {
+            var configured = AppSettings.Load().PythonExecutablePath;
+            if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured)) return configured;
+            return File.Exists(BundledExecutable) ? BundledExecutable : null;
+        }
+
+        internal static List<PythonScriptManifest> LoadScripts()
+        {
+            Directory.CreateDirectory(ScriptsFolder);
+            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Select(file =>
+            {
+                var manifestFile = ManifestFile(file);
+                PythonScriptManifest manifest = null;
+                try { if (File.Exists(manifestFile)) manifest = JsonConvert.DeserializeObject<PythonScriptManifest>(File.ReadAllText(manifestFile)); } catch { }
+                manifest ??= new PythonScriptManifest();
+                manifest.ScriptFile = file;
+                if (string.IsNullOrWhiteSpace(manifest.Name)) manifest.Name = Path.GetFileNameWithoutExtension(file);
+                return manifest;
+            }).OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+
+        internal static void SaveManifest(PythonScriptManifest manifest)
+        {
+            Directory.CreateDirectory(ScriptsFolder);
+            File.WriteAllText(ManifestFile(manifest.ScriptFile), JsonConvert.SerializeObject(manifest, Formatting.Indented), new UTF8Encoding(false));
+        }
+
+        internal static async Task InstallRuntimeAsync(IProgress<int> progress, CancellationToken token)
+        {
+            var parent = Path.GetDirectoryName(RuntimeFolder);
+            Directory.CreateDirectory(parent);
+            var staging = Path.Combine(parent, "Python-install-" + Guid.NewGuid().ToString("N"));
+            var archive = Path.Combine(staging, "python.zip");
+            Directory.CreateDirectory(staging);
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+                using var response = await client.GetAsync(RuntimeUri, HttpCompletionOption.ResponseHeadersRead, token);
+                response.EnsureSuccessStatusCode();
+                var total = response.Content.Headers.ContentLength ?? 0;
+                await using (var input = await response.Content.ReadAsStreamAsync(token))
+                await using (var output = File.Create(archive))
+                {
+                    var buffer = new byte[81920]; long readTotal = 0; int read;
+                    while ((read = await input.ReadAsync(buffer, token)) > 0) { await output.WriteAsync(buffer.AsMemory(0, read), token); readTotal += read; if (total > 0) progress?.Report((int)(readTotal * 90 / total)); }
+                }
+                var extracted = Path.Combine(staging, "runtime"); Directory.CreateDirectory(extracted);
+                ZipFile.ExtractToDirectory(archive, extracted); progress?.Report(95);
+                if (!File.Exists(Path.Combine(extracted, "python.exe"))) throw new InvalidDataException("The downloaded package does not contain python.exe.");
+                if (Directory.Exists(RuntimeFolder)) Directory.Move(RuntimeFolder, RuntimeFolder + ".old-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
+                Directory.Move(extracted, RuntimeFolder); progress?.Report(100);
+            }
+            finally { try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { } }
+        }
+
+        internal static async Task<PythonRunResult> RunAsync(PythonScriptManifest script, IEnumerable<SessionNode> sessions, bool includeCredentials, Action<string> onOutput, CancellationToken token)
+        {
+            var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
+            var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).ToList();
+            if (!script.SupportsMultipleSessions && selected.Count > 1) throw new InvalidOperationException("This script supports only one session.");
+            var contextSessions = selected.Select(node =>
+            {
+                var credentials = includeCredentials ? SessionCredentialResolver.Resolve(node) : null;
+                return new
+                {
+                    name = node.Name ?? string.Empty, host = node.Host ?? string.Empty, port = node.Port,
+                    protocol = node.ProtocolName, deviceType = node.SwitchType ?? string.Empty,
+                    softwareVersion = node.SoftwareVersion ?? string.Empty, location = node.SysLocation ?? string.Empty,
+                    connectionRoute = node.ConnectionRoute ?? "Default",
+                    username = credentials?.User ?? string.Empty, password = credentials?.Password ?? string.Empty
+                };
+            }).ToList();
+            var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, sessions = contextSessions });
+            var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(script.ScriptFile) };
+            start.ArgumentList.Add("-u"); start.ArgumentList.Add(script.ScriptFile);
+            using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
+            if (!process.Start()) throw new InvalidOperationException("Python could not be started.");
+            using var abort = token.Register(() => { try { if (!process.HasExited) process.Kill(true); } catch { } });
+            await process.StandardInput.WriteAsync(context.AsMemory(), token); await process.StandardInput.FlushAsync(); process.StandardInput.Close();
+            var output = new StringBuilder(); var error = new StringBuilder();
+            var outputTask = ReadLines(process.StandardOutput, output, onOutput, token);
+            var errorTask = ReadLines(process.StandardError, error, line => onOutput?.Invoke("[stderr] " + line), token);
+            await process.WaitForExitAsync(token); await Task.WhenAll(outputTask, errorTask);
+            return new PythonRunResult { ExitCode = process.ExitCode, Output = output.ToString(), Error = error.ToString() };
+        }
+
+        private static async Task ReadLines(StreamReader reader, StringBuilder target, Action<string> callback, CancellationToken token)
+        {
+            while (await reader.ReadLineAsync(token) is string line) { target.AppendLine(line); callback?.Invoke(line); }
+        }
+        private static string ManifestFile(string scriptFile) => Path.ChangeExtension(scriptFile, ".netops-script.json");
+    }
+}

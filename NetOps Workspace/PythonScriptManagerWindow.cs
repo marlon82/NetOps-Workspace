@@ -1,0 +1,84 @@
+using Microsoft.Win32;
+using NetOps.Workspace.Models;
+using NetOps.Workspace.Services;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace NetOps.Workspace
+{
+    internal sealed class PythonScriptManagerWindow : Window
+    {
+        private readonly List<SessionNode> sessions;
+        private readonly ObservableCollection<PythonScriptManifest> scripts = new();
+        private readonly ListBox list = new ListBox { DisplayMemberPath = "Name", MinWidth = 260 };
+        private readonly TextBox name = new TextBox(), description = new TextBox { AcceptsReturn = true, Height = 90, TextWrapping = TextWrapping.Wrap };
+        private readonly CheckBox multiple = new CheckBox { Content = "Allow multiple selected sessions", IsChecked = true }, credentials = new CheckBox { Content = "Request username and password access" };
+        private readonly TextBlock runtime = new TextBlock { TextWrapping = TextWrapping.Wrap }, selection = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        private readonly ProgressBar progress = new ProgressBar { Height = 6, Minimum = 0, Maximum = 100, Visibility = Visibility.Collapsed };
+        private PythonScriptManifest selected;
+        private CancellationTokenSource installation;
+
+        internal PythonScriptManagerWindow(IEnumerable<SessionNode> sessions)
+        {
+            this.sessions = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).Distinct().ToList();
+            Title = "Python Script Manager"; Width = 940; Height = 650; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this); Content = Build();
+            list.ItemsSource = scripts; list.SelectionChanged += (_, __) => Select(list.SelectedItem as PythonScriptManifest);
+            Loaded += (_, __) => Reload(); Closed += (_, __) => installation?.Cancel();
+        }
+
+        private UIElement Build()
+        {
+            var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var heading = new StackPanel { Margin = new Thickness(0, 0, 0, 14) }; heading.Children.Add(new TextBlock { Text = "Python Script Manager", FontSize = 23, FontWeight = FontWeights.SemiBold }); heading.Children.Add(new TextBlock { Text = "Run Python automation with session data supplied securely by NetOps.", Foreground = Secondary(), Margin = new Thickness(0, 4, 0, 0) }); heading.Children.Add(selection); root.Children.Add(heading);
+            var body = new Grid(); Grid.SetRow(body, 1); body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) }); body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) }); body.ColumnDefinitions.Add(new ColumnDefinition()); root.Children.Add(body);
+            var left = new DockPanel(); body.Children.Add(left); var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) }; DockPanel.SetDock(buttons, Dock.Bottom); buttons.Children.Add(Button("Import", Import)); buttons.Children.Add(Button("Example", Example)); buttons.Children.Add(Button("Delete", Delete)); left.Children.Add(buttons); left.Children.Add(list);
+            var editor = new StackPanel(); Grid.SetColumn(editor, 2); body.Children.Add(editor); editor.Children.Add(Label("SCRIPT NAME")); editor.Children.Add(name); editor.Children.Add(Label("DESCRIPTION")); editor.Children.Add(description); editor.Children.Add(multiple); editor.Children.Add(credentials);
+            var save = Button("Save details", Save); save.HorizontalAlignment = HorizontalAlignment.Left; save.Margin = new Thickness(0, 10, 0, 0); editor.Children.Add(save);
+            var runtimeCard = new Border { Background = (Brush)Application.Current.FindResource("ElevatedBrush"), BorderBrush = (Brush)Application.Current.FindResource("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12), Margin = new Thickness(0, 18, 0, 0) }; editor.Children.Add(runtimeCard);
+            var runtimePanel = new StackPanel(); runtimeCard.Child = runtimePanel; runtimePanel.Children.Add(new TextBlock { Text = "PYTHON RUNTIME", FontWeight = FontWeights.SemiBold, FontSize = 11 }); runtimePanel.Children.Add(runtime); runtimePanel.Children.Add(progress); var runtimeButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; runtimeButtons.Children.Add(Button("Install NetOps Runtime", Install)); runtimeButtons.Children.Add(Button("Select python.exe", SelectPython)); runtimeButtons.Children.Add(Button("Open scripts folder", OpenFolder)); runtimePanel.Children.Add(runtimeButtons);
+            var footer = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); root.Children.Add(footer); var run = Button("Run selected script", Run); run.Style = (Style)FindResource("PrimaryButton"); footer.Children.Add(run); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); return root;
+        }
+        private Brush Secondary() => (Brush)Application.Current.FindResource("SecondaryBrush");
+        private static TextBlock Label(string text) => new TextBlock { Text = text, FontSize = 10, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) };
+        private Button Button(string text, RoutedEventHandler handler) { var b = new Button { Content = text, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) }; b.Click += handler; return b; }
+        private void Reload()
+        {
+            scripts.Clear(); foreach (var item in PythonScriptService.LoadScripts()) scripts.Add(item); if (scripts.Count > 0) list.SelectedIndex = 0;
+            var python = PythonScriptService.ResolvePython(); runtime.Text = python == null ? "Not installed. Install the separate NetOps runtime or select an existing Python executable." : "Ready: " + python;
+            selection.Text = sessions.Count == 0 ? "No Sessions-tree selection. Scripts can still be managed, but running requires at least one session." : $"Sessions supplied to scripts: {sessions.Count}";
+            selection.Foreground = sessions.Count == 0 ? Brushes.Orange : (Brush)Application.Current.FindResource("AccentBrush");
+        }
+        private void Select(PythonScriptManifest item) { selected = item; name.Text = item?.Name ?? ""; description.Text = item?.Description ?? ""; multiple.IsChecked = item?.SupportsMultipleSessions ?? true; credentials.IsChecked = item?.RequiresCredentials ?? false; }
+        private void Save(object sender, RoutedEventArgs e) { if (selected == null) return; selected.Name = string.IsNullOrWhiteSpace(name.Text) ? Path.GetFileNameWithoutExtension(selected.ScriptFile) : name.Text.Trim(); selected.Description = description.Text?.Trim() ?? ""; selected.SupportsMultipleSessions = multiple.IsChecked == true; selected.RequiresCredentials = credentials.IsChecked == true; PythonScriptService.SaveManifest(selected); list.Items.Refresh(); }
+        private void Import(object sender, RoutedEventArgs e) { var dialog = new OpenFileDialog { Filter = "Python scripts (*.py)|*.py" }; if (dialog.ShowDialog(this) != true) return; Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var target = Unique(Path.Combine(PythonScriptService.ScriptsFolder, Path.GetFileName(dialog.FileName))); File.Copy(dialog.FileName, target); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => item.ScriptFile == target); }
+        private void Example(object sender, RoutedEventArgs e)
+        {
+            Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var file = Unique(Path.Combine(PythonScriptService.ScriptsFolder, "session_inventory.py"));
+            File.WriteAllText(file, "import json, sys\ncontext = json.load(sys.stdin)\nprint(f\"Received {len(context['sessions'])} session(s)\")\nfor session in context['sessions']:\n    print(f\"{session['name']} | {session['host']}:{session['port']} | {session['protocol']}\")\n", new UTF8Encoding(false));
+            PythonScriptService.SaveManifest(new PythonScriptManifest { Name = "Session inventory example", Description = "Prints the selected NetOps sessions without requesting credentials.", ScriptFile = file }); Reload();
+        }
+        private void Delete(object sender, RoutedEventArgs e) { if (selected == null || !ModernMessageWindow.Confirm(this, "Delete Python script", "Delete " + selected.Name + " from the NetOps Scripts folder?", "Delete")) return; try { File.Delete(selected.ScriptFile); var manifest = Path.ChangeExtension(selected.ScriptFile, ".netops-script.json"); if (File.Exists(manifest)) File.Delete(manifest); Reload(); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, Title, ex.Message, ModernMessageKind.Error); } }
+        private async void Install(object sender, RoutedEventArgs e)
+        {
+            if (!ModernMessageWindow.Confirm(this, "Install NetOps Python Runtime", $"Download the official Python {PythonScriptService.RuntimeVersion} 64-bit embeddable runtime from python.org?\n\nIt is stored separately under the NetOps application data folder.", "Install")) return;
+            installation = new CancellationTokenSource(); progress.Visibility = Visibility.Visible; progress.Value = 0;
+            try { await PythonScriptService.InstallRuntimeAsync(new Progress<int>(value => progress.Value = value), installation.Token); var settings = AppSettings.Load(); settings.PythonExecutablePath = ""; settings.Save(); Reload(); ModernMessageWindow.ShowMessage(this, Title, "The NetOps Python Runtime was installed successfully.", ModernMessageKind.Information); }
+            catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Python runtime installation failed", ex.Message, ModernMessageKind.Error); }
+            finally { installation.Dispose(); installation = null; progress.Visibility = Visibility.Collapsed; }
+        }
+        private void SelectPython(object sender, RoutedEventArgs e) { var dialog = new OpenFileDialog { Filter = "Python executable (python.exe)|python.exe|Executable files (*.exe)|*.exe" }; if (dialog.ShowDialog(this) != true) return; var settings = AppSettings.Load(); settings.PythonExecutablePath = dialog.FileName; settings.Save(); Reload(); }
+        private void OpenFolder(object sender, RoutedEventArgs e) { Directory.CreateDirectory(PythonScriptService.ScriptsFolder); Process.Start(new ProcessStartInfo(PythonScriptService.ScriptsFolder) { UseShellExecute = true }); }
+        private void Run(object sender, RoutedEventArgs e) { if (selected == null) { ModernMessageWindow.ShowMessage(this, Title, "Select a script.", ModernMessageKind.Warning); return; } if (sessions.Count == 0) { ModernMessageWindow.ShowMessage(this, Title, "Select one or more sessions in the Sessions tree, then open Python Scripts from the context menu.", ModernMessageKind.Warning); return; } new PythonScriptRunWindow(selected, sessions) { Owner = this }.ShowDialog(); }
+        private static string Unique(string path) { var folder = Path.GetDirectoryName(path); var name = Path.GetFileNameWithoutExtension(path); var extension = Path.GetExtension(path); var result = path; var index = 2; while (File.Exists(result)) result = Path.Combine(folder, name + "-" + index++ + extension); return result; }
+    }
+}

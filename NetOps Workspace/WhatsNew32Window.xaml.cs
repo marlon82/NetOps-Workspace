@@ -31,6 +31,7 @@ namespace NetOps.Workspace
             "What's new / changed / fixed in 3.3.3 Build 4", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
             new[]
             {
+                Card("Py", "Python scripting engine", "Manage and run Python scripts from selected sessions. Session data is passed as JSON; credential access is declared by the script and requires confirmation for every run. The optional Python runtime is installed separately."),
                 Card("\uE943", "Configuration planning toolkit", "A snippet library, template manager, configuration backup library and line-by-line configuration comparison are now available under Configuration & planning."),
                 Card("\uE896", "Flexible session-tree sorting", "Sort folders and sessions by name, IP address, device type or location, with folders first, sessions first or a mixed list."),
                 Card("\uE8B5", "Manual order by drag and drop", "Arrange folders and sessions freely. A visible insertion line or folder outline shows the destination before the item is dropped."),
@@ -57,6 +58,7 @@ namespace NetOps.Workspace
             "Neu / geändert / behoben in 3.3.3 Build 4", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
             new[]
             {
+                Card("Py", "Python-Scripting-Engine", "Python-Scripts lassen sich fuer ausgewaehlte Sessions verwalten und starten. Sessiondaten werden als JSON uebergeben; der Zugriff auf Zugangsdaten muss deklariert und bei jedem Lauf bestaetigt werden. Die optionale Python-Runtime wird separat installiert."),
                 Card("\uE943", "Werkzeuge fuer die Konfigurationsplanung", "Unter Configuration & planning stehen jetzt Snippet-Bibliothek, Vorlagenverwaltung, Konfigurationssicherungen und ein zeilenweiser Konfigurationsvergleich bereit."),
                 Card("\uE896", "Flexible Sortierung des Session-Baums", "Ordner und Sessions lassen sich nach Name, IP-Adresse, Gerätetyp oder Standort sortieren – mit Ordnern zuerst, Sessions zuerst oder als gemischte Liste."),
                 Card("\uE8B5", "Manuelle Reihenfolge per Drag-and-drop", "Ordner und Sessions lassen sich frei anordnen. Eine sichtbare Einfügelinie oder Ordnerumrandung zeigt vor dem Ablegen das Ziel."),
@@ -83,6 +85,7 @@ namespace NetOps.Workspace
             "Nouveautés / modifications / corrections dans 3.3.3 Build 4", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
             new[]
             {
+                Card("Py", "Moteur de scripts Python", "Gerez et executez des scripts Python pour les sessions selectionnees. Les donnees sont transmises en JSON et l'acces aux identifiants exige une confirmation a chaque execution. Le runtime Python reste separe."),
                 Card("\uE943", "Outils de planification de configuration", "Une bibliotheque d'extraits, un gestionnaire de modeles, les sauvegardes de configuration et la comparaison ligne par ligne sont maintenant disponibles."),
                 Card("\uE896", "Tri flexible de l’arborescence des sessions", "Triez dossiers et sessions par nom, adresse IP, type d’équipement ou emplacement, avec les dossiers ou les sessions en premier, ou dans une liste mixte."),
                 Card("\uE8B5", "Ordre manuel par glisser-déposer", "Organisez librement dossiers et sessions. Une ligne d’insertion ou le contour du dossier indique la destination avant le dépôt."),
@@ -109,6 +112,7 @@ namespace NetOps.Workspace
             "Novedades / cambios / correcciones en 3.3.3 Build 4", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
             new[]
             {
+                Card("Py", "Motor de scripts Python", "Administra y ejecuta scripts Python para las sesiones seleccionadas. Los datos se entregan como JSON y el acceso a credenciales requiere confirmacion en cada ejecucion. El runtime de Python se instala por separado."),
                 Card("\uE943", "Herramientas de planificacion de configuracion", "Ahora hay una biblioteca de fragmentos, un gestor de plantillas, copias de configuracion y comparacion linea por linea."),
                 Card("\uE896", "Ordenación flexible del árbol de sesiones", "Ordena carpetas y sesiones por nombre, dirección IP, tipo de dispositivo o ubicación, con carpetas primero, sesiones primero o una lista mixta."),
                 Card("\uE8B5", "Orden manual mediante arrastrar y soltar", "Organiza libremente carpetas y sesiones. Una línea de inserción o el contorno de la carpeta muestra el destino antes de soltar."),
