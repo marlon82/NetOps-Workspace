@@ -21,6 +21,18 @@ namespace NetOps.Workspace.Services
         public string ScriptFile { get; set; } = string.Empty;
         public bool SupportsMultipleSessions { get; set; } = true;
         public bool RequiresCredentials { get; set; }
+        public List<PythonScriptParameter> Parameters { get; set; } = new();
+    }
+
+    internal sealed class PythonScriptParameter
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Label { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string DefaultValue { get; set; } = string.Empty;
+        public bool Required { get; set; }
+        public bool Secret { get; set; }
+        public List<string> Choices { get; set; } = new();
     }
 
     internal sealed class PythonRunResult
@@ -37,6 +49,7 @@ namespace NetOps.Workspace.Services
         internal static string BundledExecutable => Path.Combine(RuntimeFolder, "python.exe");
         internal const string RuntimeVersion = "3.13.17";
         internal static readonly Uri RuntimeUri = new Uri("https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip");
+        internal static readonly Uri PipUri = new Uri("https://bootstrap.pypa.io/get-pip.py");
 
         internal static string ResolvePython()
         {
@@ -48,7 +61,7 @@ namespace NetOps.Workspace.Services
         internal static List<PythonScriptManifest> LoadScripts()
         {
             Directory.CreateDirectory(ScriptsFolder);
-            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Select(file =>
+            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Where(file => !string.Equals(Path.GetFileName(file), "netops_site_engine.py", StringComparison.OrdinalIgnoreCase)).Select(file =>
             {
                 var manifestFile = ManifestFile(file);
                 PythonScriptManifest manifest = null;
@@ -88,13 +101,19 @@ namespace NetOps.Workspace.Services
                 var extracted = Path.Combine(staging, "runtime"); Directory.CreateDirectory(extracted);
                 ZipFile.ExtractToDirectory(archive, extracted); progress?.Report(95);
                 if (!File.Exists(Path.Combine(extracted, "python.exe"))) throw new InvalidDataException("The downloaded package does not contain python.exe.");
+                var pathFile = Directory.GetFiles(extracted, "python*._pth").FirstOrDefault();
+                if (pathFile != null) File.WriteAllText(pathFile, File.ReadAllText(pathFile).Replace("#import site", "import site"));
+                var getPip = Path.Combine(staging, "get-pip.py");
+                await File.WriteAllBytesAsync(getPip, await client.GetByteArrayAsync(PipUri, token), token); progress?.Report(96);
+                await RunInstaller(Path.Combine(extracted, "python.exe"), new[] { getPip, "--disable-pip-version-check", "--no-warn-script-location" }, staging, token); progress?.Report(98);
+                await RunInstaller(Path.Combine(extracted, "python.exe"), new[] { "-m", "pip", "install", "--disable-pip-version-check", "--no-warn-script-location", "paramiko" }, staging, token);
                 if (Directory.Exists(RuntimeFolder)) Directory.Move(RuntimeFolder, RuntimeFolder + ".old-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
                 Directory.Move(extracted, RuntimeFolder); progress?.Report(100);
             }
             finally { try { if (Directory.Exists(staging)) Directory.Delete(staging, true); } catch { } }
         }
 
-        internal static async Task<PythonRunResult> RunAsync(PythonScriptManifest script, IEnumerable<SessionNode> sessions, bool includeCredentials, Action<string> onOutput, CancellationToken token)
+        internal static async Task<PythonRunResult> RunAsync(PythonScriptManifest script, IEnumerable<SessionNode> sessions, bool includeCredentials, IReadOnlyDictionary<string, string> parameters, Action<string> onOutput, CancellationToken token)
         {
             var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
             var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).ToList();
@@ -111,7 +130,7 @@ namespace NetOps.Workspace.Services
                     username = credentials?.User ?? string.Empty, password = credentials?.Password ?? string.Empty
                 };
             }).ToList();
-            var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, sessions = contextSessions });
+            var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = parameters ?? new Dictionary<string, string>(), sessions = contextSessions });
             var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Path.GetDirectoryName(script.ScriptFile) };
             start.ArgumentList.Add("-u"); start.ArgumentList.Add(script.ScriptFile);
             using var process = new Process { StartInfo = start, EnableRaisingEvents = true };
@@ -128,6 +147,16 @@ namespace NetOps.Workspace.Services
         private static async Task ReadLines(StreamReader reader, StringBuilder target, Action<string> callback, CancellationToken token)
         {
             while (await reader.ReadLineAsync(token) is string line) { target.AppendLine(line); callback?.Invoke(line); }
+        }
+        private static async Task RunInstaller(string executable, IEnumerable<string> arguments, string workingDirectory, CancellationToken token)
+        {
+            var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory };
+            foreach (var argument in arguments) start.ArgumentList.Add(argument);
+            using var process = Process.Start(start) ?? throw new InvalidOperationException("Python package installer could not be started.");
+            var output = process.StandardOutput.ReadToEndAsync(); var error = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync(token);
+            if (process.ExitCode != 0) throw new InvalidOperationException("Python package installation failed: " + await error);
+            await output;
         }
         private static string ManifestFile(string scriptFile) => Path.ChangeExtension(scriptFile, ".netops-script.json");
     }
