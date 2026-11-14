@@ -1,6 +1,10 @@
+using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Highlighting;
 using NetOps.Workspace.Services;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,50 +16,65 @@ namespace NetOps.Workspace
     internal sealed class PythonScriptEditorWindow : Window
     {
         private readonly PythonScriptManifest script;
-        private readonly TextBox editor = new TextBox
-        {
-            AcceptsReturn = true, AcceptsTab = true, FontFamily = new FontFamily("Consolas"), FontSize = 14,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            TextWrapping = TextWrapping.NoWrap, SpellCheck = { IsEnabled = false }
-        };
+        private readonly TextEditor editor = new TextEditor { FontFamily = new FontFamily("Consolas"), FontSize = 14, ShowLineNumbers = true, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly Dictionary<PythonScriptParameter, Control> parameterControls = new();
+        private readonly Dictionary<PythonScriptParameter, string> originalDefaults = new();
         private readonly TextBlock position = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        private readonly Button saveButton;
-        private string original = string.Empty;
+        private readonly Button saveButton; private string original = string.Empty;
 
         internal PythonScriptEditorWindow(PythonScriptManifest script)
         {
-            this.script = script; Title = "Python Script Editor — " + script.Name; Width = 1050; Height = 760; MinWidth = 720; MinHeight = 480;
-            WindowStartupLocation = WindowStartupLocation.CenterOwner; Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this);
+            this.script = script; Title = "Python Script Editor — " + script.Name; Width = 1080; Height = 780; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this);
+            editor.SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("Python"); editor.Background = (Brush)Application.Current.FindResource("InputBrush"); editor.Foreground = (Brush)Application.Current.FindResource("TextBrush");
             saveButton = Button("Save", (_, __) => Save()); saveButton.Style = (Style)FindResource("PrimaryButton"); Content = Build();
-            Loaded += (_, __) => LoadScript(); editor.TextChanged += (_, __) => { UpdateDirty(); UpdatePosition(); }; editor.SelectionChanged += (_, __) => UpdatePosition(); Closing += OnClosing;
+            Loaded += (_, __) => LoadContent(); editor.TextChanged += (_, __) => UpdateDirty(); editor.TextArea.Caret.PositionChanged += (_, __) => UpdatePosition(); Closing += OnClosing;
             CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, __) => Save())); InputBindings.Add(new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control));
         }
 
         private UIElement Build()
         {
             var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
-            header.Children.Add(new TextBlock { Text = script.Name, FontSize = 22, FontWeight = FontWeights.SemiBold });
-            header.Children.Add(new TextBlock { Text = script.ScriptFile, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)Application.Current.FindResource("SecondaryBrush") }); root.Children.Add(header);
-            Grid.SetRow(editor, 1); root.Children.Add(editor);
-            var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(saveButton); footer.Children.Add(position);
-            var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
+            var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; header.Children.Add(new TextBlock { Text = script.Name, FontSize = 22, FontWeight = FontWeights.SemiBold }); header.Children.Add(new TextBlock { Text = script.ScriptFile, TextWrapping = TextWrapping.Wrap, Foreground = Secondary() }); root.Children.Add(header);
+            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs); tabs.Items.Add(new TabItem { Header = "Python code", Content = editor }); tabs.Items.Add(new TabItem { Header = "Run defaults", Content = BuildParameters() });
+            var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(saveButton); footer.Children.Add(position); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
         }
 
+        private UIElement BuildParameters()
+        {
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            panel.Children.Add(new TextBlock { Text = "Default values shown in the Run dialog", FontSize = 18, FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(new TextBlock { Text = "These values come from the script manifest, not from constants inside the Python file.", Foreground = Secondary(), Margin = new Thickness(0, 3, 0, 12) });
+            if (script.Parameters.Count == 0) panel.Children.Add(new TextBlock { Text = "This script defines no Run parameters.", Foreground = Secondary() });
+            foreach (var parameter in script.Parameters)
+            {
+                panel.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(parameter.Label) ? parameter.Name : parameter.Label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
+                if (parameter.Secret) { panel.Children.Add(new TextBlock { Text = "Entered securely for each run; secret defaults are not stored.", Foreground = Secondary() }); continue; }
+                Control control;
+                if (parameter.Choices?.Count > 0)
+                {
+                    var combo = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+                    combo.SelectionChanged += (_, __) => UpdateDirty(); control = combo;
+                }
+                else { var text = new TextBox { Text = parameter.DefaultValue ?? "", MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Stretch }; text.TextChanged += (_, __) => UpdateDirty(); control = text; }
+                parameterControls[parameter] = control; panel.Children.Add(control);
+                if (!string.IsNullOrWhiteSpace(parameter.Description)) panel.Children.Add(new TextBlock { Text = parameter.Description, Foreground = Secondary(), TextWrapping = TextWrapping.Wrap });
+            }
+            return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        }
+
+        private Brush Secondary() => (Brush)Application.Current.FindResource("SecondaryBrush");
         private Button Button(string text, RoutedEventHandler handler) { var button = new Button { Content = text, Padding = new Thickness(13, 7, 13, 7), Margin = new Thickness(0, 0, 8, 0) }; button.Click += handler; return button; }
-        private void LoadScript() { original = File.ReadAllText(script.ScriptFile); editor.Text = original; editor.Focus(); editor.CaretIndex = 0; UpdateDirty(); }
-        private void Save()
+        private void LoadContent() { original = File.ReadAllText(script.ScriptFile); editor.Text = original; foreach (var parameter in script.Parameters) originalDefaults[parameter] = parameter.DefaultValue ?? ""; editor.Focus(); editor.CaretOffset = 0; UpdateDirty(); UpdatePosition(); }
+        private bool Save()
         {
-            try { File.WriteAllText(script.ScriptFile, editor.Text, new UTF8Encoding(false)); original = editor.Text; UpdateDirty(); }
-            catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Script could not be saved", ex.Message, ModernMessageKind.Error); }
+            try { File.WriteAllText(script.ScriptFile, editor.Text, new UTF8Encoding(false)); foreach (var item in parameterControls) item.Key.DefaultValue = Value(item.Value); PythonScriptService.SaveManifest(script); original = editor.Text; foreach (var parameter in script.Parameters) originalDefaults[parameter] = parameter.DefaultValue ?? ""; UpdateDirty(); return true; }
+            catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Script could not be saved", ex.Message, ModernMessageKind.Error); return false; }
         }
-        private void UpdateDirty() { var dirty = editor.Text != original; saveButton.IsEnabled = dirty; Title = "Python Script Editor" + (dirty ? " *" : "") + " — " + script.Name; }
-        private void UpdatePosition() { var line = editor.GetLineIndexFromCharacterIndex(editor.CaretIndex); var start = line >= 0 ? editor.GetCharacterIndexFromLineIndex(line) : 0; position.Text = $"Line {line + 1}, Column {editor.CaretIndex - start + 1}   ·   Ctrl+S to save"; }
-        private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
-        {
-            if (editor.Text == original) return;
-            if (ModernMessageWindow.Confirm(this, "Unsaved script changes", "Save the changes before closing the editor?", "Save and close")) Save();
-            else if (!ModernMessageWindow.Confirm(this, "Discard script changes?", "Close the editor and discard all unsaved changes?", "Discard")) e.Cancel = true;
-        }
+        private static string Value(Control control) => control switch { ComboBox combo => combo.SelectedItem?.ToString() ?? "", TextBox text => text.Text, _ => "" };
+        private bool IsDirty() => editor.Text != original || parameterControls.Any(item => Value(item.Value) != (originalDefaults.TryGetValue(item.Key, out var value) ? value : item.Key.DefaultValue ?? ""));
+        private void UpdateDirty() { var dirty = IsDirty(); saveButton.IsEnabled = dirty; Title = "Python Script Editor" + (dirty ? " *" : "") + " — " + script.Name; }
+        private void UpdatePosition() { position.Text = $"Line {editor.TextArea.Caret.Line}, Column {editor.TextArea.Caret.Column}   ·   Ctrl+S to save"; }
+        private void OnClosing(object sender, System.ComponentModel.CancelEventArgs e) { if (!IsDirty()) return; if (ModernMessageWindow.Confirm(this, "Unsaved script changes", "Save code and Run defaults before closing?", "Save and close")) e.Cancel = !Save(); else if (!ModernMessageWindow.Confirm(this, "Discard script changes?", "Close the editor and discard all unsaved changes?", "Discard")) e.Cancel = true; }
     }
 }
