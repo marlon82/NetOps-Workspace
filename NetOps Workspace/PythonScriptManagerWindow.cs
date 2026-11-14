@@ -32,6 +32,7 @@ namespace NetOps.Workspace
             this.sessions = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).Distinct().ToList();
             Title = "Python Script Manager"; Width = 940; Height = 650; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this); Content = Build();
+            progress.Style = (Style)Application.Current.FindResource("AccentProgressBar");
             list.ItemsSource = scripts; list.SelectionChanged += (_, __) => Select(list.SelectedItem as PythonScriptManifest);
             Loaded += (_, __) => Reload(); Closed += (_, __) => installation?.Cancel();
         }
@@ -45,7 +46,7 @@ namespace NetOps.Workspace
             var editor = new StackPanel(); Grid.SetColumn(editor, 2); body.Children.Add(editor); editor.Children.Add(Label("SCRIPT NAME")); editor.Children.Add(name); editor.Children.Add(Label("DESCRIPTION")); editor.Children.Add(description); editor.Children.Add(multiple); editor.Children.Add(credentials);
             var save = Button("Save details", Save); save.HorizontalAlignment = HorizontalAlignment.Left; save.Margin = new Thickness(0, 10, 0, 0); editor.Children.Add(save);
             var runtimeCard = new Border { Background = (Brush)Application.Current.FindResource("ElevatedBrush"), BorderBrush = (Brush)Application.Current.FindResource("BorderBrush"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(12), Margin = new Thickness(0, 18, 0, 0) }; editor.Children.Add(runtimeCard);
-            var runtimePanel = new StackPanel(); runtimeCard.Child = runtimePanel; runtimePanel.Children.Add(new TextBlock { Text = "PYTHON RUNTIME", FontWeight = FontWeights.SemiBold, FontSize = 11 }); runtimePanel.Children.Add(runtime); runtimePanel.Children.Add(progress); var runtimeButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; runtimeButtons.Children.Add(Button("Install NetOps Runtime", Install)); runtimeButtons.Children.Add(Button("Select python.exe", SelectPython)); runtimeButtons.Children.Add(Button("Open scripts folder", OpenFolder)); runtimePanel.Children.Add(runtimeButtons);
+            var runtimePanel = new StackPanel(); runtimeCard.Child = runtimePanel; runtimePanel.Children.Add(new TextBlock { Text = "PYTHON RUNTIME", FontWeight = FontWeights.SemiBold, FontSize = 11 }); runtimePanel.Children.Add(runtime); runtimePanel.Children.Add(progress); var runtimeButtons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; runtimeButtons.Children.Add(Button("Install Python Runtime", Install)); runtimeButtons.Children.Add(Button("Select python.exe", SelectPython)); runtimeButtons.Children.Add(Button("Open scripts folder", OpenFolder)); runtimePanel.Children.Add(runtimeButtons);
             var footer = new DockPanel { Margin = new Thickness(0, 14, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); root.Children.Add(footer); var run = Button("Run selected script", Run); run.Style = (Style)FindResource("PrimaryButton"); footer.Children.Add(run); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); return root;
         }
         private Brush Secondary() => (Brush)Application.Current.FindResource("SecondaryBrush");
@@ -54,7 +55,7 @@ namespace NetOps.Workspace
         private void Reload()
         {
             scripts.Clear(); foreach (var item in PythonScriptService.LoadScripts()) scripts.Add(item); if (scripts.Count > 0) list.SelectedIndex = 0;
-            var python = PythonScriptService.ResolvePython(); runtime.Text = python == null ? "Not installed. Install the separate NetOps runtime or select an existing Python executable." : "Ready: " + python;
+            var python = PythonScriptService.ResolvePython(); runtime.Text = python == null ? "Not installed. Install the Python runtime or select an existing Python executable." : "Ready: " + python;
             selection.Text = sessions.Count == 0 ? "No Sessions-tree selection. Scripts can still be managed, but running requires at least one session." : $"Sessions supplied to scripts: {sessions.Count}";
             selection.Foreground = sessions.Count == 0 ? Brushes.Orange : (Brush)Application.Current.FindResource("AccentBrush");
         }
@@ -70,9 +71,9 @@ namespace NetOps.Workspace
         private void Delete(object sender, RoutedEventArgs e) { if (selected == null || !ModernMessageWindow.Confirm(this, "Delete Python script", "Delete " + selected.Name + " from the NetOps Scripts folder?", "Delete")) return; try { File.Delete(selected.ScriptFile); var manifest = Path.ChangeExtension(selected.ScriptFile, ".netops-script.json"); if (File.Exists(manifest)) File.Delete(manifest); Reload(); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, Title, ex.Message, ModernMessageKind.Error); } }
         private async void Install(object sender, RoutedEventArgs e)
         {
-            if (!ModernMessageWindow.Confirm(this, "Install NetOps Python Runtime", $"Download the official Python {PythonScriptService.RuntimeVersion} 64-bit embeddable runtime from python.org?\n\nIt is stored separately under the NetOps application data folder.", "Install")) return;
+            if (!ModernMessageWindow.Confirm(this, "Install Python Runtime", $"Download the official Python {PythonScriptService.RuntimeVersion} 64-bit embeddable runtime from python.org?\n\nIt is stored separately under the NetOps application data folder.", "Install")) return;
             installation = new CancellationTokenSource(); progress.Visibility = Visibility.Visible; progress.Value = 0;
-            try { await PythonScriptService.InstallRuntimeAsync(new Progress<int>(value => progress.Value = value), installation.Token); var settings = AppSettings.Load(); settings.PythonExecutablePath = ""; settings.Save(); Reload(); ModernMessageWindow.ShowMessage(this, Title, "The NetOps Python Runtime was installed successfully.", ModernMessageKind.Information); }
+            try { await PythonScriptService.InstallRuntimeAsync(new Progress<int>(value => progress.Value = value), installation.Token); var settings = AppSettings.Load(); settings.PythonExecutablePath = ""; settings.Save(); Reload(); ModernMessageWindow.ShowMessage(this, Title, "The Python Runtime was installed successfully.", ModernMessageKind.Information); }
             catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Python runtime installation failed", ex.Message, ModernMessageKind.Error); }
             finally { installation.Dispose(); installation = null; progress.Visibility = Visibility.Collapsed; }
         }
