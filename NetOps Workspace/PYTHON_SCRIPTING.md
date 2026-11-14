@@ -121,6 +121,17 @@ for device in context["sessions"]:
 
 `run()` returns the device output. `run_many()` executes a list and returns dictionaries containing `command` and `output`. `enable()` handles an optional password prompt. The API supports SSH and automatically connects through the effective NetOps Relay route when one is assigned or inherited.
 
+`run_interactive(command, responses)` handles ordered password/challenge prompts without logging the response values:
+
+```python
+with NetOpsCli(device) as cli:
+    output = cli.run_interactive(
+        "certificate ca ntCA action enroll",
+        [challenge],
+        timeout=15,
+    )
+```
+
 ## Security
 
 Scripts are not sandboxed and run with the current Windows user's permissions. Credentials are supplied only after confirmation and travel through stdin, never command-line arguments or environment variables. A script can still disclose them, so only run trusted source. Do not persist secrets in scripts or manifests. Validate command parameters, use finite timeouts and enable TLS verification in production.

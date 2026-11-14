@@ -31,6 +31,7 @@ namespace NetOps.Workspace
             examples.Items.Add(new TabItem { Header = "Session data", Content = Code(SessionDataExample) });
             examples.Items.Add(new TabItem { Header = "CLI command", Content = Code(CliExample) });
             examples.Items.Add(new TabItem { Header = "Multiple commands", Content = Code(MultipleCommandsExample) });
+            examples.Items.Add(new TabItem { Header = "Interactive prompts", Content = Code(InteractiveExample) });
             examples.Items.Add(new TabItem { Header = "Local module", Content = Code(LocalModuleExample) });
             tabs.Items.Add(new TabItem { Header = "Examples", Content = examples });
         }
@@ -222,6 +223,23 @@ print(normalize_name(""  Core-Switch-01  ""))
 # helpers.py in the same NetOps Scripts folder
 def normalize_name(value):
     return value.strip().lower()";
+
+        private const string InteractiveExample = @"import json
+import sys
+from netops_cli import NetOpsCli
+
+context = json.load(sys.stdin)
+device = context[""sessions""][0]
+challenge = context[""parameters""][""challenge""]
+
+with NetOpsCli(device) as cli:
+    # Responses are never logged by netops_cli.
+    output = cli.run_interactive(
+        ""certificate ca ntCA action enroll"",
+        [challenge],
+        timeout=15,
+    )
+    print(output)";
 
         private const string Security = @"TRUST MODEL
 

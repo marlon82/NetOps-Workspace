@@ -74,6 +74,24 @@ class NetOpsCli:
                 raise NetOpsCliError("Device rejected command {0}: {1}".format(command, output.strip()))
         return results
 
+    def run_interactive(self, command, responses, timeout=None, strip_echo=True, strip_prompt=True):
+        """Run a command and submit ordered prompt responses without logging them."""
+        command = str(command)
+        if not command or any(character in command for character in ("\r", "\n", "\x00")):
+            raise ValueError("A CLI command must be one non-empty line.")
+        try:
+            self.channel.send(command + "\n")
+            output = self._read(timeout or self.command_timeout, self.quiet_time)
+            for response in responses:
+                value = str(response)
+                if any(character in value for character in ("\r", "\n", "\x00")):
+                    raise ValueError("Interactive responses cannot contain line breaks or null characters.")
+                self.channel.send(value + "\n")
+                output += self._read(timeout or self.command_timeout, self.quiet_time)
+        except Exception as error:
+            raise NetOpsCliError("Interactive CLI command failed ({0}): {1}".format(command, error)) from error
+        return self._clean(output, command, strip_echo, strip_prompt)
+
     def enable(self, password=None, timeout=None):
         output = self.run("enable", timeout=timeout, strip_prompt=False)
         if re.search(r"(?i)password\s*:\s*$", output):
