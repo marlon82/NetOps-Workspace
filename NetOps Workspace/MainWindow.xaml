@@ -264,9 +264,9 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" CanContentScroll="False">
-                <StackPanel Orientation="Horizontal">
+                <StackPanel x:Name="MainCommandBar" Orientation="Horizontal">
                     <Button x:Name="ConnectButton" Style="{StaticResource CommandButton}" Click="Connect_Click" IsEnabled="False" ToolTip="Connect the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
-                    <Button Style="{StaticResource CommandButton}" Click="QuickLaunch_Click" ToolTip="Open Quick Connect"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Quick"/></StackPanel></Button>
+                    <Button x:Name="QuickLaunchButton" Style="{StaticResource CommandButton}" Click="QuickLaunch_Click" ToolTip="Open Quick Connect"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Quick"/></StackPanel></Button>
                     <Button x:Name="ToolsButton" Style="{StaticResource CommandButton}" Click="ToolsMenu_Click" ToolTip="Open monitoring, discovery and access tools"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Tools"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom">
                         <MenuItem x:Name="MonitoringToolsMenu" Header="Monitoring" Tag="ToolGroup">
                             <MenuItem.Icon><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M1,13 L5,13 L8,7 L11,19 L15,3 L18,17 L21,11 L24,11" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></MenuItem.Icon>

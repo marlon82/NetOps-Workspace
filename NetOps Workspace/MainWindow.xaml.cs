@@ -53,6 +53,7 @@ namespace NetOps.Workspace
             ForceRightAlignedContextMenus();
             SourceInitialized += (_, __) => ThemeWindowManager.Apply(this);
             InitializeComponent();
+            ArrangeMainToolbarCommands();
             ApplyMainToolMenuLayout();
             ThemeWindowManager.Prepare(this);
             WindowPlacementStore.Attach(this, "NetOps.Workspace.MainWindow");
@@ -82,6 +83,16 @@ namespace NetOps.Workspace
             var versionText = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString();
             if (Version.TryParse(versionText, out var version)) BuildVersionText.Text = LocalizationService.Format("VersionBuild", version.Major + "." + version.Minor + "." + version.Build, version.Revision);
             else BuildVersionText.Text = versionText;
+        }
+
+        private void ArrangeMainToolbarCommands()
+        {
+            if (MainCommandBar == null || QuickLaunchButton == null || NewButton == null || ImportButton == null) return;
+            MainCommandBar.Children.Remove(NewButton);
+            MainCommandBar.Children.Remove(ImportButton);
+            var insertAt = MainCommandBar.Children.IndexOf(QuickLaunchButton) + 1;
+            MainCommandBar.Children.Insert(insertAt++, NewButton);
+            MainCommandBar.Children.Insert(insertAt, ImportButton);
         }
 
         private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
