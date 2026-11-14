@@ -1,3 +1,5 @@
+using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.Highlighting;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -17,11 +19,31 @@ namespace NetOps.Workspace
             var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; header.Children.Add(new TextBlock { Text = "Python scripting in NetOps", FontSize = 24, FontWeight = FontWeights.SemiBold }); header.Children.Add(new TextBlock { Text = "Script format, session context, parameters, security and examples", Foreground = (Brush)Application.Current.FindResource("SecondaryBrush") }); root.Children.Add(header);
             var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs);
-            Add(tabs, "Overview", Overview); Add(tabs, "Context JSON", Context); Add(tabs, "Manifest", Manifest); Add(tabs, "Examples", Examples); Add(tabs, "Security & runtime", Security);
+            Add(tabs, "Overview", Overview); Add(tabs, "Context JSON", Context); Add(tabs, "Manifest", Manifest); AddExamples(tabs); Add(tabs, "Security & runtime", Security);
             var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); var close = new Button { Content = "Close", Padding = new Thickness(14, 7, 14, 7) }; close.Click += (_, __) => Close(); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
         }
 
         private static void Add(ItemsControl tabs, string title, string text) => tabs.Items.Add(new TabItem { Header = title, Content = new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new FontFamily("Consolas"), FontSize = 13, Padding = new Thickness(14) } });
+
+        private static void AddExamples(ItemsControl tabs)
+        {
+            var examples = new TabControl();
+            examples.Items.Add(new TabItem { Header = "Session data", Content = Code(SessionDataExample) });
+            examples.Items.Add(new TabItem { Header = "CLI command", Content = Code(CliExample) });
+            examples.Items.Add(new TabItem { Header = "Multiple commands", Content = Code(MultipleCommandsExample) });
+            examples.Items.Add(new TabItem { Header = "Local module", Content = Code(LocalModuleExample) });
+            tabs.Items.Add(new TabItem { Header = "Examples", Content = examples });
+        }
+
+        private static TextEditor Code(string text) => new TextEditor
+        {
+            Text = text, IsReadOnly = true, ShowLineNumbers = true,
+            SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("Python"),
+            FontFamily = new FontFamily("Consolas"), FontSize = 13,
+            Background = Application.Current.TryFindResource("ElevatedBrush") as Brush ?? Brushes.White,
+            Foreground = Application.Current.TryFindResource("TextBrush") as Brush ?? Brushes.Black,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
 
         private const string Overview = @"HOW IT WORKS
 
@@ -143,66 +165,63 @@ Secret: Creates a PasswordBox. Secret defaults are not stored by the editor.
 
 The Run defaults tab edits DefaultValue in this manifest. Changing a constant in Python does not change a manifest default. Values entered for a run are passed only through stdin.";
 
-        private const string Examples = @"MINIMAL INVENTORY
+        private const string SessionDataExample = @"import json
+import sys
 
-import json, sys
 context = json.load(sys.stdin)
-for device in context[""sessions""]:
-    print(f""{device['name']} | {device['host']}:{device['port']}"")
-
-PARAMETERS AND VALIDATION
-
-import json, sys
-context = json.load(sys.stdin)
-command = context.get(""parameters"", {}).get(""command"", "").strip()
-if not command:
-    print(""ERROR: command is required"", file=sys.stderr)
-    raise SystemExit(2)
+parameters = context.get(""parameters"", {})
 
 for device in context.get(""sessions"", []):
-    print(f""Would run {command!r} on {device['name']}"")
+    print(f""Name: {device.get('name')}"")
+    print(f""Device: {device.get('host')}:{device.get('port')}"")
+    print(f""Type: {device.get('deviceType')}"")
+    print(f""Version: {device.get('softwareVersion')}"")
+    print(f""Location: {device.get('location')}"")
+    print(f""Route: {device.get('connectionRouteName')}"")
+    print(f""Relay active: {device.get('routedThroughRelay')}"")";
 
-LOCAL MODULE
-
-# MyScript.py
-from helpers import normalize_name
-
-# helpers.py in the same Scripts folder
-def normalize_name(value):
-    return value.strip().lower()
-
-RUN CLI COMMANDS AND READ OUTPUT
-
-import json, sys
+        private const string CliExample = @"import json
+import sys
 from netops_cli import NetOpsCli, NetOpsCliError
 
 context = json.load(sys.stdin)
-for device in context[""sessions""]:
+command = context.get(""parameters"", {}).get(""command"", ""show version"")
+
+for device in context.get(""sessions"", []):
     try:
+        # The effective Direct/Relay route is used automatically.
         with NetOpsCli(device, command_timeout=30) as cli:
-            cli.enable()                         # optional
-            output = cli.run(""show version"")
+            cli.enable()  # optional
+            output = cli.run(command)
             print(f""--- {device['name']} ---\n{output}"", flush=True)
-    except NetOpsCliError as error:
-        print(f""{device['name']}: {error}"", file=sys.stderr)
+    except (NetOpsCliError, ValueError) as error:
+        print(f""{device.get('name')}: {error}"", file=sys.stderr)
+        raise SystemExit(1)";
 
-MULTIPLE COMMANDS
+        private const string MultipleCommandsExample = @"import json
+import sys
+from netops_cli import NetOpsCli
 
-with NetOpsCli(device) as cli:
-    results = cli.run_many([""show sys-info"", ""show vlan""], stop_on_error=True)
-    for result in results:
-        print(result[""command""])
-        print(result[""output""])
+context = json.load(sys.stdin)
 
-NetOpsCli supports SSH sessions. It automatically uses connectHost/connectPort, so an explicit, inherited or default NetOps Relay route is honored. host/port remain the original device address. The manifest must set RequiresCredentials=true. run() returns cleaned command output. Set strip_echo=False or strip_prompt=False to retain those lines. enable() answers a password prompt with the session password unless another password is supplied. Always use finite timeouts.
+commands = [""show sys-info"", ""show vlan""]
 
-OUTPUT AND RESULT
+for device in context.get(""sessions"", []):
+    with NetOpsCli(device) as cli:
+        results = cli.run_many(commands, stop_on_error=True)
+        for result in results:
+            print(f""\n$ {result['command']}"")
+            print(result[""output""])";
 
-print() appears live in the output pane. stderr lines are prefixed with [stderr]. Exit code 0 means success; any other exit code is displayed as a failure result. Unhandled exceptions appear on stderr. Flush long-running output with print(..., flush=True).
+        private const string LocalModuleExample = @"# main_script.py
+from helpers import normalize_name
 
-CANCELLATION
+print(normalize_name(""  Core-Switch-01  ""))
 
-Cancel terminates the Python process and its child-process tree. Scripts should still use finite network timeouts and avoid leaving remote changes half-complete.";
+
+# helpers.py in the same NetOps Scripts folder
+def normalize_name(value):
+    return value.strip().lower()";
 
         private const string Security = @"TRUST MODEL
 
