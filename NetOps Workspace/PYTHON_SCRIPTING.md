@@ -1,25 +1,28 @@
 # Python scripting in NetOps Workspace
 
-Python scripts are stored in `%AppData%\NetOps Workspace\Scripts`. Open **Tools > Access & configuration > Python Scripts** to import scripts, create an example, edit permissions, configure Python and run a script for the sessions selected in the Sessions tree.
+NetOps runs Python scripts as separate processes. Select sessions in the Sessions tree, open **Python Scripts**, then import and run a `.py` file. Scripts are stored in `%AppData%\NetOps Workspace\Scripts`.
 
-NetOps writes one UTF-8 JSON document to the script's standard input. Secrets are never placed in command-line arguments or environment variables.
+## Execution contract
+
+NetOps writes one UTF-8 JSON document to standard input. The script reads it with `json.load(sys.stdin)`, writes live output to stdout/stderr and returns exit code `0` for success. Cancel terminates the process tree.
 
 ```python
 import json
 import sys
 
 context = json.load(sys.stdin)
-for session in context["sessions"]:
+for session in context.get("sessions", []):
     print(session["name"], session["host"], session["protocol"])
 ```
 
-The current context schema is:
+Schema version 1:
 
 ```json
 {
   "apiVersion": 1,
   "script": "Script display name",
-  "credentialsIncluded": false,
+  "credentialsIncluded": true,
+  "parameters": { "command": "show version" },
   "sessions": [
     {
       "name": "SW-01",
@@ -30,24 +33,81 @@ The current context schema is:
       "softwareVersion": "...",
       "location": "Datacenter",
       "connectionRoute": "Default",
-      "username": "",
-      "password": ""
+      "username": "admin",
+      "password": "secret"
     }
   ]
 }
 ```
 
-Each `.py` file can have a sidecar manifest named `<script>.netops-script.json`:
+Parameter values are strings. Credentials are empty unless requested by the manifest and approved by the user. `connectionRoute` is metadata; scripts must explicitly implement any relay behavior.
+
+## Manifest
+
+Place `<name>.netops-script.json` beside `<name>.py`:
 
 ```json
 {
-  "Name": "Inventory example",
-  "Description": "Print selected devices",
+  "Name": "Run show command",
+  "Description": "Runs a read-only command.",
   "SupportsMultipleSessions": true,
-  "RequiresCredentials": false
+  "RequiresCredentials": true,
+  "Parameters": [
+    {
+      "Name": "command",
+      "Label": "Command",
+      "Description": "Read-only CLI command",
+      "DefaultValue": "show version",
+      "Required": true,
+      "Secret": false,
+      "Choices": []
+    },
+    {
+      "Name": "debug",
+      "Label": "Debug output",
+      "DefaultValue": "Disable",
+      "Choices": ["Disable", "Enable"]
+    },
+    {
+      "Name": "api_token",
+      "Label": "API token",
+      "Required": true,
+      "Secret": true
+    }
+  ]
 }
 ```
 
-When `RequiresCredentials` is enabled, NetOps shows a permission confirmation before every run. Rejecting the prompt prevents the script from starting. Script output and errors are displayed live and the complete child process tree is terminated when a run is cancelled.
+`Choices` creates a drop-down. `Secret` creates a PasswordBox and secret defaults are not persisted. **View / Edit > Run defaults** edits manifest defaults; changing a Python constant does not update the manifest.
 
-The optional NetOps Python Runtime is downloaded from python.org and installed separately under `%AppData%\NetOps Workspace\Runtime\Python`. An existing `python.exe` can be selected instead.
+## Runtime and modules
+
+The optional runtime is downloaded from python.org to `%AppData%\NetOps Workspace\Runtime\Python`. NetOps installs pip and Paramiko. An existing `python.exe` may be selected instead, but its packages are managed by the user. Local modules beside the main script can be imported normally.
+
+## Execute CLI commands
+
+NetOps supplies `netops_cli.py` in the Scripts folder. Set `RequiresCredentials` to `true`, then use the approved session data:
+
+```python
+import json
+import sys
+from netops_cli import NetOpsCli, NetOpsCliError
+
+context = json.load(sys.stdin)
+for device in context["sessions"]:
+    try:
+        with NetOpsCli(device, command_timeout=30) as cli:
+            cli.enable()  # optional
+            output = cli.run("show version")
+            print(f"--- {device['name']} ---\n{output}", flush=True)
+    except NetOpsCliError as error:
+        print(f"{device['name']}: {error}", file=sys.stderr)
+```
+
+`run()` returns the device output. `run_many()` executes a list and returns dictionaries containing `command` and `output`. `enable()` handles an optional password prompt. The API currently supports direct SSH connections; `connectionRoute` does not automatically route through NetOps Relay.
+
+## Security
+
+Scripts are not sandboxed and run with the current Windows user's permissions. Credentials are supplied only after confirmation and travel through stdin, never command-line arguments or environment variables. A script can still disclose them, so only run trusted source. Do not persist secrets in scripts or manifests. Validate command parameters, use finite timeouts and enable TLS verification in production.
+
+The application contains the same documentation under **Python Scripts > Help**, including additional examples and current limitations.

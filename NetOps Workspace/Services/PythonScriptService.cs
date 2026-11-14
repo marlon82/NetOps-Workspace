@@ -61,7 +61,8 @@ namespace NetOps.Workspace.Services
         internal static List<PythonScriptManifest> LoadScripts()
         {
             Directory.CreateDirectory(ScriptsFolder);
-            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Where(file => !string.Equals(Path.GetFileName(file), "netops_site_engine.py", StringComparison.OrdinalIgnoreCase)).Select(file =>
+            EnsureSupportModules();
+            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Where(file => !Path.GetFileName(file).StartsWith("netops_", StringComparison.OrdinalIgnoreCase)).Select(file =>
             {
                 var manifestFile = ManifestFile(file);
                 PythonScriptManifest manifest = null;
@@ -115,6 +116,7 @@ namespace NetOps.Workspace.Services
 
         internal static async Task<PythonRunResult> RunAsync(PythonScriptManifest script, IEnumerable<SessionNode> sessions, bool includeCredentials, IReadOnlyDictionary<string, string> parameters, Action<string> onOutput, CancellationToken token)
         {
+            EnsureSupportModules();
             var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
             var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).ToList();
             if (!script.SupportsMultipleSessions && selected.Count > 1) throw new InvalidOperationException("This script supports only one session.");
@@ -152,6 +154,15 @@ namespace NetOps.Workspace.Services
         private static async Task ReadLines(StreamReader reader, StringBuilder target, Action<string> callback, CancellationToken token)
         {
             while (await reader.ReadLineAsync(token) is string line) { target.AppendLine(line); callback?.Invoke(line); }
+        }
+        private static void EnsureSupportModules()
+        {
+            Directory.CreateDirectory(ScriptsFolder);
+            var target = Path.Combine(ScriptsFolder, "netops_cli.py");
+            using var input = typeof(PythonScriptService).Assembly.GetManifestResourceStream("NetOpsWorkspace.Python.netops_cli.py");
+            if (input == null) return;
+            using var memory = new MemoryStream(); input.CopyTo(memory); var desired = memory.ToArray();
+            if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(desired)) File.WriteAllBytes(target, desired);
         }
         private static async Task RunInstaller(string executable, IEnumerable<string> arguments, string workingDirectory, CancellationToken token)
         {

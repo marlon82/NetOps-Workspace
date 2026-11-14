@@ -1,0 +1,213 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace NetOps.Workspace
+{
+    internal sealed class PythonScriptHelpWindow : Window
+    {
+        internal PythonScriptHelpWindow()
+        {
+            Title = "Python Scripting Help"; Width = 980; Height = 760; MinWidth = 720; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this); Content = Build();
+        }
+
+        private UIElement Build()
+        {
+            var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; header.Children.Add(new TextBlock { Text = "Python scripting in NetOps", FontSize = 24, FontWeight = FontWeights.SemiBold }); header.Children.Add(new TextBlock { Text = "Script format, session context, parameters, security and examples", Foreground = (Brush)Application.Current.FindResource("SecondaryBrush") }); root.Children.Add(header);
+            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs);
+            Add(tabs, "Overview", Overview); Add(tabs, "Context JSON", Context); Add(tabs, "Manifest", Manifest); Add(tabs, "Examples", Examples); Add(tabs, "Security & runtime", Security);
+            var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); var close = new Button { Content = "Close", Padding = new Thickness(14, 7, 14, 7) }; close.Click += (_, __) => Close(); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
+        }
+
+        private static void Add(ItemsControl tabs, string title, string text) => tabs.Items.Add(new TabItem { Header = title, Content = new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new FontFamily("Consolas"), FontSize = 13, Padding = new Thickness(14) } });
+
+        private const string Overview = @"HOW IT WORKS
+
+1. Select one or more devices in the Sessions tree.
+2. Open Python Scripts and import or select a .py file.
+3. A matching .netops-script.json manifest controls its name, permissions and Run fields.
+4. NetOps starts Python and writes one UTF-8 JSON document to standard input.
+5. The script reads the document, performs its work and writes status text to stdout/stderr.
+
+FILES
+
+Scripts:       %AppData%\NetOps Workspace\Scripts
+Runtime:       %AppData%\NetOps Workspace\Runtime\Python
+Manifest:      MyScript.netops-script.json beside MyScript.py
+Local modules: Other .py files beside the main script can be imported normally.
+
+IMPORT AND EDITING
+
+Import accepts multiple .py files. Matching manifests and netops_site_engine.py are copied automatically. View / Edit provides Python highlighting and a Run defaults tab. Ctrl+S saves code and manifest defaults.
+
+CURRENT BOUNDARY
+
+NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides direct SSH command execution. connectionRoute is metadata; netops_cli currently connects directly to host/port and does not automatically use a NetOps Relay.";
+
+        private const string Context = @"READ THE CONTEXT
+
+import json
+import sys
+
+context = json.load(sys.stdin)
+parameters = context.get(""parameters"", {})
+sessions = context.get(""sessions"", [])
+
+SCHEMA (API VERSION 1)
+
+{
+  ""apiVersion"": 1,
+  ""script"": ""Display name"",
+  ""credentialsIncluded"": true,
+  ""parameters"": {
+    ""command"": ""show version"",
+    ""debug"": ""Disable""
+  },
+  ""sessions"": [
+    {
+      ""name"": ""SW-01"",
+      ""host"": ""192.0.2.10"",
+      ""port"": 22,
+      ""protocol"": ""SSH"",
+      ""deviceType"": ""VSP-7400"",
+      ""softwareVersion"": ""..."",
+      ""location"": ""Datacenter"",
+      ""connectionRoute"": ""Default"",
+      ""username"": ""admin"",
+      ""password"": ""secret""
+    }
+  ]
+}
+
+All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
+
+        private const string Manifest = @"SIDECAR FILE: MyScript.netops-script.json
+
+{
+  ""Name"": ""Run show command"",
+  ""Description"": ""Runs a read-only command on selected switches."",
+  ""SupportsMultipleSessions"": true,
+  ""RequiresCredentials"": true,
+  ""Parameters"": [
+    {
+      ""Name"": ""command"",
+      ""Label"": ""Command"",
+      ""Description"": ""Read-only CLI command"",
+      ""DefaultValue"": ""show version"",
+      ""Required"": true,
+      ""Secret"": false,
+      ""Choices"": []
+    },
+    {
+      ""Name"": ""debug"",
+      ""Label"": ""Debug output"",
+      ""DefaultValue"": ""Disable"",
+      ""Choices"": [""Disable"", ""Enable""]
+    },
+    {
+      ""Name"": ""api_token"",
+      ""Label"": ""API token"",
+      ""Required"": true,
+      ""Secret"": true
+    }
+  ]
+}
+
+Name: Display name in NetOps.
+Description: Explanation shown before a run.
+SupportsMultipleSessions: false rejects more than one selected device.
+RequiresCredentials: Requests resolved usernames/passwords and triggers confirmation every run.
+Parameters: Creates fields in the Run dialog.
+Choices: Creates a drop-down; otherwise a text field is used.
+Secret: Creates a PasswordBox. Secret defaults are not stored by the editor.
+
+The Run defaults tab edits DefaultValue in this manifest. Changing a constant in Python does not change a manifest default. Values entered for a run are passed only through stdin.";
+
+        private const string Examples = @"MINIMAL INVENTORY
+
+import json, sys
+context = json.load(sys.stdin)
+for device in context[""sessions""]:
+    print(f""{device['name']} | {device['host']}:{device['port']}"")
+
+PARAMETERS AND VALIDATION
+
+import json, sys
+context = json.load(sys.stdin)
+command = context.get(""parameters"", {}).get(""command"", "").strip()
+if not command:
+    print(""ERROR: command is required"", file=sys.stderr)
+    raise SystemExit(2)
+
+for device in context.get(""sessions"", []):
+    print(f""Would run {command!r} on {device['name']}"")
+
+LOCAL MODULE
+
+# MyScript.py
+from helpers import normalize_name
+
+# helpers.py in the same Scripts folder
+def normalize_name(value):
+    return value.strip().lower()
+
+RUN CLI COMMANDS AND READ OUTPUT
+
+import json, sys
+from netops_cli import NetOpsCli, NetOpsCliError
+
+context = json.load(sys.stdin)
+for device in context[""sessions""]:
+    try:
+        with NetOpsCli(device, command_timeout=30) as cli:
+            cli.enable()                         # optional
+            output = cli.run(""show version"")
+            print(f""--- {device['name']} ---\n{output}"", flush=True)
+    except NetOpsCliError as error:
+        print(f""{device['name']}: {error}"", file=sys.stderr)
+
+MULTIPLE COMMANDS
+
+with NetOpsCli(device) as cli:
+    results = cli.run_many([""show sys-info"", ""show vlan""], stop_on_error=True)
+    for result in results:
+        print(result[""command""])
+        print(result[""output""])
+
+NetOpsCli supports SSH sessions. It uses host, port, username and password from the session JSON. The manifest must set RequiresCredentials=true. run() returns cleaned command output. Set strip_echo=False or strip_prompt=False to retain those lines. enable() answers a password prompt with the session password unless another password is supplied. Always use finite timeouts.
+
+OUTPUT AND RESULT
+
+print() appears live in the output pane. stderr lines are prefixed with [stderr]. Exit code 0 means success; any other exit code is displayed as a failure result. Unhandled exceptions appear on stderr. Flush long-running output with print(..., flush=True).
+
+CANCELLATION
+
+Cancel terminates the Python process and its child-process tree. Scripts should still use finite network timeouts and avoid leaving remote changes half-complete.";
+
+        private const string Security = @"TRUST MODEL
+
+Python scripts run with the same Windows user permissions as NetOps. They are not sandboxed. Only import and run scripts whose source you trust. Review them with View / Edit first.
+
+CREDENTIALS
+
+Credentials are included only when the manifest requests them and the user confirms the run. They are sent once in JSON over stdin—not in command-line arguments, environment variables or NetOps logs. A script can still print, transmit or store them, so source review remains essential.
+
+SECRET PARAMETERS
+
+Secret fields use a PasswordBox and are not persisted as Run defaults. Never hard-code tokens, passwords or challenges in Python or manifests.
+
+PYTHON RUNTIME
+
+Install Python Runtime downloads the official 64-bit Python embeddable runtime from python.org into the NetOps application-data folder. It is separate from both EXE variants. NetOps also installs pip and Paramiko for SSH-based scripts. Alternatively select an existing python.exe; required third-party packages must then be installed in that interpreter.
+
+DEPENDENCIES
+
+Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
+
+NETWORK SAFETY
+
+Validate all parameters before building commands. Use allow-lists for choices, finite connect/read timeouts and explicit TLS verification in production. Avoid shell=True and never concatenate untrusted values into operating-system commands. Test configuration-changing scripts on a non-production device first.";
+    }
+}

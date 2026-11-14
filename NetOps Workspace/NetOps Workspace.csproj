@@ -56,6 +56,7 @@
     <Resource Include="Resources\subnet-scanner.png" />
     <Resource Include="Resources\subnet-scanner.ico" />
     <EmbeddedResource Include="Resources\AcliRuntime\acli-runtime-6.05.zip" LogicalName="NetOpsWorkspace.AcliRuntime.zip" />
+    <EmbeddedResource Include="Resources\Python\netops_cli.py" LogicalName="NetOpsWorkspace.Python.netops_cli.py" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SNMP MibBrowser\SnmpMibBrowser\SnmpMibBrowser.csproj" />

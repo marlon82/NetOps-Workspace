@@ -47,7 +47,7 @@ namespace NetOps.Workspace
                 head.Children.Add(panel);
             }
             root.Children.Add(head); Grid.SetRow(output, 1); root.Children.Add(output);
-            var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(runButton); footer.Children.Add(cancelButton); footer.Children.Add(status); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
+            var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(runButton); footer.Children.Add(cancelButton); footer.Children.Add(Button("Help", (_, __) => new PythonScriptHelpWindow { Owner = this }.ShowDialog())); footer.Children.Add(status); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
         }
 
         private Button Button(string text, RoutedEventHandler handler) { var b = new Button { Content = text, Padding = new Thickness(13, 7, 13, 7), Margin = new Thickness(0, 0, 8, 0) }; b.Click += handler; return b; }
