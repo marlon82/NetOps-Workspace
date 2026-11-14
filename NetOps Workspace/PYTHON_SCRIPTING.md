@@ -46,6 +46,17 @@ Schema version 1:
 
 Parameter values are strings. Credentials are empty unless requested by the manifest and approved by the user. `host`/`port` identify the original device. `connectHost`/`connectPort` contain the effective endpoint after resolving explicit, inherited or default Relay routes.
 
+Session fields:
+
+- `name`: display name
+- `host`, `port`: original device endpoint
+- `protocol`: configured session protocol
+- `deviceType`, `softwareVersion`, `location`: stored or discovered inventory data
+- `connectionRoute`, `connectionRouteName`: effective Direct/Relay route
+- `routedThroughRelay`: whether the local Relay bridge is active
+- `connectHost`, `connectPort`: effective endpoint used by `netops_cli`
+- `username`, `password`: resolved credentials when requested and approved
+
 ## Manifest
 
 Place `<name>.netops-script.json` beside `<name>.py`:

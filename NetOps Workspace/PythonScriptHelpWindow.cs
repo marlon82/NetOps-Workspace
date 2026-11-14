@@ -85,7 +85,21 @@ SCHEMA (API VERSION 1)
   ]
 }
 
-All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. host/port always identify the device. connectHost/connectPort are the effective endpoint and may point to NetOps' local Relay bridge. netops_cli uses that endpoint automatically. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
+SESSION FIELD REFERENCE
+
+name                 Session display name
+host / port          Original device address and port
+protocol             Configured protocol, for example SSH
+deviceType           Device type / description from the session
+softwareVersion      Discovered or stored software version
+location             Discovered or stored sysLocation
+connectionRoute      Effective route ID (Direct or Relay profile ID)
+connectionRouteName  Human-readable effective route
+routedThroughRelay   true when the local Relay bridge is active
+connectHost / Port   Effective endpoint; normally used by netops_cli
+username / password  Resolved credentials, otherwise empty
+
+All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. host/port always identify the device. connectHost/connectPort may point to NetOps' local Relay bridge. netops_cli uses that endpoint automatically. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
 
         private const string Manifest = @"SIDECAR FILE: MyScript.netops-script.json
 

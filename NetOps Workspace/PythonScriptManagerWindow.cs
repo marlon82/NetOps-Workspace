@@ -82,9 +82,57 @@ namespace NetOps.Workspace
         }
         private void Example(object sender, RoutedEventArgs e)
         {
-            Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var file = Unique(Path.Combine(PythonScriptService.ScriptsFolder, "session_inventory.py"));
-            File.WriteAllText(file, "import json, sys\ncontext = json.load(sys.stdin)\nprint(f\"Received {len(context['sessions'])} session(s)\")\nfor session in context['sessions']:\n    print(f\"{session['name']} | {session['host']}:{session['port']} | {session['protocol']}\")\n", new UTF8Encoding(false));
-            PythonScriptService.SaveManifest(new PythonScriptManifest { Name = "Session inventory example", Description = "Prints the selected NetOps sessions without requesting credentials.", ScriptFile = file }); Reload();
+            Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var file = Unique(Path.Combine(PythonScriptService.ScriptsFolder, "netops_cli_example.py"));
+            const string code = """
+import json
+import sys
+
+from netops_cli import NetOpsCli, NetOpsCliError
+
+
+context = json.load(sys.stdin)
+parameters = context.get("parameters", {})
+sessions = context.get("sessions", [])
+command = parameters.get("command", "show version").strip()
+use_enable = parameters.get("enable", "Disable").lower() == "enable"
+
+print(f"Context API: {context.get('apiVersion')} | Selected sessions: {len(sessions)}")
+
+for session in sessions:
+    # Session inventory and effective connection route supplied by NetOps.
+    print(f"\n--- {session.get('name')} ---")
+    print(f"Device: {session.get('host')}:{session.get('port')} ({session.get('protocol')})")
+    print(f"Type/version: {session.get('deviceType')} | {session.get('softwareVersion')}")
+    print(f"Location: {session.get('location')}")
+    print(f"Route: {session.get('connectionRouteName')} | Relay active: {session.get('routedThroughRelay')}")
+
+    if not command:
+        print("No command configured; session data only.")
+        continue
+
+    try:
+        # NetOpsCli automatically uses connectHost/connectPort and therefore
+        # honors an explicit, inherited or default NetOps Relay route.
+        with NetOpsCli(session, connect_timeout=20, command_timeout=30) as cli:
+            if use_enable:
+                cli.enable()
+            output = cli.run(command)
+            print(f"Command: {command}\n{output}", flush=True)
+    except (NetOpsCliError, ValueError) as error:
+        print(f"{session.get('name')}: {error}", file=sys.stderr, flush=True)
+        raise SystemExit(1)
+""";
+            File.WriteAllText(file, code, new UTF8Encoding(false));
+            PythonScriptService.SaveManifest(new PythonScriptManifest
+            {
+                Name = "NetOps CLI and session data example", Description = "Shows all important session fields and optionally runs a read-only SSH command through the effective Connection Route.",
+                ScriptFile = file, SupportsMultipleSessions = true, RequiresCredentials = true,
+                Parameters = new List<PythonScriptParameter>
+                {
+                    new PythonScriptParameter { Name = "command", Label = "CLI command", Description = "Leave empty to display session data without sending a command.", DefaultValue = "show version" },
+                    new PythonScriptParameter { Name = "enable", Label = "Enter enable mode", DefaultValue = "Disable", Choices = new List<string> { "Disable", "Enable" } }
+                }
+            }); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => string.Equals(item.ScriptFile, file, StringComparison.OrdinalIgnoreCase));
         }
         private void Delete(object sender, RoutedEventArgs e) { if (selected == null || !ModernMessageWindow.Confirm(this, "Delete Python script", "Delete " + selected.Name + " from the NetOps Scripts folder?", "Delete")) return; try { File.Delete(selected.ScriptFile); var manifest = Path.ChangeExtension(selected.ScriptFile, ".netops-script.json"); if (File.Exists(manifest)) File.Delete(manifest); Reload(); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, Title, ex.Message, ModernMessageKind.Error); } }
         private void EditScript(object sender, RoutedEventArgs e) { if (selected == null) { ModernMessageWindow.ShowMessage(this, Title, "Select a script first.", ModernMessageKind.Warning); return; } new PythonScriptEditorWindow(selected) { Owner = this }.ShowDialog(); }
