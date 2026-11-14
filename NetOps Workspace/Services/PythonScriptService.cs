@@ -120,18 +120,24 @@ namespace NetOps.Workspace.Services
             var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
             var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).ToList();
             if (!script.SupportsMultipleSessions && selected.Count > 1) throw new InvalidOperationException("This script supports only one session.");
-            var contextSessions = selected.Select(node =>
+            var contextSessions = new List<object>();
+            foreach (var node in selected)
             {
                 var credentials = includeCredentials ? SessionCredentialResolver.Resolve(node) : null;
-                return new
+                var targetPort = node.Port is >= 1 and <= 65535 ? node.Port : 22;
+                var relay = includeCredentials ? RelayRouteResolver.Resolve(node.Host, node.FilePath) : null;
+                var endpoint = includeCredentials ? await RelayTcpBridge.ResolveAsync(node.Host, targetPort, node.FilePath, token) : new RoutedEndpoint(node.Host, targetPort);
+                contextSessions.Add(new
                 {
-                    name = node.Name ?? string.Empty, host = node.Host ?? string.Empty, port = node.Port,
+                    name = node.Name ?? string.Empty, host = node.Host ?? string.Empty, port = targetPort,
                     protocol = node.ProtocolName, deviceType = node.SwitchType ?? string.Empty,
                     softwareVersion = node.SoftwareVersion ?? string.Empty, location = node.SysLocation ?? string.Empty,
-                    connectionRoute = node.ConnectionRoute ?? "Default",
+                    connectionRoute = relay?.Id ?? "Direct", connectionRouteName = relay?.Name ?? "Direct connection",
+                    routedThroughRelay = relay != null && (!string.Equals(endpoint.Host, node.Host, StringComparison.OrdinalIgnoreCase) || endpoint.Port != targetPort),
+                    connectHost = endpoint.Host, connectPort = endpoint.Port,
                     username = credentials?.User ?? string.Empty, password = credentials?.Password ?? string.Empty
-                };
-            }).ToList();
+                });
+            }
             var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = parameters ?? new Dictionary<string, string>(), sessions = contextSessions });
             var scriptFolder = Path.GetDirectoryName(script.ScriptFile);
             var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = scriptFolder };

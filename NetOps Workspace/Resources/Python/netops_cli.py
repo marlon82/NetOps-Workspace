@@ -30,7 +30,7 @@ class NetOpsCli:
             self.client.load_system_host_keys()
             self.client.set_missing_host_key_policy(paramiko.RejectPolicy())
         try:
-            self.client.connect(session["host"], port=int(session.get("port") or 22),
+            self.client.connect(session.get("connectHost") or session["host"], port=int(session.get("connectPort") or session.get("port") or 22),
                                 username=session["username"], password=session["password"],
                                 look_for_keys=False, allow_agent=False, timeout=connect_timeout,
                                 banner_timeout=connect_timeout, auth_timeout=connect_timeout)

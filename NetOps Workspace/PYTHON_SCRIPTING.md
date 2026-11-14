@@ -32,7 +32,11 @@ Schema version 1:
       "deviceType": "VSP-7400",
       "softwareVersion": "...",
       "location": "Datacenter",
-      "connectionRoute": "Default",
+      "connectionRoute": "relay-profile-id",
+      "connectionRouteName": "Datacenter Relay",
+      "routedThroughRelay": true,
+      "connectHost": "127.0.0.1",
+      "connectPort": 52144,
       "username": "admin",
       "password": "secret"
     }
@@ -40,7 +44,7 @@ Schema version 1:
 }
 ```
 
-Parameter values are strings. Credentials are empty unless requested by the manifest and approved by the user. `connectionRoute` is metadata; scripts must explicitly implement any relay behavior.
+Parameter values are strings. Credentials are empty unless requested by the manifest and approved by the user. `host`/`port` identify the original device. `connectHost`/`connectPort` contain the effective endpoint after resolving explicit, inherited or default Relay routes.
 
 ## Manifest
 
@@ -104,7 +108,7 @@ for device in context["sessions"]:
         print(f"{device['name']}: {error}", file=sys.stderr)
 ```
 
-`run()` returns the device output. `run_many()` executes a list and returns dictionaries containing `command` and `output`. `enable()` handles an optional password prompt. The API currently supports direct SSH connections; `connectionRoute` does not automatically route through NetOps Relay.
+`run()` returns the device output. `run_many()` executes a list and returns dictionaries containing `command` and `output`. `enable()` handles an optional password prompt. The API supports SSH and automatically connects through the effective NetOps Relay route when one is assigned or inherited.
 
 ## Security
 

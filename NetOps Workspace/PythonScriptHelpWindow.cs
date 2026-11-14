@@ -44,7 +44,7 @@ Import accepts multiple .py files. Matching manifests and netops_site_engine.py 
 
 CURRENT BOUNDARY
 
-NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides direct SSH command execution. connectionRoute is metadata; netops_cli currently connects directly to host/port and does not automatically use a NetOps Relay.";
+NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides SSH command execution and automatically uses the effective direct or Relay endpoint resolved by NetOps.";
 
         private const string Context = @"READ THE CONTEXT
 
@@ -74,14 +74,18 @@ SCHEMA (API VERSION 1)
       ""deviceType"": ""VSP-7400"",
       ""softwareVersion"": ""..."",
       ""location"": ""Datacenter"",
-      ""connectionRoute"": ""Default"",
+      ""connectionRoute"": ""relay-profile-id"",
+      ""connectionRouteName"": ""Datacenter Relay"",
+      ""routedThroughRelay"": true,
+      ""connectHost"": ""127.0.0.1"",
+      ""connectPort"": 52144,
       ""username"": ""admin"",
       ""password"": ""secret""
     }
   ]
 }
 
-All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
+All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. host/port always identify the device. connectHost/connectPort are the effective endpoint and may point to NetOps' local Relay bridge. netops_cli uses that endpoint automatically. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
 
         private const string Manifest = @"SIDECAR FILE: MyScript.netops-script.json
 
@@ -176,7 +180,7 @@ with NetOpsCli(device) as cli:
         print(result[""command""])
         print(result[""output""])
 
-NetOpsCli supports SSH sessions. It uses host, port, username and password from the session JSON. The manifest must set RequiresCredentials=true. run() returns cleaned command output. Set strip_echo=False or strip_prompt=False to retain those lines. enable() answers a password prompt with the session password unless another password is supplied. Always use finite timeouts.
+NetOpsCli supports SSH sessions. It automatically uses connectHost/connectPort, so an explicit, inherited or default NetOps Relay route is honored. host/port remain the original device address. The manifest must set RequiresCredentials=true. run() returns cleaned command output. Set strip_echo=False or strip_prompt=False to retain those lines. enable() answers a password prompt with the session password unless another password is supplied. Always use finite timeouts.
 
 OUTPUT AND RESULT
 
