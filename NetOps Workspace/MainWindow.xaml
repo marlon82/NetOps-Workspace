@@ -252,18 +252,19 @@
     </Window.Resources>
     <Grid Background="{DynamicResource WindowBrush}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="58" />
+            <RowDefinition Height="Auto" MinHeight="58" />
             <RowDefinition Height="*" />
             <RowDefinition Height="28" />
         </Grid.RowDefinitions>
         <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,9">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly" CanContentScroll="False">
+                <StackPanel Orientation="Horizontal">
                     <Button x:Name="ConnectButton" Style="{StaticResource CommandButton}" Click="Connect_Click" IsEnabled="False" ToolTip="Connect the selected sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
                     <Button Style="{StaticResource CommandButton}" Click="QuickLaunch_Click" ToolTip="Open Quick Connect"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Quick"/></StackPanel></Button>
                     <Button x:Name="ToolsButton" Style="{StaticResource CommandButton}" Click="ToolsMenu_Click" ToolTip="Open monitoring, discovery and access tools"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Tools"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom">
@@ -312,6 +313,7 @@
                     </Button>
                     <Button x:Name="ImportButton" Style="{StaticResource CommandButton}" Click="ImportMenu_Click" ToolTip="Import, export or securely transfer sessions"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Import"/><TextBlock Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9" Margin="7,1,0,0"/></StackPanel><Button.ContextMenu><ContextMenu Placement="Bottom"><MenuItem Header="Import from SecureCRT" Click="SecureCrtImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from MobaXterm" Click="MobaXtermImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from XIQ-SE" Click="XiqImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><MenuItem Header="Import from FabricNavigator" Click="FabricNavigatorImport_Click"><MenuItem.Icon><TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem><Separator/><MenuItem Header="Export complete tree as CSV&#x2026;" Click="ExportTreeCsv_Click"><MenuItem.Icon><TextBlock Text="&#xE9F9;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="Export complete tree as JSON&#x2026;" Click="ExportTreeJson_Click"><MenuItem.Icon><TextBlock Text="{}" FontFamily="Consolas" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/></MenuItem.Icon></MenuItem><Separator/><MenuItem Header="Export secure package&#x2026;" Click="PortableExport_Click"><MenuItem.Icon><TextBlock Text="&#xE72D;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem><MenuItem Header="Import secure package&#x2026;" Click="PortableImport_Click"><MenuItem.Icon><TextBlock Text="&#xE8B5;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}"/></MenuItem.Icon></MenuItem></ContextMenu></Button.ContextMenu></Button>
                 </StackPanel>
+                </ScrollViewer>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
                     <ComboBox x:Name="TerminalEngineQuickBox" Width="148" Padding="8,6" Margin="0,0,8,0" SelectionChanged="TerminalEngineQuickBox_SelectionChanged" ToolTip="Select the terminal used for new launches">
                         <ComboBoxItem Tag="ConsoleZ"><StackPanel Orientation="Horizontal"><Image Source="Resources/consolez-terminal.png" Width="19" Height="19" Margin="0,0,8,0"/><TextBlock Text="ConsoleZ" VerticalAlignment="Center"/></StackPanel></ComboBoxItem>
