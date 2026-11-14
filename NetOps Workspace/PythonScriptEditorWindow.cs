@@ -26,7 +26,7 @@ namespace NetOps.Workspace
         {
             this.script = script; Title = "Python Script Editor — " + script.Name; Width = 1080; Height = 780; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this);
-            editor.SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("Python"); editor.Background = (Brush)Application.Current.FindResource("InputBrush"); editor.Foreground = (Brush)Application.Current.FindResource("TextBrush");
+            editor.SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("Python"); editor.Background = Application.Current.TryFindResource("ElevatedBrush") as Brush ?? Brushes.White; editor.Foreground = Application.Current.TryFindResource("TextBrush") as Brush ?? Brushes.Black;
             saveButton = Button("Save", (_, __) => Save()); saveButton.Style = (Style)FindResource("PrimaryButton"); Content = Build();
             Loaded += (_, __) => LoadContent(); editor.TextChanged += (_, __) => UpdateDirty(); editor.TextArea.Caret.PositionChanged += (_, __) => UpdatePosition(); Closing += OnClosing;
             CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, __) => Save())); InputBindings.Add(new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control));
