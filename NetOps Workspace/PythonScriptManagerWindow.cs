@@ -118,6 +118,10 @@ for session in sessions:
                 cli.enable()
             output = cli.run(command)
             print(f"Command: {command}\n{output}", flush=True)
+
+            # File transfer is available on the same routed connection:
+            # cli.upload(r"C:\\Temp\\file.cfg", "/intflash/shared/file.cfg")
+            # cli.download("/intflash/shared/file.cfg", r"C:\\Temp\\file.cfg")
     except (NetOpsCliError, ValueError) as error:
         print(f"{session.get('name')}: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1)

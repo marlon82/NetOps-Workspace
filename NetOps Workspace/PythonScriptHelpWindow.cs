@@ -32,6 +32,7 @@ namespace NetOps.Workspace
             examples.Items.Add(new TabItem { Header = "CLI command", Content = Code(CliExample) });
             examples.Items.Add(new TabItem { Header = "Multiple commands", Content = Code(MultipleCommandsExample) });
             examples.Items.Add(new TabItem { Header = "Interactive prompts", Content = Code(InteractiveExample) });
+            examples.Items.Add(new TabItem { Header = "File transfer", Content = Code(FileTransferExample) });
             examples.Items.Add(new TabItem { Header = "Local module", Content = Code(LocalModuleExample) });
             tabs.Items.Add(new TabItem { Header = "Examples", Content = examples });
         }
@@ -67,7 +68,7 @@ Import accepts multiple .py files. Matching manifests and netops_site_engine.py 
 
 CURRENT BOUNDARY
 
-NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides SSH command execution and automatically uses the effective direct or Relay endpoint resolved by NetOps.";
+NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides SSH command execution plus SFTP upload/download and automatically uses the effective direct or Relay endpoint resolved by NetOps.";
 
         private const string Context = @"READ THE CONTEXT
 
@@ -241,6 +242,39 @@ with NetOpsCli(device) as cli:
     )
     print(output)";
 
+        private const string FileTransferExample = @"import json
+import sys
+from pathlib import Path
+from netops_cli import NetOpsCli, NetOpsCliError
+
+context = json.load(sys.stdin)
+device = context[""sessions""][0]
+
+def show_progress(transferred, total, percent):
+    print(f""Transfer: {percent}% ({transferred}/{total} bytes)"", flush=True)
+
+try:
+    with NetOpsCli(device) as netops:
+        # Upload through the session's effective Direct/Relay route.
+        uploaded = netops.upload(
+            r""C:\Temp\config.cfg"",
+            ""/intflash/shared/config.cfg"",
+            progress=show_progress,
+            create_directories=False,
+        )
+        print(f""Uploaded {uploaded['bytes']} bytes"")
+
+        # Download uses the same internal NetOps connection and credentials.
+        downloaded = netops.download(
+            ""/intflash/shared/result.txt"",
+            Path.home() / ""Downloads"" / ""result.txt"",
+            progress=show_progress,
+        )
+        print(f""Downloaded to {downloaded['localPath']}"")
+except (NetOpsCliError, ValueError, OSError) as error:
+    print(error, file=sys.stderr)
+    raise SystemExit(1)";
+
         private const string Security = @"TRUST MODEL
 
 Python scripts run with the same Windows user permissions as NetOps. They are not sandboxed. Only import and run scripts whose source you trust. Review them with View / Edit first.
@@ -259,7 +293,7 @@ Install Python Runtime downloads the official 64-bit Python embeddable runtime f
 
 DEPENDENCIES
 
-Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
+Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. NetOpsCli.run/run_many/run_interactive execute CLI commands. NetOpsCli.upload/download transfer individual files over SFTP using the same effective Direct or Relay route. Both transfer methods return a dictionary containing direction, localPath, remotePath and bytes. Their optional progress callback receives transferred bytes, total bytes and percent. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
 
 NETWORK SAFETY
 

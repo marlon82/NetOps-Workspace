@@ -1,6 +1,8 @@
 """NetOps Workspace CLI helper API (v1). Requires Paramiko and approved credentials."""
 import re
 import time
+import os
+import posixpath
 
 
 class NetOpsCliError(RuntimeError):
@@ -91,6 +93,70 @@ class NetOpsCli:
         except Exception as error:
             raise NetOpsCliError("Interactive CLI command failed ({0}): {1}".format(command, error)) from error
         return self._clean(output, command, strip_echo, strip_prompt)
+
+    def upload(self, local_path, remote_path, progress=None, create_directories=False):
+        """Upload one file through NetOps' effective Direct/Relay connection route."""
+        local_path = os.path.abspath(os.fspath(local_path))
+        remote_path = self._remote_path(remote_path)
+        if not os.path.isfile(local_path):
+            raise FileNotFoundError("Local upload file was not found: {0}".format(local_path))
+        try:
+            with self.client.open_sftp() as sftp:
+                if create_directories:
+                    self._create_remote_directories(sftp, posixpath.dirname(remote_path))
+                size = os.path.getsize(local_path)
+                sftp.put(local_path, remote_path, callback=self._progress(progress, size), confirm=True)
+            return {"direction": "upload", "localPath": local_path, "remotePath": remote_path,
+                    "bytes": size}
+        except Exception as error:
+            raise NetOpsCliError("File upload failed ({0} -> {1}): {2}".format(local_path, remote_path, error)) from error
+
+    def download(self, remote_path, local_path, progress=None, create_directories=True):
+        """Download one file through NetOps' effective Direct/Relay connection route."""
+        remote_path = self._remote_path(remote_path)
+        local_path = os.path.abspath(os.fspath(local_path))
+        try:
+            parent = os.path.dirname(local_path)
+            if create_directories and parent:
+                os.makedirs(parent, exist_ok=True)
+            with self.client.open_sftp() as sftp:
+                size = int(sftp.stat(remote_path).st_size)
+                sftp.get(remote_path, local_path, callback=self._progress(progress, size))
+            return {"direction": "download", "localPath": local_path, "remotePath": remote_path,
+                    "bytes": size}
+        except Exception as error:
+            raise NetOpsCliError("File download failed ({0} -> {1}): {2}".format(remote_path, local_path, error)) from error
+
+    @staticmethod
+    def _remote_path(value):
+        path = str(value or "").strip().replace("\\", "/")
+        if not path or "\x00" in path:
+            raise ValueError("A non-empty remote file path is required.")
+        return path
+
+    @staticmethod
+    def _progress(callback, expected_size):
+        if callback is None:
+            return None
+        def report(transferred, total):
+            effective_total = int(total or expected_size or 0)
+            percent = int(min(100, transferred * 100 / effective_total)) if effective_total else 0
+            callback(int(transferred), effective_total, percent)
+        return report
+
+    @staticmethod
+    def _create_remote_directories(sftp, directory):
+        if not directory or directory == ".":
+            return
+        current = "/" if directory.startswith("/") else ""
+        for part in directory.split("/"):
+            if not part:
+                continue
+            current = posixpath.join(current, part)
+            try:
+                sftp.stat(current)
+            except IOError:
+                sftp.mkdir(current)
 
     def enable(self, password=None, timeout=None):
         output = self.run("enable", timeout=timeout, strip_prompt=False)
