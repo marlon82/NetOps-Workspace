@@ -60,19 +60,19 @@ namespace NetOps.Workspace
                 row.Children.Add(label);
                 if (parameter.Secret)
                 {
-                    var secret = new Border { Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
+                    var secret = new Border { Height = 40, Padding = new Thickness(12, 0, 12, 0), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
                     secret.SetResourceReference(Border.BackgroundProperty, "ElevatedBrush"); secret.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-                    secret.Child = new TextBlock { Text = "Entered securely for each run · not stored", Foreground = Secondary(), TextWrapping = TextWrapping.Wrap };
+                    secret.Child = new TextBlock { Text = "Entered securely for each run · not stored", Foreground = Secondary(), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                     Grid.SetColumn(secret, 2); row.Children.Add(secret); panel.Children.Add(row); continue;
                 }
                 Control control;
                 if (parameter.Choices?.Count > 0)
                 {
-                    var combo = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
+                    var combo = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), Height = 40, Padding = new Thickness(10, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center };
                     combo.SelectionChanged += (_, __) => UpdateDirty(); control = combo;
                 }
-                else { var text = new TextBox { Text = parameter.DefaultValue ?? "", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center }; text.TextChanged += (_, __) => UpdateDirty(); control = text; }
-                control.MinHeight = 38; parameterControls[parameter] = control; Grid.SetColumn(control, 2); row.Children.Add(control); panel.Children.Add(row);
+                else { var text = new TextBox { Text = parameter.DefaultValue ?? "", Height = 40, Padding = new Thickness(10, 0, 10, 0), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center }; text.TextChanged += (_, __) => UpdateDirty(); control = text; }
+                parameterControls[parameter] = control; Grid.SetColumn(control, 2); row.Children.Add(control); panel.Children.Add(row);
             }
             return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         }

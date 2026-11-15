@@ -39,9 +39,9 @@ namespace NetOps.Workspace
                     var field = new StackPanel { Width = 260, Margin = new Thickness(0, 0, 12, 8) };
                     field.Children.Add(new TextBlock { Text = (string.IsNullOrWhiteSpace(parameter.Label) ? parameter.Name : parameter.Label) + (parameter.Required ? " *" : ""), FontSize = 10, FontWeight = FontWeights.SemiBold, ToolTip = parameter.Description });
                     Control control;
-                    if (parameter.Choices?.Count > 0) control = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault() };
-                    else if (parameter.Secret) control = new PasswordBox { Password = parameter.DefaultValue ?? "" };
-                    else control = new TextBox { Text = parameter.DefaultValue ?? "" };
+                    if (parameter.Choices?.Count > 0) control = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), Height = 40, Padding = new Thickness(10, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center };
+                    else if (parameter.Secret) control = new PasswordBox { Password = parameter.DefaultValue ?? "", Height = 40, Padding = new Thickness(10, 0, 10, 0), VerticalContentAlignment = VerticalAlignment.Center };
+                    else control = new TextBox { Text = parameter.DefaultValue ?? "", Height = 40, Padding = new Thickness(10, 0, 10, 0), VerticalContentAlignment = VerticalAlignment.Center };
                     parameterControls[parameter.Name] = control; field.Children.Add(control); panel.Children.Add(field);
                 }
                 head.Children.Add(panel);
