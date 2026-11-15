@@ -28,10 +28,12 @@ namespace NetOps.Workspace
         }
 
         private void ApplyEnglish() => Apply(
-            "What's new / changed / fixed in 3.3.3 Build 4", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
+            "What's new / changed / fixed in 3.4.0 Build 11", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
             new[]
             {
                 Card("Py", "Python scripting engine", "Manage and run Python scripts from selected sessions. Session data is passed as JSON; credential access is declared by the script and requires confirmation for every run. The optional Python runtime is installed separately."),
+                Card("\uE896", "Python file transfers", "Scripts can execute device CLI commands and transfer files using SFTP or classic SCP. Session credentials and the effective direct or inherited NetOps Relay route are applied automatically."),
+                Card("T", "Integrated TFTP server", "Start a protected TFTP server from Discovery & diagnostics or temporarily from a Python script. Transfers and errors are recorded while files remain restricted to the selected root folder."),
                 Card("\uE943", "Configuration planning toolkit", "A snippet library, template manager, configuration backup library and line-by-line configuration comparison are now available under Configuration & planning."),
                 Card("\uE896", "Flexible session-tree sorting", "Sort folders and sessions by name, IP address, device type or location, with folders first, sessions first or a mixed list."),
                 Card("\uE8B5", "Manual order by drag and drop", "Arrange folders and sessions freely. A visible insertion line or folder outline shows the destination before the item is dropped."),
@@ -45,6 +47,7 @@ namespace NetOps.Workspace
                 Card("\uE7C3", "Safe folder removal", "Removing a Favorites folder keeps its sessions and child folders by moving them one level up; original session files are never deleted."),
                 Card("\uE72E", "Strict SSH connection handling", "SSH sessions now always launch ACLI explicitly in SSH mode. Missing imported credentials are reported clearly instead of allowing an unintended protocol fallback."),
                 Card("\uE895", "Visible topology update progress", "Loading saved topologies and rebuilding large views now shows clear progress phases for reading data, recalculating the layout and rendering the result."),
+                Card("Py", "Complete Python help and examples", "The scripting help documents session fields, manifests, CLI execution, interactive responses, Relay routing, SFTP, SCP and TFTP with syntax-highlighted examples."),
             },
             new[]
             {
@@ -52,13 +55,16 @@ namespace NetOps.Workspace
                 Card("\uE73E", "No orphaned terminal helpers", "ACLI, SSH and their helper processes now share one Windows lifetime scope and are cleaned up together."),
                 Card("\uE7BA", "Terminal shutdown cleanup", "Late terminal callbacks and ConPTY pipe handles are released safely after the terminal window has closed."),
                 Card("\uE73E", "Reliable Draw.io topology export", "Invalid control characters from device, group or link data are removed safely so they can no longer abort the Draw.io XML export."),
+                Card("Py", "Reliable script editing and imports", "Edited defaults refresh before every run, multiple scripts can be imported together, support modules are installed automatically and the editor no longer depends on a missing theme brush."),
             });
 
         private void ApplyGerman() => Apply(
-            "Neu / geändert / behoben in 3.3.3 Build 4", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
+            "Neu / geändert / behoben in 3.4.0 Build 11", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
             new[]
             {
                 Card("Py", "Python-Scripting-Engine", "Python-Scripts lassen sich fuer ausgewaehlte Sessions verwalten und starten. Sessiondaten werden als JSON uebergeben; der Zugriff auf Zugangsdaten muss deklariert und bei jedem Lauf bestaetigt werden. Die optionale Python-Runtime wird separat installiert."),
+                Card("\uE896", "Dateitransfer in Python-Scripts", "Scripts können Gerätebefehle ausführen und Dateien per SFTP oder klassischem SCP übertragen. Zugangsdaten und die direkte oder vererbte Relay-Route werden automatisch verwendet."),
+                Card("T", "Integrierter TFTP-Server", "Der geschützte TFTP-Server kann in NetOps oder vorübergehend aus Python gestartet werden. Transfers und Fehler werden protokolliert; alle Dateien bleiben auf den gewählten Stammordner begrenzt."),
                 Card("\uE943", "Werkzeuge fuer die Konfigurationsplanung", "Unter Configuration & planning stehen jetzt Snippet-Bibliothek, Vorlagenverwaltung, Konfigurationssicherungen und ein zeilenweiser Konfigurationsvergleich bereit."),
                 Card("\uE896", "Flexible Sortierung des Session-Baums", "Ordner und Sessions lassen sich nach Name, IP-Adresse, Gerätetyp oder Standort sortieren – mit Ordnern zuerst, Sessions zuerst oder als gemischte Liste."),
                 Card("\uE8B5", "Manuelle Reihenfolge per Drag-and-drop", "Ordner und Sessions lassen sich frei anordnen. Eine sichtbare Einfügelinie oder Ordnerumrandung zeigt vor dem Ablegen das Ziel."),
@@ -72,6 +78,7 @@ namespace NetOps.Workspace
                 Card("\uE7C3", "Sicheres Löschen von Favoritenordnern", "Beim Entfernen eines Favoritenordners werden Sessions und Unterordner eine Ebene nach oben verschoben; die ursprünglichen Session-Dateien werden nicht gelöscht."),
                 Card("\uE72E", "Eindeutige SSH-Verbindungsbehandlung", "SSH-Sessions starten ACLI jetzt immer ausdrücklich im SSH-Modus. Fehlende importierte Zugangsdaten werden verständlich gemeldet, statt einen unbeabsichtigten Protokollwechsel zuzulassen."),
                 Card("\uE895", "Sichtbarer Fortschritt bei Topologie-Updates", "Beim Laden gespeicherter Topologien und beim Neuaufbau großer Ansichten zeigen klare Fortschrittsstufen das Einlesen, die Layoutberechnung und die Darstellung an."),
+                Card("Py", "Vollständige Python-Hilfe", "Die Hilfe beschreibt Sessionfelder, Manifeste, CLI-Kommandos, interaktive Antworten, Relay-Routing, SFTP, SCP und TFTP mit Syntaxhervorhebung."),
             },
             new[]
             {
@@ -79,13 +86,16 @@ namespace NetOps.Workspace
                 Card("\uE73E", "Keine verwaisten Terminal-Hilfsprozesse", "ACLI, SSH und deren Hilfsprozesse verwenden nun einen gemeinsamen Windows-Lebenszyklus und werden zusammen beendet."),
                 Card("\uE7BA", "Bereinigter Terminal-Shutdown", "Späte Terminal-Rückmeldungen und ConPTY-Pipe-Handles werden nach dem Schließen des Terminalfensters sicher freigegeben."),
                 Card("\uE73E", "Zuverlässiger Draw.io-Topologieexport", "Ungültige Steuerzeichen aus Geräte-, Gruppen- oder Verbindungsdaten werden sicher entfernt und können den Draw.io-XML-Export nicht mehr abbrechen."),
+                Card("Py", "Zuverlässiges Bearbeiten und Importieren", "Geänderte Vorgaben werden vor jedem Lauf neu geladen, mehrere Scripts können gemeinsam importiert werden und Hilfsmodule werden automatisch bereitgestellt."),
             });
 
         private void ApplyFrench() => Apply(
-            "Nouveautés / modifications / corrections dans 3.3.3 Build 4", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
+            "Nouveautés / modifications / corrections dans 3.4.0 Build 11", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
             new[]
             {
                 Card("Py", "Moteur de scripts Python", "Gerez et executez des scripts Python pour les sessions selectionnees. Les donnees sont transmises en JSON et l'acces aux identifiants exige une confirmation a chaque execution. Le runtime Python reste separe."),
+                Card("\uE896", "Transfert de fichiers Python", "Les scripts exécutent des commandes CLI et transfèrent des fichiers par SFTP ou SCP avec les identifiants et la route Relay effective."),
+                Card("T", "Serveur TFTP intégré", "Démarrez un serveur TFTP protégé depuis NetOps ou Python. Les transferts sont journalisés et restent limités au dossier racine."),
                 Card("\uE943", "Outils de planification de configuration", "Une bibliotheque d'extraits, un gestionnaire de modeles, les sauvegardes de configuration et la comparaison ligne par ligne sont maintenant disponibles."),
                 Card("\uE896", "Tri flexible de l’arborescence des sessions", "Triez dossiers et sessions par nom, adresse IP, type d’équipement ou emplacement, avec les dossiers ou les sessions en premier, ou dans une liste mixte."),
                 Card("\uE8B5", "Ordre manuel par glisser-déposer", "Organisez librement dossiers et sessions. Une ligne d’insertion ou le contour du dossier indique la destination avant le dépôt."),
@@ -99,6 +109,7 @@ namespace NetOps.Workspace
                 Card("\uE7C3", "Suppression sûre des dossiers", "La suppression d’un dossier de favoris conserve son contenu en le déplaçant d’un niveau vers le haut; les fichiers de session d’origine ne sont jamais supprimés."),
                 Card("\uE72E", "Gestion SSH explicite", "Les sessions SSH lancent toujours ACLI explicitement en mode SSH. Les identifiants importés manquants sont signalés clairement sans basculement involontaire de protocole."),
                 Card("\uE895", "Progression visible des mises à jour", "Le chargement des topologies et la reconstruction des grandes vues affichent maintenant des étapes claires pour la lecture, le calcul de la disposition et le rendu."),
+                Card("Py", "Aide Python complète", "L'aide décrit les sessions, manifestes, commandes CLI, routes Relay, SFTP, SCP et TFTP avec des exemples colorés."),
             },
             new[]
             {
@@ -106,13 +117,16 @@ namespace NetOps.Workspace
                 Card("\uE73E", "Aucun processus auxiliaire orphelin", "ACLI, SSH et leurs processus auxiliaires partagent maintenant le même cycle de vie Windows et sont arrêtés ensemble."),
                 Card("\uE7BA", "Nettoyage à la fermeture du terminal", "Les rappels tardifs et les handles de canal ConPTY sont libérés en toute sécurité après la fermeture de la fenêtre."),
                 Card("\uE73E", "Export de topologie Draw.io fiable", "Les caractères de contrôle XML non valides sont supprimés afin que l’export Draw.io ne soit plus interrompu."),
+                Card("Py", "Édition et import fiables", "Les valeurs modifiées sont rechargées, plusieurs scripts peuvent être importés et les modules d'assistance sont installés automatiquement."),
             });
 
         private void ApplySpanish() => Apply(
-            "Novedades / cambios / correcciones en 3.3.3 Build 4", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
+            "Novedades / cambios / correcciones en 3.4.0 Build 11", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
             new[]
             {
                 Card("Py", "Motor de scripts Python", "Administra y ejecuta scripts Python para las sesiones seleccionadas. Los datos se entregan como JSON y el acceso a credenciales requiere confirmacion en cada ejecucion. El runtime de Python se instala por separado."),
+                Card("\uE896", "Transferencia de archivos Python", "Los scripts ejecutan comandos CLI y transfieren archivos mediante SFTP o SCP usando las credenciales y la ruta Relay efectiva."),
+                Card("T", "Servidor TFTP integrado", "Inicia un servidor TFTP protegido desde NetOps o Python. Las transferencias se registran y los archivos quedan limitados a la carpeta raíz."),
                 Card("\uE943", "Herramientas de planificacion de configuracion", "Ahora hay una biblioteca de fragmentos, un gestor de plantillas, copias de configuracion y comparacion linea por linea."),
                 Card("\uE896", "Ordenación flexible del árbol de sesiones", "Ordena carpetas y sesiones por nombre, dirección IP, tipo de dispositivo o ubicación, con carpetas primero, sesiones primero o una lista mixta."),
                 Card("\uE8B5", "Orden manual mediante arrastrar y soltar", "Organiza libremente carpetas y sesiones. Una línea de inserción o el contorno de la carpeta muestra el destino antes de soltar."),
@@ -126,6 +140,7 @@ namespace NetOps.Workspace
                 Card("\uE7C3", "Eliminación segura de carpetas", "Al eliminar una carpeta de Favoritos, su contenido sube un nivel; los archivos de sesión originales nunca se eliminan."),
                 Card("\uE72E", "Gestión SSH explícita", "Las sesiones SSH siempre inician ACLI explícitamente en modo SSH. Las credenciales importadas que falten se notifican claramente sin cambiar de protocolo."),
                 Card("\uE895", "Progreso visible al actualizar topologías", "La carga de topologías y la reconstrucción de vistas grandes muestran ahora fases claras para leer datos, calcular el diseño y representar el resultado."),
+                Card("Py", "Ayuda completa de Python", "La ayuda documenta sesiones, manifiestos, CLI, rutas Relay, SFTP, SCP y TFTP con ejemplos resaltados."),
             },
             new[]
             {
@@ -133,6 +148,7 @@ namespace NetOps.Workspace
                 Card("\uE73E", "Sin procesos auxiliares huérfanos", "ACLI, SSH y sus procesos auxiliares comparten ahora un único ciclo de vida de Windows y se cierran juntos."),
                 Card("\uE7BA", "Limpieza al cerrar el terminal", "Las devoluciones tardías y los handles de canal ConPTY se liberan de forma segura después de cerrar la ventana."),
                 Card("\uE73E", "Exportación fiable de topologías Draw.io", "Los caracteres de control XML no válidos se eliminan para que ya no interrumpan la exportación a Draw.io."),
+                Card("Py", "Edición e importación fiables", "Los valores se recargan antes de ejecutar, se pueden importar varios scripts y los módulos auxiliares se instalan automáticamente."),
             });
 
         private static ChangeCard Card(string glyph, string title, string text) => new(glyph, title, text);
