@@ -33,6 +33,7 @@ namespace NetOps.Workspace
             examples.Items.Add(new TabItem { Header = "Multiple commands", Content = Code(MultipleCommandsExample) });
             examples.Items.Add(new TabItem { Header = "Interactive prompts", Content = Code(InteractiveExample) });
             examples.Items.Add(new TabItem { Header = "File transfer", Content = Code(FileTransferExample) });
+            examples.Items.Add(new TabItem { Header = "TFTP server", Content = Code(TftpExample) });
             examples.Items.Add(new TabItem { Header = "Local module", Content = Code(LocalModuleExample) });
             tabs.Items.Add(new TabItem { Header = "Examples", Content = examples });
         }
@@ -68,7 +69,7 @@ Import accepts multiple .py files. Matching manifests and netops_site_engine.py 
 
 CURRENT BOUNDARY
 
-NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides SSH command execution plus SFTP upload/download and automatically uses the effective direct or Relay endpoint resolved by NetOps.";
+NetOps supplies data and starts the process. A script does not run inside the NetOps process and has no direct NetOps UI access. The bundled netops_cli module provides SSH command execution plus SFTP/SCP upload and download and automatically uses the effective direct or Relay endpoint resolved by NetOps. The bundled netops_tftp module can start a temporary TFTP server from a script. The interactive TFTP Server tool is available under Discovery & diagnostics.";
 
         private const string Context = @"READ THE CONTEXT
 
@@ -279,6 +280,38 @@ except (NetOpsCliError, ValueError, OSError) as error:
     print(error, file=sys.stderr)
     raise SystemExit(1)";
 
+        private const string TftpExample = @"import json
+import sys
+import threading
+from pathlib import Path
+from netops_cli import NetOpsCli
+from netops_tftp import NetOpsTftpServer
+
+context = json.load(sys.stdin)
+device = context[""sessions""][0]
+root = Path.home() / ""Downloads"" / ""NetOps-TFTP""
+completed = threading.Event()
+
+def log(event):
+    print(f""TFTP {event['operation']}: {event['file']} {event['status']}"", flush=True)
+    if event[""operation""] in (""upload"", ""download""):
+        completed.set()
+
+# Port 69 is the standard. A higher port can be used for testing.
+# 0.0.0.0 makes the server reachable through all IPv4 interfaces.
+with NetOpsTftpServer(root, host=""0.0.0.0"", port=69, on_event=log) as tftp:
+    print(f""TFTP root: {root} | listening on UDP {tftp.address[1]}"")
+
+    # Example: tell the selected device to fetch a file from this computer.
+    # Replace 192.0.2.50 with an IP address of the NetOps computer that the
+    # network device can reach, and adapt the command to the device platform.
+    with NetOpsCli(device) as cli:
+        print(cli.run(""copy tftp://192.0.2.50/config.cfg /intflash/config.cfg""))
+
+    # Keep serving until one transfer completes, with a finite safety timeout.
+    if not completed.wait(timeout=120):
+        raise TimeoutError(""No TFTP transfer completed within 120 seconds."")";
+
         private const string Security = @"TRUST MODEL
 
 Python scripts run with the same Windows user permissions as NetOps. They are not sandboxed. Only import and run scripts whose source you trust. Review them with View / Edit first.
@@ -297,7 +330,11 @@ Install Python Runtime downloads the official 64-bit Python embeddable runtime f
 
 DEPENDENCIES
 
-Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. NetOpsCli.run/run_many/run_interactive execute CLI commands. NetOpsCli.upload/download transfer individual files over SFTP. NetOpsCli.scp_upload/scp_download use classic SCP for devices without an SFTP subsystem. All methods use the same effective Direct or Relay route. Transfer methods return a dictionary containing direction, protocol (SCP methods), localPath, remotePath and bytes. Their optional progress callback receives transferred bytes, total bytes and percent. SCP transfers support individual files; use SFTP when directory creation or browsing is required. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
+Standard-library modules, netops_cli, netops_tftp and Paramiko are available with the NetOps runtime. NetOpsCli.run/run_many/run_interactive execute CLI commands. NetOpsCli.upload/download transfer individual files over SFTP. NetOpsCli.scp_upload/scp_download use classic SCP for devices without an SFTP subsystem. All SSH transfer methods use the same effective Direct or Relay route. Transfer methods return a dictionary containing direction, protocol (SCP methods), localPath, remotePath and bytes. Their optional progress callback receives transferred bytes, total bytes and percent. SCP transfers support individual files; use SFTP when directory creation or browsing is required.
+
+NetOpsTftpServer(root, host, port) runs inside the Python process and does not use the SSH/Relay route: the network device must be able to reach an IP address of the NetOps computer on the selected UDP port. Files can never escape root. allow_download and allow_upload control RRQ/WRQ, overwrite controls replacement of uploads, and on_event receives transfer events. Use a with block or call stop() in finally. Windows Firewall may require an inbound UDP rule. Binding standard port 69 can fail when it is already occupied; select another port only if the device supports it.
+
+Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
 
 NETWORK SAFETY
 

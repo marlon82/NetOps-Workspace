@@ -1570,6 +1570,7 @@ namespace NetOps.Workspace
         private void IpSubnetScanner_Click(object sender,RoutedEventArgs e)=>new IpSubnetScannerWindow().Show();
         private void IpSubnetCalculator_Click(object sender,RoutedEventArgs e)=>new IpSubnetCalculatorWindow().Show();
         private void PortScanner_Click(object sender,RoutedEventArgs e)=>new PortScannerWindow().Show();
+        private void TftpServer_Click(object sender,RoutedEventArgs e)=>new TftpServerWindow { Owner = this }.Show();
         private void SnmpChecker_Click(object sender,RoutedEventArgs e)=>new SnmpCheckerWindow().Show();
         private void SnmpAccessTest_Click(object sender, RoutedEventArgs e)
         {

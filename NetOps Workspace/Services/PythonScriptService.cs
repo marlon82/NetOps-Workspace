@@ -164,8 +164,13 @@ namespace NetOps.Workspace.Services
         private static void EnsureSupportModules()
         {
             Directory.CreateDirectory(ScriptsFolder);
-            var target = Path.Combine(ScriptsFolder, "netops_cli.py");
-            using var input = typeof(PythonScriptService).Assembly.GetManifestResourceStream("NetOpsWorkspace.Python.netops_cli.py");
+            EnsureSupportModule("netops_cli.py", "NetOpsWorkspace.Python.netops_cli.py");
+            EnsureSupportModule("netops_tftp.py", "NetOpsWorkspace.Python.netops_tftp.py");
+        }
+        private static void EnsureSupportModule(string fileName, string resourceName)
+        {
+            var target = Path.Combine(ScriptsFolder, fileName);
+            using var input = typeof(PythonScriptService).Assembly.GetManifestResourceStream(resourceName);
             if (input == null) return;
             using var memory = new MemoryStream(); input.CopyTo(memory); var desired = memory.ToArray();
             if (!File.Exists(target) || !File.ReadAllBytes(target).SequenceEqual(desired)) File.WriteAllBytes(target, desired);
