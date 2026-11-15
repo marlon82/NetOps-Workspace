@@ -20,6 +20,7 @@ namespace NetOps.Workspace
         private readonly Dictionary<PythonScriptParameter, Control> parameterControls = new();
         private readonly Dictionary<PythonScriptParameter, string> originalDefaults = new();
         private readonly TextBlock position = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        private readonly TabItem runDefaultsTab = new TabItem { Header = "Run defaults" };
         private readonly Button saveButton; private string original = string.Empty;
 
         internal PythonScriptEditorWindow(PythonScriptManifest script)
@@ -36,7 +37,7 @@ namespace NetOps.Workspace
         {
             var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; header.Children.Add(new TextBlock { Text = script.Name, FontSize = 22, FontWeight = FontWeights.SemiBold }); header.Children.Add(new TextBlock { Text = script.ScriptFile, TextWrapping = TextWrapping.Wrap, Foreground = Secondary() }); root.Children.Add(header);
-            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs); tabs.Items.Add(new TabItem { Header = "Python code", Content = editor }); tabs.Items.Add(new TabItem { Header = "Run defaults", Content = BuildParameters() });
+            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs); tabs.Items.Add(new TabItem { Header = "Python code", Content = editor }); runDefaultsTab.Content = BuildParameters(); tabs.Items.Add(runDefaultsTab);
             var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(saveButton); footer.Children.Add(position); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
         }
 
@@ -45,6 +46,7 @@ namespace NetOps.Workspace
             var panel = new StackPanel { Margin = new Thickness(14) };
             panel.Children.Add(new TextBlock { Text = "Default values shown in the Run dialog", FontSize = 18, FontWeight = FontWeights.SemiBold });
             panel.Children.Add(new TextBlock { Text = "These values come from the script manifest, not from constants inside the Python file.", Foreground = Secondary(), Margin = new Thickness(0, 3, 0, 18) });
+            var configure = Button("Configure fields…", ConfigureDefaults); configure.HorizontalAlignment = HorizontalAlignment.Left; configure.Margin = new Thickness(0, 0, 0, 16); panel.Children.Add(configure);
             if (script.Parameters.Count == 0) panel.Children.Add(new TextBlock { Text = "This script defines no Run parameters.", Foreground = Secondary() });
             foreach (var parameter in script.Parameters)
             {
@@ -77,6 +79,7 @@ namespace NetOps.Workspace
 
         private Brush Secondary() => (Brush)Application.Current.FindResource("SecondaryBrush");
         private Button Button(string text, RoutedEventHandler handler) { var button = new Button { Content = text, Padding = new Thickness(13, 7, 13, 7), Margin = new Thickness(0, 0, 8, 0) }; button.Click += handler; return button; }
+        private void ConfigureDefaults(object sender, RoutedEventArgs e) { if (new PythonRunDefaultsEditorWindow(script) { Owner = this }.ShowDialog() == true) { parameterControls.Clear(); originalDefaults.Clear(); runDefaultsTab.Content = BuildParameters(); foreach (var parameter in script.Parameters) originalDefaults[parameter] = parameter.DefaultValue ?? ""; UpdateDirty(); } }
         private void LoadContent() { original = File.ReadAllText(script.ScriptFile); editor.Text = original; foreach (var parameter in script.Parameters) originalDefaults[parameter] = parameter.DefaultValue ?? ""; editor.Focus(); editor.CaretOffset = 0; UpdateDirty(); UpdatePosition(); }
         private bool Save()
         {
