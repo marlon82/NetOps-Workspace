@@ -38,15 +38,19 @@ namespace NetOps.Workspace
             tabs.Items.Add(new TabItem { Header = "Examples", Content = examples });
         }
 
-        private static TextEditor Code(string text) => new TextEditor
+        private static TextEditor Code(string text)
         {
-            Text = text, IsReadOnly = true, ShowLineNumbers = true,
-            SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("Python"),
-            FontFamily = new FontFamily("Consolas"), FontSize = 13,
-            Background = Application.Current.TryFindResource("ElevatedBrush") as Brush ?? Brushes.White,
-            Foreground = Application.Current.TryFindResource("TextBrush") as Brush ?? Brushes.Black,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
-        };
+            var editor = new TextEditor
+            {
+                Text = text, IsReadOnly = true, ShowLineNumbers = true,
+                FontFamily = new FontFamily("Consolas"), FontSize = 13,
+                Background = Application.Current.TryFindResource("ElevatedBrush") as Brush ?? Brushes.White,
+                Foreground = Application.Current.TryFindResource("TextBrush") as Brush ?? Brushes.Black,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            };
+            editor.TextArea.TextView.LineTransformers.Add(new PythonSyntaxColorizer());
+            return editor;
+        }
 
         private const string Overview = @"HOW IT WORKS
 
