@@ -44,21 +44,33 @@ namespace NetOps.Workspace
         {
             var panel = new StackPanel { Margin = new Thickness(14) };
             panel.Children.Add(new TextBlock { Text = "Default values shown in the Run dialog", FontSize = 18, FontWeight = FontWeights.SemiBold });
-            panel.Children.Add(new TextBlock { Text = "These values come from the script manifest, not from constants inside the Python file.", Foreground = Secondary(), Margin = new Thickness(0, 3, 0, 12) });
+            panel.Children.Add(new TextBlock { Text = "These values come from the script manifest, not from constants inside the Python file.", Foreground = Secondary(), Margin = new Thickness(0, 3, 0, 18) });
             if (script.Parameters.Count == 0) panel.Children.Add(new TextBlock { Text = "This script defines no Run parameters.", Foreground = Secondary() });
             foreach (var parameter in script.Parameters)
             {
-                panel.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(parameter.Label) ? parameter.Name : parameter.Label, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
-                if (parameter.Secret) { panel.Children.Add(new TextBlock { Text = "Entered securely for each run; secret defaults are not stored.", Foreground = Secondary() }); continue; }
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                label.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(parameter.Label) ? parameter.Name : parameter.Label, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+                if (!string.IsNullOrWhiteSpace(parameter.Description)) label.Children.Add(new TextBlock { Text = parameter.Description, Foreground = Secondary(), TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 3, 0, 0) });
+                row.Children.Add(label);
+                if (parameter.Secret)
+                {
+                    var secret = new Border { Padding = new Thickness(12, 9, 12, 9), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
+                    secret.SetResourceReference(Border.BackgroundProperty, "ElevatedBrush"); secret.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+                    secret.Child = new TextBlock { Text = "Entered securely for each run · not stored", Foreground = Secondary(), TextWrapping = TextWrapping.Wrap };
+                    Grid.SetColumn(secret, 2); row.Children.Add(secret); panel.Children.Add(row); continue;
+                }
                 Control control;
                 if (parameter.Choices?.Count > 0)
                 {
-                    var combo = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), MaxWidth = 520, HorizontalAlignment = HorizontalAlignment.Stretch };
+                    var combo = new ComboBox { ItemsSource = parameter.Choices, SelectedItem = parameter.Choices.Contains(parameter.DefaultValue) ? parameter.DefaultValue : parameter.Choices.FirstOrDefault(), HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
                     combo.SelectionChanged += (_, __) => UpdateDirty(); control = combo;
                 }
-                else { var text = new TextBox { Text = parameter.DefaultValue ?? "", MaxWidth = 720, HorizontalAlignment = HorizontalAlignment.Stretch }; text.TextChanged += (_, __) => UpdateDirty(); control = text; }
-                parameterControls[parameter] = control; panel.Children.Add(control);
-                if (!string.IsNullOrWhiteSpace(parameter.Description)) panel.Children.Add(new TextBlock { Text = parameter.Description, Foreground = Secondary(), TextWrapping = TextWrapping.Wrap });
+                else { var text = new TextBox { Text = parameter.DefaultValue ?? "", HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center }; text.TextChanged += (_, __) => UpdateDirty(); control = text; }
+                control.MinHeight = 38; parameterControls[parameter] = control; Grid.SetColumn(control, 2); row.Children.Add(control); panel.Children.Add(row);
             }
             return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         }
