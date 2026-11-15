@@ -122,6 +122,7 @@ for session in sessions:
             # File transfer is available on the same routed connection:
             # cli.upload(r"C:\\Temp\\file.cfg", "/intflash/shared/file.cfg")
             # cli.download("/intflash/shared/file.cfg", r"C:\\Temp\\file.cfg")
+            # For devices without SFTP: cli.scp_upload(...) / cli.scp_download(...)
     except (NetOpsCliError, ValueError) as error:
         print(f"{session.get('name')}: {error}", file=sys.stderr, flush=True)
         raise SystemExit(1)

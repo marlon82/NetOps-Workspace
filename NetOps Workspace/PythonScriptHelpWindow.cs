@@ -271,6 +271,10 @@ try:
             progress=show_progress,
         )
         print(f""Downloaded to {downloaded['localPath']}"")
+
+        # SCP alternatives for devices without an SFTP subsystem:
+        netops.scp_upload(r""C:\Temp\image.bin"", ""/intflash/image.bin"", show_progress)
+        netops.scp_download(""/intflash/config.cfg"", r""C:\Temp\config.cfg"", show_progress)
 except (NetOpsCliError, ValueError, OSError) as error:
     print(error, file=sys.stderr)
     raise SystemExit(1)";
@@ -293,7 +297,7 @@ Install Python Runtime downloads the official 64-bit Python embeddable runtime f
 
 DEPENDENCIES
 
-Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. NetOpsCli.run/run_many/run_interactive execute CLI commands. NetOpsCli.upload/download transfer individual files over SFTP using the same effective Direct or Relay route. Both transfer methods return a dictionary containing direction, localPath, remotePath and bytes. Their optional progress callback receives transferred bytes, total bytes and percent. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
+Standard-library modules, netops_cli and Paramiko are available with the NetOps runtime. NetOpsCli.run/run_many/run_interactive execute CLI commands. NetOpsCli.upload/download transfer individual files over SFTP. NetOpsCli.scp_upload/scp_download use classic SCP for devices without an SFTP subsystem. All methods use the same effective Direct or Relay route. Transfer methods return a dictionary containing direction, protocol (SCP methods), localPath, remotePath and bytes. Their optional progress callback receives transferred bytes, total bytes and percent. SCP transfers support individual files; use SFTP when directory creation or browsing is required. Other packages are not automatically installed. Prefer a local helper module or install packages into the selected interpreter. Reinstall the NetOps runtime if an older installation does not contain Paramiko.
 
 NETWORK SAFETY
 

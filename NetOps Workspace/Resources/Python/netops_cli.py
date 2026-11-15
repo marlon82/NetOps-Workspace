@@ -3,6 +3,7 @@ import re
 import time
 import os
 import posixpath
+import shlex
 
 
 class NetOpsCliError(RuntimeError):
@@ -127,6 +128,123 @@ class NetOpsCli:
         except Exception as error:
             raise NetOpsCliError("File download failed ({0} -> {1}): {2}".format(remote_path, local_path, error)) from error
 
+    def scp_upload(self, local_path, remote_path, progress=None):
+        """Upload one file with the SCP protocol through NetOps' effective route."""
+        local_path = os.path.abspath(os.fspath(local_path))
+        remote_path = self._remote_path(remote_path)
+        if not os.path.isfile(local_path):
+            raise FileNotFoundError("Local upload file was not found: {0}".format(local_path))
+        name = self._scp_name(posixpath.basename(remote_path) or os.path.basename(local_path))
+        size = os.path.getsize(local_path)
+        channel = None
+        try:
+            channel = self.client.get_transport().open_session()
+            channel.exec_command("scp -t " + shlex.quote(remote_path))
+            self._scp_ack(channel, "starting upload")
+            channel.sendall("C0644 {0} {1}\n".format(size, name).encode("utf-8"))
+            self._scp_ack(channel, "sending file header")
+            sent = 0
+            with open(local_path, "rb") as source:
+                while True:
+                    chunk = source.read(65536)
+                    if not chunk:
+                        break
+                    channel.sendall(chunk)
+                    sent += len(chunk)
+                    self._report_progress(progress, sent, size)
+            channel.sendall(b"\x00")
+            self._scp_ack(channel, "finishing upload")
+            return {"direction": "upload", "protocol": "SCP", "localPath": local_path,
+                    "remotePath": remote_path, "bytes": size}
+        except Exception as error:
+            if isinstance(error, NetOpsCliError):
+                raise
+            raise NetOpsCliError("SCP upload failed ({0} -> {1}): {2}".format(local_path, remote_path, error)) from error
+        finally:
+            if channel is not None:
+                channel.close()
+
+    def scp_download(self, remote_path, local_path, progress=None, create_directories=True):
+        """Download one file with the SCP protocol through NetOps' effective route."""
+        remote_path = self._remote_path(remote_path)
+        local_path = os.path.abspath(os.fspath(local_path))
+        channel = None
+        try:
+            parent = os.path.dirname(local_path)
+            if create_directories and parent:
+                os.makedirs(parent, exist_ok=True)
+            channel = self.client.get_transport().open_session()
+            channel.exec_command("scp -f " + shlex.quote(remote_path))
+            channel.sendall(b"\x00")
+            header = self._scp_line(channel)
+            while header.startswith(b"T"):
+                channel.sendall(b"\x00")
+                header = self._scp_line(channel)
+            if header[:1] in (b"\x01", b"\x02"):
+                raise NetOpsCliError("SCP download was rejected: " + header[1:].decode("utf-8", "replace").strip())
+            if not header.startswith(b"C"):
+                raise NetOpsCliError("Unexpected SCP response: " + header.decode("utf-8", "replace").strip())
+            parts = header.decode("utf-8", "replace").rstrip("\n").split(" ", 2)
+            if len(parts) != 3:
+                raise NetOpsCliError("Invalid SCP file header.")
+            size = int(parts[1])
+            channel.sendall(b"\x00")
+            received = 0
+            with open(local_path, "wb") as target:
+                while received < size:
+                    chunk = channel.recv(min(65536, size - received))
+                    if not chunk:
+                        raise NetOpsCliError("SCP connection closed before the file was complete.")
+                    target.write(chunk)
+                    received += len(chunk)
+                    self._report_progress(progress, received, size)
+            self._scp_ack(channel, "finishing download")
+            channel.sendall(b"\x00")
+            return {"direction": "download", "protocol": "SCP", "localPath": local_path,
+                    "remotePath": remote_path, "bytes": size}
+        except Exception as error:
+            if isinstance(error, NetOpsCliError):
+                raise
+            raise NetOpsCliError("SCP download failed ({0} -> {1}): {2}".format(remote_path, local_path, error)) from error
+        finally:
+            if channel is not None:
+                channel.close()
+
+    @staticmethod
+    def _scp_name(value):
+        name = str(value)
+        if not name or any(character in name for character in ("/", "\\", "\r", "\n", "\x00")):
+            raise ValueError("The SCP target must contain a valid file name.")
+        return name
+
+    @staticmethod
+    def _scp_line(channel):
+        data = bytearray()
+        while not data.endswith(b"\n"):
+            chunk = channel.recv(1)
+            if not chunk:
+                raise NetOpsCliError("SCP connection closed while waiting for a response.")
+            data.extend(chunk)
+            if len(data) > 65536:
+                raise NetOpsCliError("SCP response exceeded the supported size.")
+        return bytes(data)
+
+    @classmethod
+    def _scp_ack(cls, channel, operation):
+        code = channel.recv(1)
+        if code == b"\x00":
+            return
+        if not code:
+            raise NetOpsCliError("SCP connection closed while {0}.".format(operation))
+        message = cls._scp_line(channel).decode("utf-8", "replace").strip()
+        raise NetOpsCliError("SCP error while {0}: {1}".format(operation, message or "unknown error"))
+
+    @staticmethod
+    def _report_progress(callback, transferred, total):
+        if callback is not None:
+            percent = int(min(100, transferred * 100 / total)) if total else 0
+            callback(int(transferred), int(total), percent)
+
     @staticmethod
     def _remote_path(value):
         path = str(value or "").strip().replace("\\", "/")
@@ -140,8 +258,7 @@ class NetOpsCli:
             return None
         def report(transferred, total):
             effective_total = int(total or expected_size or 0)
-            percent = int(min(100, transferred * 100 / effective_total)) if effective_total else 0
-            callback(int(transferred), effective_total, percent)
+            NetOpsCli._report_progress(callback, transferred, effective_total)
         return report
 
     @staticmethod
