@@ -94,6 +94,8 @@ namespace NetOps.Workspace
         }
         private void Example(object sender, RoutedEventArgs e)
         {
+            try
+            {
             Directory.CreateDirectory(PythonScriptService.ScriptsFolder); var file = Unique(Path.Combine(PythonScriptService.ScriptsFolder, "netops_cli_example.py"));
             const string code = """
 import json
@@ -149,7 +151,9 @@ for session in sessions:
                     new PythonScriptParameter { Name = "command", Label = "CLI command", Description = "Leave empty to display session data without sending a command.", DefaultValue = "show version" },
                     new PythonScriptParameter { Name = "enable", Label = "Enter enable mode", DefaultValue = "Disable", Choices = new List<string> { "Disable", "Enable" } }
                 }
-            }); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => string.Equals(item.ScriptFile, file, StringComparison.OrdinalIgnoreCase));
+            }); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => string.Equals(item.ScriptFile, file, StringComparison.OrdinalIgnoreCase)); list.ScrollIntoView(list.SelectedItem);
+            }
+            catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Example script could not be created", ex.Message, ModernMessageKind.Error); }
         }
         private void Delete(object sender, RoutedEventArgs e) { if (selected == null || !ModernMessageWindow.Confirm(this, "Delete Python script", "Delete " + selected.Name + " from the NetOps Scripts folder?", "Delete")) return; try { File.Delete(selected.ScriptFile); var manifest = Path.ChangeExtension(selected.ScriptFile, ".netops-script.json"); if (File.Exists(manifest)) File.Delete(manifest); Reload(); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, Title, ex.Message, ModernMessageKind.Error); } }
         private void EditScript(object sender, RoutedEventArgs e) { if (selected == null) { ModernMessageWindow.ShowMessage(this, Title, "Select a script first.", ModernMessageKind.Warning); return; } var file = selected.ScriptFile; new PythonScriptEditorWindow(selected) { Owner = this }.ShowDialog(); Reload(); list.SelectedItem = scripts.FirstOrDefault(item => string.Equals(item.ScriptFile, file, StringComparison.OrdinalIgnoreCase)); }

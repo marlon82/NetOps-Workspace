@@ -62,7 +62,7 @@ namespace NetOps.Workspace.Services
         {
             Directory.CreateDirectory(ScriptsFolder);
             EnsureSupportModules();
-            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Where(file => !Path.GetFileName(file).StartsWith("netops_", StringComparison.OrdinalIgnoreCase)).Select(file =>
+            return Directory.GetFiles(ScriptsFolder, "*.py", SearchOption.TopDirectoryOnly).Where(file => !IsSupportModule(file)).Select(file =>
             {
                 var manifestFile = ManifestFile(file);
                 PythonScriptManifest manifest = null;
@@ -73,6 +73,11 @@ namespace NetOps.Workspace.Services
                 return manifest;
             }).OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
+
+        private static bool IsSupportModule(string file) => Path.GetFileName(file) is string name
+            && (name.Equals("netops_cli.py", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("netops_tftp.py", StringComparison.OrdinalIgnoreCase)
+                || name.Equals("netops_site_engine.py", StringComparison.OrdinalIgnoreCase));
 
         internal static void SaveManifest(PythonScriptManifest manifest)
         {
