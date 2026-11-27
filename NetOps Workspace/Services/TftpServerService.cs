@@ -9,7 +9,19 @@ using System.Threading.Tasks;
 
 namespace NetOps.Workspace.Services
 {
-    internal sealed record TftpLogEntry(DateTime Time, string Client, string Operation, string File, string Status);
+    internal sealed record TftpLogEntry(Guid TransferId, DateTime Time, string Client, string Operation, string File,
+        string Status, long TransferredBytes = 0, long TotalBytes = 0, bool IsActive = false)
+    {
+        public int ProgressPercent => TotalBytes > 0 ? (int)Math.Min(100, TransferredBytes * 100L / TotalBytes) : 0;
+        public bool IsIndeterminate => IsActive && TotalBytes <= 0;
+        public string ProgressText => TotalBytes > 0
+            ? $"{FormatBytes(TransferredBytes)} / {FormatBytes(TotalBytes)} ({ProgressPercent}%)"
+            : TransferredBytes > 0 ? FormatBytes(TransferredBytes) : "Waiting…";
+
+        static string FormatBytes(long value) => value >= 1024 * 1024
+            ? $"{value / 1024d / 1024d:0.##} MB"
+            : value >= 1024 ? $"{value / 1024d:0.##} KB" : $"{value} B";
+    }
 
     internal sealed class TftpServerService : IAsyncDisposable
     {
@@ -62,40 +74,49 @@ namespace NetOps.Workspace.Services
             var fields = Encoding.ASCII.GetString(packet, 2, packet.Length - 2).Split('\0');
             var requested = fields.FirstOrDefault() ?? "";
             if (opcode is not (1 or 2)) return;
+            var transferId = Guid.NewGuid();
             string path;
             try { path = Resolve(requested); }
-            catch (Exception ex) { await SendErrorAsync(client, 2, ex.Message); Write(client.ToString(), opcode == 1 ? "Download" : "Upload", requested, "Rejected"); return; }
+            catch (Exception ex) { await SendErrorAsync(client, 2, ex.Message); Write(transferId, client.ToString(), opcode == 1 ? "Download" : "Upload", requested, "Rejected"); return; }
             try
             {
-                if (opcode == 1) await SendFileAsync(path, requested, client, token);
-                else await ReceiveFileAsync(path, requested, client, token);
+                if (opcode == 1) await SendFileAsync(transferId, path, requested, client, token);
+                else await ReceiveFileAsync(transferId, path, requested, client, token);
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { Write(client.ToString(), opcode == 1 ? "Download" : "Upload", requested, "Failed: " + ex.Message); }
+            catch (Exception ex) { Write(transferId, client.ToString(), opcode == 1 ? "Download" : "Upload", requested, "Failed: " + ex.Message); }
         }
 
-        async Task SendFileAsync(string path, string name, IPEndPoint client, CancellationToken token)
+        async Task SendFileAsync(Guid transferId, string path, string name, IPEndPoint client, CancellationToken token)
         {
-            if (!File.Exists(path)) { await SendErrorAsync(client, 1, "File not found"); Write(client.ToString(), "Download", name, "Not found"); return; }
+            if (!File.Exists(path)) { await SendErrorAsync(client, 1, "File not found"); Write(transferId, client.ToString(), "Download", name, "Not found"); return; }
             using var transfer = new UdpClient(0); transfer.Connect(client); using var file = File.OpenRead(path);
-            ushort block = 1; var buffer = new byte[BlockSize];
+            ushort block = 1; var buffer = new byte[BlockSize]; long sent = 0; var lastReport = Environment.TickCount64;
+            Report(transferId, client, "Download", name, "Starting…", 0, file.Length, true);
             while (true)
             {
                 var count = await file.ReadAsync(buffer.AsMemory(0, buffer.Length), token);
                 var packet = new byte[count + 4]; packet[1] = 3; packet[2] = (byte)(block >> 8); packet[3] = (byte)block; Buffer.BlockCopy(buffer, 0, packet, 4, count);
                 await ExchangeAsync(transfer, packet, 4, block, token);
+                sent += count;
+                if (Environment.TickCount64 - lastReport >= 100 || count < BlockSize)
+                {
+                    Report(transferId, client, "Download", name, "Transferring", sent, file.Length, true);
+                    lastReport = Environment.TickCount64;
+                }
                 if (count < BlockSize) break;
                 block++;
             }
-            Write(client.ToString(), "Download", name, file.Length + " bytes");
+            Report(transferId, client, "Download", name, "Completed", sent, file.Length, false);
         }
 
-        async Task ReceiveFileAsync(string path, string name, IPEndPoint client, CancellationToken token)
+        async Task ReceiveFileAsync(Guid transferId, string path, string name, IPEndPoint client, CancellationToken token)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var transfer = new UdpClient(0); transfer.Connect(client);
             await transfer.SendAsync(Ack(0), token);
-            var temporary = path + ".tftp-part"; long total = 0; ushort expected = 1;
+            var temporary = path + ".tftp-part"; long total = 0; ushort expected = 1; var lastReport = Environment.TickCount64;
+            Report(transferId, client, "Upload", name, "Waiting for data…", 0, 0, true);
             try
             {
                 await using var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
@@ -108,13 +129,18 @@ namespace NetOps.Workspace.Services
                     {
                         var count = received.Length - 4; await file.WriteAsync(received.AsMemory(4, count), token); total += count;
                         await transfer.SendAsync(Ack(block), token); expected++;
+                        if (Environment.TickCount64 - lastReport >= 100 || count < BlockSize)
+                        {
+                            Report(transferId, client, "Upload", name, "Receiving", total, 0, true);
+                            lastReport = Environment.TickCount64;
+                        }
                         if (count < BlockSize) break;
                     }
                     else await transfer.SendAsync(Ack((ushort)(expected - 1)), token);
                 }
                 await file.FlushAsync(token);
                 File.Move(temporary, path, true);
-                Write(client.ToString(), "Upload", name, total + " bytes");
+                Report(transferId, client, "Upload", name, "Completed", total, total, false);
             }
             finally { try { if (File.Exists(temporary)) File.Delete(temporary); } catch { } }
         }
@@ -157,7 +183,11 @@ namespace NetOps.Workspace.Services
             await client.SendAsync(packet, packet.Length, endpoint);
         }
         static byte[] Ack(ushort block) => new byte[] { 0, 4, (byte)(block >> 8), (byte)block };
-        void Write(string client, string operation, string file, string status) => Log?.Invoke(new TftpLogEntry(DateTime.Now, client, operation, file, status));
+        void Write(string client, string operation, string file, string status) => Write(Guid.NewGuid(), client, operation, file, status);
+        void Write(Guid id, string client, string operation, string file, string status) =>
+            Log?.Invoke(new TftpLogEntry(id, DateTime.Now, client, operation, file, status));
+        void Report(Guid id, IPEndPoint client, string operation, string file, string status, long transferred, long total, bool active) =>
+            Log?.Invoke(new TftpLogEntry(id, DateTime.Now, client.ToString(), operation, file, status, transferred, total, active));
         public async ValueTask DisposeAsync() => await StopAsync();
     }
 }

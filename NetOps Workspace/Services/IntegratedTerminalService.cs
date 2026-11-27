@@ -21,26 +21,18 @@ namespace NetOps.Workspace.Services
         internal static string AcliFolder => AcliInstallationService.FindFolder();
         public static void Open(string groupName, string title, string acliArguments, string logIdentity = null, string deviceDescription = null)
         {
-            AcliSocketPreflight.EnsureAvailableMappings();
-            // ConPTY only hosts the terminal. The initial-login timer belongs to
-            // ACLI and must be applied before its process is started.
-            try { AcliIniService.ApplyLoginTimeout(AppSettings.Load().AcliLoginTimeoutSeconds); }
-            catch { /* Do not block terminal launch when an external INI is read-only. */ }
-            var acliFolder = AcliInstallationService.FindFolder();
-            if (string.IsNullOrWhiteSpace(acliFolder)) throw new FileNotFoundException("ACLI Terminal was not found. Install lgastevens/ACLI-terminal or configure ACLIDIR.");
-            var perl = Path.Combine(acliFolder, "Perl", "bin", "perl.exe"); var script = Path.Combine(acliFolder, "acli.pl");
-            if (!File.Exists(perl) || !File.Exists(script)) throw new FileNotFoundException("ACLI Terminal was not found. Install lgastevens/ACLI-terminal or configure ACLIDIR.");
-            var shimFolder = EnsureAnsiPassthroughShim();
-            var includeArgument = string.IsNullOrWhiteSpace(shimFolder) ? "" : " -I" + AcliProcessArguments.Quote(shimFolder);
-            var command = AcliProcessArguments.Quote(perl) + includeArgument + " " + AcliProcessArguments.Quote(script) + (string.IsNullOrWhiteSpace(acliArguments) ? "" : " " + acliArguments);
+            // "Integrated" is the stable user-facing name. Its implementation is
+            // now the raw ConPTY host with ACLI as the connection process.
+            NativeTerminalService.OpenAcli(groupName, title, acliArguments, logIdentity);
+        }
+
+        internal static void OpenRaw(string groupName, string title, string command, string workingDirectory, string logIdentity = null)
+        {
             var windowName = string.IsNullOrWhiteSpace(groupName) ? "ACLI" : groupName.Trim();
             Application.Current.Dispatcher.Invoke(() =>
             {
                 if (!windows.TryGetValue(windowName, out var window) || !window.IsLoaded) { window = new TerminalWorkspaceWindow(windowName); windows[windowName] = window; }
-                // ACLI and some of its socket/list/tie support expect the installation
-                // directory to be the process working directory. User-specific settings
-                // are still discovered through the user's profile by ACLI itself.
-                window.AddSession(title, command, acliFolder, logIdentity, deviceDescription);
+                window.AddSession(title, command, workingDirectory, logIdentity, rawTerminal: true);
             });
         }
 

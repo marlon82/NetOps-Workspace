@@ -30,7 +30,9 @@ namespace NetOps.Workspace
             if (sessions.Count == 0 && selected != null && !selected.IsFolder) sessions.Add(selected);
             if (sessions.Count == 0) return;
 
-            if (sessions.Any(node => node.Protocol != 3) && !await AcliSetupCoordinator.EnsureInstalledAsync(this)) return;
+            var terminalEngine = AppSettings.Load().TerminalEngine;
+            if (sessions.Any(node => node.Protocol != 3)
+                && !await AcliSetupCoordinator.EnsureInstalledAsync(this)) return;
 
             var orderedSessions = sessions.OrderBy(node => node.FilePath, StringComparer.OrdinalIgnoreCase).ToList();
             sessionLaunchRunning = true;
@@ -43,7 +45,7 @@ namespace NetOps.Workspace
                     await LaunchSessionAsync(orderedSessions[index], windowName);
 
                     // ConsoleZ needs more startup time; integrated terminal tabs can be created quickly.
-                    if (index < orderedSessions.Count - 1) await Task.Delay(AppSettings.Load().TerminalEngine == "Integrated" ? 150 : 1000);
+                    if (index < orderedSessions.Count - 1) await Task.Delay(AppSettings.Load().TerminalEngine == "ConsoleZ" ? 1000 : 150);
                 }
                 var destinations = orderedSessions.Select(node => ResolveContainingWindow(node, containingWindow)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 var destination = string.Join(", ", destinations);
@@ -116,7 +118,9 @@ namespace NetOps.Workspace
                     usesTerminalServerLookup,
                     value("terminalserver"));
                 var windowName = string.IsNullOrWhiteSpace(containingWindow) ? "ACLI" : containingWindow;
-                if (AppSettings.Load().TerminalEngine == "Integrated") IntegratedTerminalService.Open(windowName, node.Name, remoteCommand, node.Host, string.Join(" ", node.SwitchType, node.SoftwareVersion));
+                var terminalEngine = AppSettings.Load().TerminalEngine;
+                if (string.Equals(terminalEngine, "Integrated", StringComparison.OrdinalIgnoreCase))
+                    IntegratedTerminalService.Open(windowName, node.Name, remoteCommand, node.Host, string.Join(" ", node.SwitchType, node.SoftwareVersion));
                 else AcliProcessArguments.StartConsoleZ(windowName, node.Name, remoteCommand);
                 StatusText.Text = LocalizationService.Format("LaunchedNamed", node.Name, windowName);
             }

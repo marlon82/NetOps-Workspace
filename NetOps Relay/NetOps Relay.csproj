@@ -5,7 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>NetOps.Relay</AssemblyName>
     <DefineConstants>$(DefineConstants);NETOPS_RELAY</DefineConstants>
-    <Version>0.1.28</Version>
+    <Version>0.1.40</Version>
+    <InformationalVersion>0.1.40</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>

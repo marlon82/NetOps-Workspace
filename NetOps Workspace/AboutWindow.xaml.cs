@@ -66,6 +66,13 @@ namespace NetOps.Workspace
             DeveloperText.Text = T("Developed by Marlon Scheid", "Entwickelt von Marlon Scheid", "Développé par Marlon Scheid", "Desarrollado por Marlon Scheid");
             CopyrightText.Text = "© " + DateTime.Now.Year + " Marlon Scheid";
 
+            DisclaimerTitle.Text = T("DISCLAIMER", "HAFTUNGSAUSSCHLUSS", "AVERTISSEMENT", "EXENCIÓN DE RESPONSABILIDAD");
+            DisclaimerText.Text = T(
+                "This software is provided as is and is used entirely at your own risk. To the fullest extent permitted by law, the developer accepts no liability for direct or indirect damage, device misconfiguration, service interruption, data loss or other consequences resulting from the use of this software. Verify commands and changes before applying them to production systems.",
+                "Diese Software wird ohne Gewährleistung bereitgestellt und die Nutzung erfolgt vollständig auf eigene Gefahr. Soweit gesetzlich zulässig, übernimmt der Entwickler keine Haftung für direkte oder indirekte Schäden, Fehlkonfigurationen von Geräten, Betriebsunterbrechungen, Datenverluste oder sonstige Folgen, die aus der Nutzung dieser Software entstehen. Befehle und Änderungen sind vor dem Einsatz auf Produktivsystemen zu prüfen.",
+                "Ce logiciel est fourni en l'état et son utilisation se fait entièrement à vos propres risques. Dans toute la mesure permise par la loi, le développeur décline toute responsabilité pour les dommages directs ou indirects, les erreurs de configuration, les interruptions de service, les pertes de données ou toute autre conséquence résultant de son utilisation. Vérifiez les commandes et les modifications avant de les appliquer aux systèmes de production.",
+                "Este software se proporciona tal cual y se utiliza enteramente bajo su propia responsabilidad. En la máxima medida permitida por la ley, el desarrollador no asume responsabilidad por daños directos o indirectos, configuraciones incorrectas, interrupciones del servicio, pérdida de datos u otras consecuencias derivadas de su uso. Verifique los comandos y cambios antes de aplicarlos a sistemas de producción.");
+
             MoreToolsTitle.Text = T("MORE TOOLS BY MARLON SCHEID", "WEITERE TOOLS VON MARLON SCHEID", "AUTRES OUTILS DE MARLON SCHEID", "MÁS HERRAMIENTAS DE MARLON SCHEID");
             FabricNavigatorTitle.Text = "FabricNavigator";
             FabricNavigatorDescription.Text = T(

@@ -45,6 +45,11 @@ internal static class TerminalBufferVerification
             && TerminalDeviceBehavior.UsesHpArubaPagerCompatibility("Aruba-2930F-48G-4SFPP")
             && !TerminalDeviceBehavior.UsesHpArubaPagerCompatibility("5520-24X-FabricEngine"),
             "HP/Aruba terminal compatibility is not applied to Fabric Engine devices");
+
+        var rawRuntime = new TerminalBuffer(false, false, false);
+        rawRuntime.Feed("VSP-7400 FabricEngine VOSS\r\nraw output");
+        check(!rawRuntime.VossCommandRedrawCompactionEnabled,
+            "raw ConPTY buffer does not enable device-specific behavior from terminal output");
         check(TerminalDeviceBehavior.UsesVossCommandRedrawCompaction("5520-24X-FabricEngine 9.4.2.0")
             && TerminalDeviceBehavior.UsesVossCommandRedrawCompaction("5520-24X 9.4.2.0")
             && TerminalDeviceBehavior.UsesVossCommandRedrawCompaction("VSP 7400 8.10.6.0")
@@ -440,6 +445,20 @@ internal static class TerminalBufferVerification
             && nextSplitRowIndex == splitRowIndex + 1,
             "VOSS bottom-row CUP continues the current logical table row without a blank viewport gap");
 
+        var vossClearedPagedRow = new TerminalBuffer(false, true);
+        vossClearedPagedRow.Resize(142, 31);
+        vossClearedPagedRow.Feed("first page row\r\n\u001b[31;1H--More (q=Quit, space/return=Continue, ^P=Toggle on/off)--");
+        var clearedPageDetected = vossClearedPagedRow.TryDismissPager();
+        vossClearedPagedRow.Feed("route 1\r\nroute 2\r\n\u001b[128X\u001b[128C\u001b[31;15Hroute 3\r\nroute 4");
+        var clearedPagedLines = Lines(vossClearedPagedRow);
+        var firstRouteIndex = clearedPagedLines.FindIndex(line => line == "route 1");
+        check(clearedPageDetected
+            && firstRouteIndex >= 0
+            && clearedPagedLines[firstRouteIndex + 1] == "route 2"
+            && clearedPagedLines[firstRouteIndex + 2].TrimStart() == "route 3"
+            && clearedPagedLines[firstRouteIndex + 3] == "route 4",
+            "VOSS cleared bottom-row repaint does not inject an empty viewport block");
+
         var vossAliasGap = new TerminalBuffer(false, true);
         vossAliasGap.Feed("AMB-CORE-02:1#% ifup\r\n         alias% show interfaces gigabitEthernet interface ||up\\s+up\r\n"
             + string.Concat(Enumerable.Repeat("\r\n", 41))
@@ -542,6 +561,36 @@ internal static class TerminalBufferVerification
             && vossMarkerlessHome.CursorLine == markerlessPrompt
             && vossMarkerlessHome.CursorColumn == 21,
             "VOSS markerless HOME repaint keeps the final prompt on its compact logical row");
+
+        var vossHistoryRedraw = new TerminalBuffer(false, true);
+        vossHistoryRedraw.Resize(179, 45);
+        const string historyPrompt = "SWVT24N2-1:1(config-if)#% ";
+        vossHistoryRedraw.Feed("\u001b[44;1H" + historyPrompt + "show int gig 1/41");
+        vossHistoryRedraw.Feed("\u001b[?25l\u001b[45;27Hif 1/41\u001b[?25h\u001b[10X");
+        vossHistoryRedraw.Feed("\u001b[?25l\u001b[45;27Hno shut\u001b[?25h\u001b[10X");
+        vossHistoryRedraw.Feed("\u001b[?25l\u001b[45;27Hfdb port 1/41\u001b[?25h\u001b[48X");
+        var historyRedrawLines = Lines(vossHistoryRedraw);
+        check(historyRedrawLines.Count(line => line.StartsWith(historyPrompt, StringComparison.Ordinal)) == 1
+            && historyRedrawLines[^1].TrimEnd() == historyPrompt + "fdb port 1/41"
+            && vossHistoryRedraw.CursorLine == historyRedrawLines.Count - 1,
+            "VOSS Up/Down history redraw stays on the active prompt row after pager output");
+
+        var vossLongLogContinuation = new TerminalBuffer(false, true);
+        vossLongLogContinuation.Resize(179, 45);
+        for (var index = 0; index < 31; index++)
+            vossLongLogContinuation.Feed($"log record {index}\r\n");
+        vossLongLogContinuation.Feed("MAC 00:05:\r\n\u001b[35m\u001b[1m\u001b[44;179H:a6:20:bb:d1\u001b[22m\u001b[K\r\n");
+        var longLogContinuationLines = Lines(vossLongLogContinuation);
+        var longestBlankRun = 0;
+        var currentBlankRun = 0;
+        foreach (var line in longLogContinuationLines)
+        {
+            currentBlankRun = string.IsNullOrWhiteSpace(line) ? currentBlankRun + 1 : 0;
+            longestBlankRun = Math.Max(longestBlankRun, currentBlankRun);
+        }
+        check(longestBlankRun < 3
+            && longLogContinuationLines.Any(line => line.Contains(":a6:20:bb:d1", StringComparison.Ordinal)),
+            "VOSS right-edge styled log continuation does not insert a viewport-sized blank block");
 
         var pagerInput = new TerminalPagerInputState();
         pagerInput.ContinuationSent(false);

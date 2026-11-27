@@ -101,6 +101,35 @@ namespace NetOps.Workspace.Services
             Save(document);
         }
 
+        public static void ApplyIntegratedInteractiveSessionPolicy()
+        {
+            var document = Load();
+            var changed = false;
+
+            // Keep interactive device sessions alive frequently enough for devices
+            // whose own SSH/Telnet idle timeout is shorter than ACLI's four-minute
+            // default. Transparent mode deliberately remains untouched so a keepalive
+            // never appears as an unexpected prompt in a raw terminal session.
+            changed |= SetOption(document, "keepalive_timer_val", "1");
+            changed |= SetOption(document, "transparent_keepalive_flg", "0");
+
+            // ACLI also has a separate local session lifetime. A value of zero is its
+            // documented way to disable that timer; the device connection and the user
+            // remain the authority for ending an interactive Integrated Terminal tab.
+            changed |= SetOption(document, "session_timeout_val", "0");
+
+            if (changed) Save(document);
+        }
+
+        private static bool SetOption(AcliIniDocument document, string key, string value)
+        {
+            var option = document.Options.FirstOrDefault(item => item.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+            if (option == null || option.IsEnabled && string.Equals(option.Value, value, StringComparison.Ordinal)) return false;
+            option.IsEnabled = true;
+            option.Value = value;
+            return true;
+        }
+
         private static string EnsureUserFile()
         {
             if (File.Exists(UserFilePath)) return UserFilePath;

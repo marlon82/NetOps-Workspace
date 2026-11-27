@@ -127,11 +127,13 @@ namespace NetOps.Workspace
 
         public sealed class TopologyFile
         {
-            public int FormatVersion { get; set; } = 4;
+            public int FormatVersion { get; set; } = 5;
             public string Layout { get; set; }
             public string ConnectionRoute { get; set; } = "Default";
             public bool? AutomaticDeviceGrouping { get; set; }
             public int? DeviceGroupThreshold { get; set; }
+            public List<string> VisibleDeviceTypes { get; set; }
+            public List<string> HiddenDeviceKeys { get; set; }
             public string ExcludedIpRanges { get; set; } = "";
             public List<string> Seeds { get; set; } = new();
             public List<TopologyItem> Items { get; set; } = new();
@@ -370,6 +372,8 @@ namespace NetOps.Workspace
         List<TopologyItem> expandedGroupChildren = new();
         Dictionary<TopologyItem, Point> groupOverviewPositions;
         readonly Dictionary<TopologyItem, Point> dragStartPositions = new();
+        readonly HashSet<TopologyItem> pendingDragVisualItems = new();
+        bool dragVisualUpdateScheduled;
         ManualGroupVisual draggedManualGroup;
         Point manualGroupDragStart;
         readonly Dictionary<TopologyItem, Point> manualGroupStartPositions = new();
@@ -465,6 +469,7 @@ namespace NetOps.Workspace
         bool optimizedTopologyRendering;
         ComboBox savedTopologyCombo;
         int topologyGroupThreshold = 15;
+        int topologyLargeModeThreshold = 120;
         Button loadSelectedTopologyButton;
         Button unloadTopologyButton;
         string loadedTopologyPath;
@@ -750,10 +755,10 @@ namespace NetOps.Workspace
                 VerticalAlignment = VerticalAlignment.Center,
             });
             groupBackButton.Content = content;
-            groupBackButton.Click += (_, __) =>
+            groupBackButton.Click += async (_, __) =>
             {
                 ExitGroupedBranch();
-                Draw(true);
+                await RefreshTopologyWithProgressAsync(() => Draw(true));
             };
             Panel.SetZIndex(groupBackButton, 95);
             host.Children.Add(groupBackButton);
@@ -984,6 +989,7 @@ namespace NetOps.Workspace
         {
             var configured = AppSettings.Load();
             topologyGroupThreshold = Math.Max(3, configured.TopologyGroupThreshold);
+            topologyLargeModeThreshold = Math.Max(20, Math.Min(5000, configured.TopologyLargeModeThreshold));
             topologyExcludedIpRanges = configured.TopologyDiscoveryExcludedIpRanges ?? "";
             LayoutBox.SelectedItem = LayoutBox.Items.OfType<ComboBoxItem>().FirstOrDefault(x => string.Equals(x.Tag?.ToString(), configured.TopologyLayout, StringComparison.OrdinalIgnoreCase)) ?? LayoutBox.Items[0];
             NodeLabelToggle.IsChecked = string.Equals(configured.TopologyNodeLabel, "Name", StringComparison.OrdinalIgnoreCase);
@@ -1490,7 +1496,7 @@ namespace NetOps.Workspace
 
         string DeviceFilterKind(TopologyItem item)
         {
-            var kind = ActionNode(item).DeviceIconKind ?? "Laptop";
+            var kind = TopologyDeviceIconKind(item);
             if (kind.Equals("Switch", StringComparison.OrdinalIgnoreCase)) return "Switch";
             if (kind.Equals("AccessPoint", StringComparison.OrdinalIgnoreCase)) return "AccessPoint";
             if (kind.Equals("Firewall", StringComparison.OrdinalIgnoreCase)) return "Firewall";
@@ -1501,6 +1507,27 @@ namespace NetOps.Workspace
                 || text.Contains("LLDP neighbor", StringComparison.OrdinalIgnoreCase)
                 ? "Unknown"
                 : "Endpoint";
+        }
+
+        string TopologyDeviceIconKind(TopologyItem item)
+        {
+            // Device evidence discovered from SNMP/LLDP is more specific than a
+            // missing or accidentally matched session icon. Access points take
+            // precedence because they commonly advertise bridge capabilities.
+            if (LooksLikeAccessPoint(item)) return "AccessPoint";
+            if (LooksLikeSwitch(item)) return "Switch";
+            return ActionNode(item).DeviceIconKind ?? "Laptop";
+        }
+
+        bool LooksLikeAccessPoint(TopologyItem item)
+        {
+            if (item == null) return false;
+            var value = string.Join(" ", item.Name ?? "", item.Type ?? "", item.Software ?? "")
+                .ToUpperInvariant();
+            return value.Contains("ACCESS POINT")
+                || value.Contains("WIRELESS AP")
+                || value.Contains("LANCOM LW-")
+                || System.Text.RegularExpressions.Regex.IsMatch(value, @"(^|[^A-Z0-9])AP[- ]?[0-9]{1,4}([^A-Z0-9]|$)");
         }
 
         bool IsDeviceTypeVisible(TopologyItem item) =>
@@ -2898,6 +2925,7 @@ namespace NetOps.Workspace
             // created first and only removed after the UI had already stalled.
             optimizedTopologyRendering = ShouldUseOptimizedTopologyRendering();
             TopologyCanvas.Children.Clear();
+            nodeVisuals.Clear();
             collapsedGroupVisuals.Clear();
             if (!preservePositions)
                 collapsedGroupPositions.Clear();
@@ -2956,13 +2984,22 @@ namespace NetOps.Workspace
             }
             BuildMltIndicators();
             UpdatePolledLinkVisuals();
-            foreach (var item in items)
+            // The saved device filters are restored before Draw is called. Do not
+            // create WPF node visuals for filtered devices only to hide them again
+            // afterwards. The complete model remains in items, so filters can be
+            // changed later and complete exports still retain every device.
+            var renderedItems = items.Where(IsDeviceTypeVisible).ToList();
+            foreach (var item in renderedItems)
                 DrawNode(item);
             ApplyManualGroupCollapse();
             ApplyNodeGrouping();
             ApplyDeviceTypeFilter();
-            TopologyCanvas.Width = Math.Max(width, items.Max(x => x.X) + 240);
-            TopologyCanvas.Height = Math.Max(650, items.Max(x => x.Y) + 140);
+            TopologyCanvas.Width = Math.Max(
+                width,
+                renderedItems.Count > 0 ? renderedItems.Max(x => x.X) + 240 : width);
+            TopologyCanvas.Height = Math.Max(
+                650,
+                renderedItems.Count > 0 ? renderedItems.Max(x => x.Y) + 140 : 650);
             if (LargeTopologyMode())
             {
                 // Hundreds of independent bitmap effects keep WPF's composition
@@ -3050,7 +3087,7 @@ namespace NetOps.Workspace
                     actionNode.SoftwareVersion ?? ""
                 )
                 .ToUpperInvariant();
-            var kind = (actionNode.DeviceIconKind ?? "").ToUpperInvariant();
+            var kind = TopologyDeviceIconKind(item).ToUpperInvariant();
             if (
                 type.Contains("ETHERNET ROUTING")
                 || System.Text.RegularExpressions.Regex.IsMatch(
@@ -3071,7 +3108,9 @@ namespace NetOps.Workspace
                 return "FE";
             if (
                 type.Contains("SWITCHENGINE")
+                || type.Contains("SWITCH ENGINE")
                 || type.Contains("EXOS")
+                || type.Contains("SUMMIT")
                 || new[]
                 {
                     "X435",
@@ -3103,16 +3142,14 @@ namespace NetOps.Workspace
 
         bool IsSwitchNode(TopologyItem item)
         {
-            return string.Equals(
-                ActionNode(item).DeviceIconKind,
-                "Switch",
-                StringComparison.OrdinalIgnoreCase
-            ) && LooksLikeSwitch(item);
+            return string.Equals(TopologyDeviceIconKind(item), "Switch", StringComparison.OrdinalIgnoreCase);
         }
 
         bool LooksLikeSwitch(TopologyItem item)
         {
             if (item == null)
+                return false;
+            if (LooksLikeAccessPoint(item))
                 return false;
 
             var value = string.Join(
@@ -3128,13 +3165,37 @@ namespace NetOps.Workspace
                 || value.Contains("FABRICENGINE")
                 || value.Contains("FABRIC ENGINE")
                 || value.Contains("SWITCHENGINE")
+                || value.Contains("SWITCH ENGINE")
+                || value.Contains("SUMMIT")
                 || value.Contains("ETHERNET ROUTING")
                 || value.Contains("VOSS")
                 || value.Contains("EXOS")
+                || value.Contains("LANCOM GS-")
+                || System.Text.RegularExpressions.Regex.IsMatch(value, @"(^|[^A-Z0-9])GS[- ]?[0-9]{3,6}([^A-Z0-9]|$)")
                 || System.Text.RegularExpressions.Regex.IsMatch(
                     value,
                     @"(^|[^A-Z0-9])(ERS|VSP|5320|5420|5520|5720|7520|7720|X435|X440|X450|X460|X465|X590|X620|X690|X695|X770|X870)([^A-Z0-9]|$)"
                 );
+        }
+
+        bool IsFabricEngineOrVossNode(TopologyItem item)
+        {
+            if (item == null) return false;
+            var actionNode = ActionNode(item);
+            var value = string.Join(
+                " ",
+                item.Name ?? "",
+                item.Type ?? "",
+                item.Software ?? "",
+                actionNode?.SwitchType ?? "",
+                actionNode?.SoftwareVersion ?? "")
+                .ToUpperInvariant();
+            return value.Contains("FABRICENGINE")
+                || value.Contains("FABRIC ENGINE")
+                || value.Contains("VOSS")
+                || System.Text.RegularExpressions.Regex.IsMatch(
+                    value,
+                    @"(^|[^A-Z0-9])VSP[- ]?[0-9A-Z-]+([^A-Z0-9]|$)");
         }
 
         TopologyItem FindNeighbor(SnmpNeighborLink link)
@@ -4212,11 +4273,28 @@ namespace NetOps.Workspace
             return Math.Max(linkVisuals.Count, (directedLinks + 1) / 2);
         }
 
-        bool ShouldUseOptimizedTopologyRendering() =>
-            items.Count >= 120 || EstimatedTopologyLinkCount() >= 240;
+        int VisibleTopologyDeviceCount() => items.Count(IsDeviceTypeVisible);
 
-        bool LargeTopologyMode() =>
-            optimizedTopologyRendering || items.Count >= 120 || linkVisuals.Count >= 240;
+        int EstimatedVisibleTopologyLinkCount()
+        {
+            var directedLinks = 0;
+            foreach (var item in items.Where(IsDeviceTypeVisible))
+            foreach (var link in item.Links ?? new List<SnmpNeighborLink>())
+            {
+                var neighbor = FindNeighbor(link);
+                if (neighbor != null && IsDeviceTypeVisible(neighbor))
+                    directedLinks++;
+            }
+            return (directedLinks + 1) / 2;
+        }
+
+        bool ShouldUseOptimizedTopologyRendering() =>
+            VisibleTopologyDeviceCount() >= topologyLargeModeThreshold
+            || EstimatedVisibleTopologyLinkCount() >= topologyLargeModeThreshold * 2;
+
+        // Draw() refreshes this cached decision before creating any visuals. Keep
+        // this lookup constant-time because it is used for every node and link.
+        bool LargeTopologyMode() => optimizedTopologyRendering;
 
         bool AnimationsEnabled() => AnimationToggle?.IsChecked != false && !LargeTopologyMode();
 
@@ -4704,15 +4782,34 @@ namespace NetOps.Workspace
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 var headerPanel = new StackPanel { Orientation = Orientation.Horizontal };
-                headerPanel.Children.Add(new TextBlock
+                var collapseButton = new Button
                 {
-                    Text = nodes.Any(node => node.ManualGroupCollapsed) ? "\uE76C" : "\uE70D",
+                    Content = new TextBlock
+                    {
+                        Text = nodes.Any(node => node.ManualGroupCollapsed) ? "\uE76C" : "\uE70D",
+                        FontFamily = new FontFamily("Segoe MDL2 Assets"),
+                        FontSize = 10,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
                     FontFamily = new FontFamily("Segoe MDL2 Assets"),
                     Foreground = (Brush)FindResource("AccentBrush"),
-                    FontSize = 10,
+                    Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(0),
+                    Padding = new Thickness(0),
+                    Width = 22,
+                    Height = 22,
                     Margin = new Thickness(0, 0, 6, 0),
                     VerticalAlignment = VerticalAlignment.Center,
-                });
+                    Cursor = Cursors.Hand,
+                    ToolTip = nodes.Any(node => node.ManualGroupCollapsed) ? "Expand group" : "Collapse group",
+                };
+                collapseButton.Click += (_, e) =>
+                {
+                    ToggleManualGroup(nodes[0]);
+                    e.Handled = true;
+                };
+                headerPanel.Children.Add(collapseButton);
                 headerPanel.Children.Add(headerText);
                 var header = new Border
                 {
@@ -4754,6 +4851,7 @@ namespace NetOps.Workspace
         void ManualGroupHeader_MouseDown(ManualGroupVisual visual, MouseButtonEventArgs e)
         {
             if (visual?.Nodes == null || visual.Nodes.Count == 0) return;
+            if (IsInsideLegendInteractiveElement(e.OriginalSource as DependencyObject)) return;
             draggedManualGroup = visual;
             manualGroupDragStart = e.GetPosition(TopologyCanvas);
             manualGroupStartPositions.Clear();
@@ -5602,13 +5700,22 @@ namespace NetOps.Workspace
             UpdateCollapsedGroupVisuals();
         }
 
-        void UpdateLinkVisualsFor(ISet<TopologyItem> movedItems)
+        void UpdateLinkVisualsFor(ISet<TopologyItem> movedItems, bool fastDrag = false)
         {
             if (movedItems == null || movedItems.Count == 0)
                 return;
-            occupiedPortLabelBounds.Clear();
+            if (!fastDrag) occupiedPortLabelBounds.Clear();
             foreach (var visual in linkVisuals.Where(link => movedItems.Contains(link.A) || movedItems.Contains(link.B)))
-                UpdateLinkVisual(visual);
+                UpdateLinkVisual(visual, fastDrag);
+            if (fastDrag)
+            {
+                // Structural frames, group outlines and bundle indicators are
+                // finalized on mouse-up. Rebuilding them while the pointer moves
+                // is considerably more expensive than moving the node and links.
+                foreach (var visual in collapsedGroupVisuals.Where(group => movedItems.Contains(group.Parent)))
+                    UpdateCollapsedGroupVisual(visual);
+                return;
+            }
             foreach (var visual in mltVisuals.Where(bundle => bundle.Links.Any(link => movedItems.Contains(link.A) || movedItems.Contains(link.B))))
                 UpdateMltVisual(visual);
             foreach (var visual in vistVisuals.Where(cluster => movedItems.Contains(cluster.A) || movedItems.Contains(cluster.B)))
@@ -5620,7 +5727,7 @@ namespace NetOps.Workspace
             UpdateCollapsedGroupVisuals();
         }
 
-        void UpdateLinkVisual(LinkVisual visual)
+        void UpdateLinkVisual(LinkVisual visual, bool fastDrag = false)
         {
             var aBounds = ConnectionRect(visual.A);
             var bBounds = ConnectionRect(visual.B);
@@ -5641,12 +5748,17 @@ namespace NetOps.Workspace
             var uy = dy / length;
             var px = -uy;
             var py = ux;
-            var pairOffsets = linkVisuals
-                .Where(link =>
-                    (ReferenceEquals(link.A, visual.A) && ReferenceEquals(link.B, visual.B))
-                    || (ReferenceEquals(link.A, visual.B) && ReferenceEquals(link.B, visual.A)))
-                .Select(link => link.ParallelOffset)
-                .ToList();
+            // Avoid scanning every topology link for every affected link while a
+            // node is dragged. The exact centered parallel-lane geometry is
+            // restored by the full update on mouse-up.
+            var pairOffsets = fastDrag
+                ? null
+                : linkVisuals
+                    .Where(link =>
+                        (ReferenceEquals(link.A, visual.A) && ReferenceEquals(link.B, visual.B))
+                        || (ReferenceEquals(link.A, visual.B) && ReferenceEquals(link.B, visual.A)))
+                    .Select(link => link.ParallelOffset)
+                    .ToList();
             var endpointOffset = TopologyParallelLinkLayout.EndpointOffset(
                 visual.ParallelOffset,
                 pairOffsets,
@@ -5695,40 +5807,49 @@ namespace NetOps.Workspace
             }
             var visibleLinkLength = Math.Max(1, Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)));
             if (visual.APort != null)
-                PositionPortLabel(visual.APort, x1, y1, (x2 - x1) / visibleLinkLength, (y2 - y1) / visibleLinkLength, aNodeBounds, visibleLinkLength);
+            {
+                if (fastDrag) PositionPortLabelDuringDrag(visual.APort, x1, y1, (x2 - x1) / visibleLinkLength, (y2 - y1) / visibleLinkLength);
+                else PositionPortLabel(visual.APort, x1, y1, (x2 - x1) / visibleLinkLength, (y2 - y1) / visibleLinkLength, aNodeBounds, visibleLinkLength);
+            }
             if (visual.BPort != null)
-                PositionPortLabel(visual.BPort, x2, y2, (x1 - x2) / visibleLinkLength, (y1 - y2) / visibleLinkLength, bNodeBounds, visibleLinkLength);
+            {
+                if (fastDrag) PositionPortLabelDuringDrag(visual.BPort, x2, y2, (x1 - x2) / visibleLinkLength, (y1 - y2) / visibleLinkLength);
+                else PositionPortLabel(visual.BPort, x2, y2, (x1 - x2) / visibleLinkLength, (y1 - y2) / visibleLinkLength, bNodeBounds, visibleLinkLength);
+            }
             if (visual.PoeBolt != null)
             {
                 var startX = x1 + (x2 - x1) * .1 - visual.PoeBolt.DesiredSize.Width / 2;
                 var endX = x1 + (x2 - x1) * .9 - visual.PoeBolt.DesiredSize.Width / 2;
                 var startY = y1 + (y2 - y1) * .1 - visual.PoeBolt.DesiredSize.Height / 2;
                 var endY = y1 + (y2 - y1) * .9 - visual.PoeBolt.DesiredSize.Height / 2;
-                visual.PoeBolt.BeginAnimation(Canvas.LeftProperty, null);
-                visual.PoeBolt.BeginAnimation(Canvas.TopProperty, null);
-                if (AnimationsEnabled())
-                {
-                    visual.PoeBolt.BeginAnimation(
-                        Canvas.LeftProperty,
-                        new DoubleAnimation(startX, endX, TimeSpan.FromSeconds(1.8))
-                        {
-                            RepeatBehavior = RepeatBehavior.Forever,
-                        }
-                    );
-                    visual.PoeBolt.BeginAnimation(
-                        Canvas.TopProperty,
-                        new DoubleAnimation(startY, endY, TimeSpan.FromSeconds(1.8))
-                        {
-                            RepeatBehavior = RepeatBehavior.Forever,
-                        }
-                    );
-                }
-                else
+                if (fastDrag)
                 {
                     Canvas.SetLeft(visual.PoeBolt, (startX + endX) / 2);
                     Canvas.SetTop(visual.PoeBolt, (startY + endY) / 2);
                 }
+                else
+                {
+                    visual.PoeBolt.BeginAnimation(Canvas.LeftProperty, null);
+                    visual.PoeBolt.BeginAnimation(Canvas.TopProperty, null);
+                    if (AnimationsEnabled())
+                    {
+                        visual.PoeBolt.BeginAnimation(Canvas.LeftProperty, new DoubleAnimation(startX, endX, TimeSpan.FromSeconds(1.8)) { RepeatBehavior = RepeatBehavior.Forever });
+                        visual.PoeBolt.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(startY, endY, TimeSpan.FromSeconds(1.8)) { RepeatBehavior = RepeatBehavior.Forever });
+                    }
+                    else
+                    {
+                        Canvas.SetLeft(visual.PoeBolt, (startX + endX) / 2);
+                        Canvas.SetTop(visual.PoeBolt, (startY + endY) / 2);
+                    }
+                }
             }
+        }
+
+        static void PositionPortLabelDuringDrag(TextBlock label, double anchorX, double anchorY, double directionX, double directionY)
+        {
+            const double distance = 9;
+            Canvas.SetLeft(label, anchorX + directionX * distance - label.DesiredSize.Width / 2);
+            Canvas.SetTop(label, anchorY + directionY * distance - label.DesiredSize.Height / 2);
         }
 
         void PositionPortLabel(
@@ -5894,7 +6015,7 @@ namespace NetOps.Workspace
                 nodeVisuals.Clear();
             var size = NodeSize(item);
             var style = SelectedNodeStyle();
-            var kind = ActionNode(item).DeviceIconKind;
+            var kind = TopologyDeviceIconKind(item);
             var accent = (Brush)FindResource("AccentBrush");
             var selection = (Brush)FindResource("SelectionBrush");
             var border = new Border
@@ -6861,6 +6982,15 @@ namespace NetOps.Workspace
                 }
                 else
                 {
+                    if (LargeTopologyMode())
+                    {
+                        var compactChassis = CreateCompactSwitchTopologySurface(item, accent, out var compactStatus);
+                        pollingIndicators[item] = compactStatus;
+                        panel.Children.Add(compactChassis);
+                        border.Child = panel;
+                    }
+                    else
+                    {
                     var darkTheme = IsDarkTopologyTheme();
                     var chassisColor = darkTheme ? Color.FromRgb(15, 19, 28) : Color.FromRgb(235, 240, 248);
                     var portColor = darkTheme ? Color.FromRgb(10, 13, 19) : Color.FromRgb(210, 219, 232);
@@ -6975,6 +7105,7 @@ namespace NetOps.Workspace
                     chassis.Child = hardware;
                     panel.Children.Add(chassis);
                     border.Child = panel;
+                    }
                 }
             }
             if (item.IsisAreaBoundary)
@@ -6993,6 +7124,55 @@ namespace NetOps.Workspace
             TopologyCanvas.Children.Add(border);
             nodeVisuals[item] = border;
             ApplyNodeSelectionVisual(border, item);
+        }
+
+        Border CreateCompactSwitchTopologySurface(
+            TopologyItem item,
+            Brush accent,
+            out Border status)
+        {
+            var darkTheme = IsDarkTopologyTheme();
+            var chassis = new Border
+            {
+                Height = 27,
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(darkTheme
+                    ? Color.FromRgb(15, 19, 28)
+                    : Color.FromRgb(235, 240, 248)),
+                BorderBrush = accent,
+                BorderThickness = new Thickness(1.5),
+            };
+            var content = new Grid { Margin = new Thickness(5, 2, 5, 2) };
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+            content.ColumnDefinitions.Add(new ColumnDefinition());
+            content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+            status = new Border
+            {
+                Width = 6,
+                Height = 6,
+                CornerRadius = new CornerRadius(3),
+                Background = PollingBrush(item),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = PollingStatusText(item),
+            };
+            content.Children.Add(status);
+            var switchIcon = new DeviceTreeIcon
+            {
+                // Large topologies deliberately use one neutral switch symbol.
+                // Product family (FE, SE, VOSS, Summit, etc.) remains available
+                // in the tooltip but does not alter the compact node surface.
+                Kind = "Switch",
+                Accent = accent,
+                Width = 54,
+                Height = 13,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(switchIcon, 1);
+            content.Children.Add(switchIcon);
+            chassis.Child = content;
+            return chassis;
         }
 
         void AttachPollingDisplay(Border node, TopologyItem item)
@@ -7396,7 +7576,7 @@ namespace NetOps.Workspace
             };
             iconSurface.Child = new DeviceTreeIcon
             {
-                Kind = ActionNode(i).DeviceIconKind,
+                Kind = TopologyDeviceIconKind(i),
                 Accent = (Brush)FindResource("AccentBrush"),
                 Width = 22,
                 Height = 22,
@@ -7487,15 +7667,10 @@ namespace NetOps.Workspace
                 Background = (Brush)FindResource("BorderBrush"),
                 Margin = new Thickness(3, 0, 3, 8),
             });
-            var recognizedDevice = !string.Equals(
-                    ActionNode(i).DeviceIconKind,
-                    "Laptop",
-                    StringComparison.OrdinalIgnoreCase
-                ) && !string.IsNullOrWhiteSpace(i.Software);
             var details = new WrapPanel { Margin = new Thickness(0) };
             if (HasNodeDetailValue(i.Host))
                 details.Children.Add(NodeDetailCard("IP ADDRESS", i.Host, "\uE968"));
-            if (!recognizedDevice && HasNodeDetailValue(i.Type))
+            if (HasNodeDetailValue(i.Type))
                 details.Children.Add(NodeDetailCard("DEVICE TYPE", i.Type, "\uE950"));
             if (HasNodeDetailValue(i.Software))
                 details.Children.Add(NodeDetailCard("SOFTWARE", i.Software, "\uE943"));
@@ -7506,7 +7681,8 @@ namespace NetOps.Workspace
                     "\uE823"));
             if (HasNodeDetailValue(i.Location))
                 details.Children.Add(NodeDetailCard("LOCATION", i.Location, "\uE707"));
-            if (!i.IsisAreaBoundary && i.IsisAdjacencyCount.HasValue)
+            var showIsisDetails = IsFabricEngineOrVossNode(i);
+            if (showIsisDetails && !i.IsisAreaBoundary && i.IsisAdjacencyCount.HasValue)
                 details.Children.Add(NodeDetailCard(
                     "IS-IS ADJACENCIES",
                     i.IsisAdjacencyCount.Value.ToString(),
@@ -7514,7 +7690,7 @@ namespace NetOps.Workspace
             var discoveredNode = discoveredDevices.FirstOrDefault(device =>
                 string.Equals(device.Address, i.Host, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(device.Name, i.Name, StringComparison.OrdinalIgnoreCase));
-            if (i.IsisAreaBoundary)
+            if (showIsisDetails && i.IsisAreaBoundary)
             {
                 var boundaryValue = string.IsNullOrWhiteSpace(i.IsisAreaBoundaryRole)
                     ? "Operational boundary node"
@@ -7897,38 +8073,48 @@ namespace NetOps.Workspace
                 TopologyCanvas.Width = Math.Max(TopologyCanvas.Width, desiredX + size.Width + 80);
                 TopologyCanvas.Height = Math.Max(TopologyCanvas.Height, desiredY + size.Height + 80);
             }
-            var proposed = moving.ToDictionary(
-                item => item,
-                item => new Point(
-                    Math.Max(
-                        2,
-                        Math.Min(
-                            TopologyCanvas.Width - NodeSize(item).Width - 2,
-                            dragStartPositions[item].X + dx
-                        )
-                    ),
-                    Math.Max(
-                        2,
-                        Math.Min(
-                            TopologyCanvas.Height - NodeSize(item).Height - 2,
-                            dragStartPositions[item].Y + dy
-                        )
-                    )
-                )
-            );
-            foreach (var pair in proposed)
+            foreach (var item in moving)
             {
-                pair.Key.X = pair.Value.X;
-                pair.Key.Y = pair.Value.Y;
-                if (nodeVisuals.TryGetValue(pair.Key, out var visual))
-                {
-                    Canvas.SetLeft(visual, pair.Value.X);
-                    Canvas.SetTop(visual, pair.Value.Y);
-                }
+                var size = NodeSize(item);
+                item.X = Math.Max(2, Math.Min(
+                    TopologyCanvas.Width - size.Width - 2,
+                    dragStartPositions[item].X + dx));
+                item.Y = Math.Max(2, Math.Min(
+                    TopologyCanvas.Height - size.Height - 2,
+                    dragStartPositions[item].Y + dy));
             }
-            UpdateLinkVisualsFor(new HashSet<TopologyItem>(moving));
-            UpdateTopologyMiniMapViewport();
+            QueueDragVisualUpdate(moving);
             e.Handled = true;
+        }
+
+        void QueueDragVisualUpdate(IEnumerable<TopologyItem> moving)
+        {
+            foreach (var item in moving) pendingDragVisualItems.Add(item);
+            if (dragVisualUpdateScheduled) return;
+            dragVisualUpdateScheduled = true;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, new Action(() =>
+            {
+                dragVisualUpdateScheduled = false;
+                if (draggedNode == null || pendingDragVisualItems.Count == 0)
+                {
+                    pendingDragVisualItems.Clear();
+                    return;
+                }
+                var moved = new HashSet<TopologyItem>(pendingDragVisualItems);
+                pendingDragVisualItems.Clear();
+                ApplyNodeVisualPositions(moved);
+                UpdateLinkVisualsFor(moved, true);
+            }));
+        }
+
+        void ApplyNodeVisualPositions(IEnumerable<TopologyItem> movedItems)
+        {
+            foreach (var item in movedItems)
+                if (nodeVisuals.TryGetValue(item, out var visual))
+                {
+                    Canvas.SetLeft(visual, item.X);
+                    Canvas.SetTop(visual, item.Y);
+                }
         }
 
         void Node_MouseUp(object sender, MouseButtonEventArgs e)
@@ -7963,11 +8149,14 @@ namespace NetOps.Workspace
                     }
                 }
             }
+            ApplyNodeVisualPositions(dragStartPositions.Keys);
             draggedNode.ReleaseMouseCapture();
             draggedNode = null;
             draggedItem = null;
             dragStartPositions.Clear();
+            pendingDragVisualItems.Clear();
             UpdateLinkVisuals();
+            UpdateTopologyMiniMapViewport();
             RefreshTopologyMiniMapSnapshot();
             e.Handled = true;
         }
@@ -8434,7 +8623,7 @@ namespace NetOps.Workspace
             StatusText.Text = targets.Count + " devices removed from their group.";
         }
 
-        void ToggleManualGroup(TopologyItem anchor)
+        async void ToggleManualGroup(TopologyItem anchor)
         {
             if (anchor == null || string.IsNullOrWhiteSpace(anchor.ManualGroupId)) return;
             var members = items.Where(item => string.Equals(
@@ -8445,7 +8634,7 @@ namespace NetOps.Workspace
             var collapse = !members.Any(member => member.ManualGroupCollapsed);
             foreach (var member in members)
                 member.ManualGroupCollapsed = collapse;
-            Draw(true);
+            await RefreshTopologyWithProgressAsync(() => Draw(true));
             StatusText.Text = (collapse ? "Collapsed " : "Expanded ")
                 + (anchor.ManualGroupName ?? "device group") + ".";
         }
@@ -9714,20 +9903,16 @@ namespace NetOps.Workspace
                     continue;
 
                 var memberSet = new HashSet<TopologyItem>(members);
-                var boundaryNodes = new HashSet<TopologyItem>();
-                foreach (var link in linkVisuals.Where(link => link.A != null && link.B != null))
-                {
-                    if (memberSet.Contains(link.A) && !memberSet.Contains(link.B))
-                        boundaryNodes.Add(link.A);
-                    if (memberSet.Contains(link.B) && !memberSet.Contains(link.A))
-                        boundaryNodes.Add(link.B);
-                }
-                // A self-contained group still needs one visible entry point so
-                // that it can be expanded again directly on the canvas.
-                if (boundaryNodes.Count == 0)
-                    boundaryNodes.Add(members[0]);
+                // A collapsed manual group is represented by exactly one device.
+                // Previously every member with an external connection remained
+                // visible, which meant that groups in real network topologies often
+                // appeared not to collapse at all.
+                var representative = members
+                    .OrderBy(member => member.X)
+                    .ThenBy(member => member.Y)
+                    .First();
 
-                foreach (var member in members.Where(member => !boundaryNodes.Contains(member)))
+                foreach (var member in members.Where(member => !ReferenceEquals(member, representative)))
                 {
                     if (nodeVisuals.TryGetValue(member, out var visual))
                         visual.Visibility = Visibility.Collapsed;
@@ -9735,8 +9920,8 @@ namespace NetOps.Workspace
                 foreach (var link in linkVisuals)
                 {
                     var hiddenEndpoint =
-                        (memberSet.Contains(link.A) && !boundaryNodes.Contains(link.A))
-                        || (memberSet.Contains(link.B) && !boundaryNodes.Contains(link.B));
+                        (memberSet.Contains(link.A) && !ReferenceEquals(link.A, representative))
+                        || (memberSet.Contains(link.B) && !ReferenceEquals(link.B, representative));
                     if (hiddenEndpoint)
                         SetLinkVisibility(link, false);
                 }
@@ -9787,10 +9972,10 @@ namespace NetOps.Workspace
                     Padding = new Thickness(12, 7, 12, 7),
                     Tag = "TopologyGroupNavigation",
                 };
-                back.Click += (_, __) =>
+                back.Click += async (_, __) =>
                 {
                     ExitGroupedBranch();
-                    Draw(true);
+                    await RefreshTopologyWithProgressAsync(() => Draw(true));
                 };
                 Canvas.SetLeft(back, 18);
                 Canvas.SetTop(back, 18);
@@ -10012,7 +10197,7 @@ namespace NetOps.Workspace
                 UpdateTopologyMiniMapViewport();
                 e.Handled = true;
             };
-            group.PreviewMouseLeftButtonUp += (_, e) =>
+            group.PreviewMouseLeftButtonUp += async (_, e) =>
             {
                 if (!ReferenceEquals(draggedCollapsedGroup, groupVisual))
                     return;
@@ -10028,7 +10213,7 @@ namespace NetOps.Workspace
                     else
                     {
                         EnterGroupedBranch(parent, children);
-                        Draw(true);
+                        await RefreshTopologyWithProgressAsync(() => Draw(true));
                     }
                 }
                 else
@@ -10702,6 +10887,16 @@ namespace NetOps.Workspace
                     ConnectionRoute = topologyConnectionRoute,
                     AutomaticDeviceGrouping = NodeGroupingToggle?.IsChecked == true,
                     DeviceGroupThreshold = topologyGroupThreshold,
+                    VisibleDeviceTypes = visibleDeviceTypes
+                        .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                        .ToList(),
+                    HiddenDeviceKeys = items
+                        .Where(IsCustomHidden)
+                        .Select(CustomHiddenDeviceKey)
+                        .Where(value => !string.IsNullOrWhiteSpace(value))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(value => value, StringComparer.OrdinalIgnoreCase)
+                        .ToList(),
                     ExcludedIpRanges = topologyExcludedIpRanges,
                     Seeds = SeedEntries(DiscoveryTargetBox.Text),
                     Items = items,
@@ -10722,14 +10917,48 @@ namespace NetOps.Workspace
         void ExportDrawIo_Click(object sender, RoutedEventArgs e)
         {
             var visibleItems = items
+                .Where(IsDeviceTypeVisible)
                 .Where(item => !nodeVisuals.TryGetValue(item, out var visual)
                     || visual.Visibility == Visibility.Visible)
                 .ToList();
-            if (visibleItems.Count == 0)
+            if (items.Count == 0)
             {
                 MessageBox.Show(
                     this,
-                    "There is no visible topology to export.",
+                    "There is no topology to export.",
+                    "Export Draw.io",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
+            var hiddenNodeCount = items.Count - visibleItems.Count;
+            var hiddenLinkCount = linkVisuals.Count(link =>
+                link.Line != null && link.Line.Visibility != Visibility.Visible);
+            var filteredView = hiddenNodeCount > 0 || hiddenLinkCount > 0;
+            var visibleOnly = false;
+            if (filteredView)
+            {
+                var choice = ModernMessageWindow.Choose(
+                    this,
+                    "Export Draw.io topology",
+                    "The current topology view has active filters, hidden devices or collapsed groups.\n\n"
+                        + $"Visible devices: {visibleItems.Count} of {items.Count}\n"
+                        + $"Hidden links: {hiddenLinkCount}\n\n"
+                        + "Choose whether the filter should be applied to the exported diagram.",
+                    "Filtered view",
+                    "Complete topology",
+                    ModernMessageKind.Question);
+                if (!choice.HasValue)
+                    return;
+                visibleOnly = choice.Value;
+            }
+
+            if (visibleOnly && visibleItems.Count == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "The current filtered view contains no visible devices.",
                     "Export Draw.io",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
@@ -10740,8 +10969,7 @@ namespace NetOps.Workspace
                 AppSettings.Load().DefaultTopologyPath);
             var dialog = new SaveFileDialog
             {
-                Filter = "Complete Draw.io topology (includes grouped and hidden devices)|*.drawio|Current visible Draw.io view|*.drawio",
-                FilterIndex = 1,
+                Filter = "Draw.io topology|*.drawio",
                 FileName = "topology.drawio",
                 DefaultExt = ".drawio",
                 AddExtension = true,
@@ -10752,7 +10980,6 @@ namespace NetOps.Workspace
 
             try
             {
-                var visibleOnly = dialog.FilterIndex == 2;
                 WriteDrawIoTopology(
                     dialog.FileName,
                     visibleOnly ? visibleItems : items,
@@ -11377,7 +11604,7 @@ namespace NetOps.Workspace
 
         string DrawIoDeviceShape(TopologyItem item)
         {
-            var iconKind = ActionNode(item).DeviceIconKind ?? "";
+            var iconKind = TopologyDeviceIconKind(item);
             if (iconKind.Equals("Router", StringComparison.OrdinalIgnoreCase))
                 return "mxgraph.networks.router";
             if (iconKind.Equals("Printer", StringComparison.OrdinalIgnoreCase))
@@ -11903,6 +12130,20 @@ namespace NetOps.Workspace
                     NodeGroupingToggle.IsChecked = file.AutomaticDeviceGrouping.Value;
                 if (file?.DeviceGroupThreshold is >= 3)
                     topologyGroupThreshold = file.DeviceGroupThreshold.Value;
+                if (file?.VisibleDeviceTypes != null)
+                {
+                    visibleDeviceTypes.Clear();
+                    foreach (var deviceType in file.VisibleDeviceTypes
+                        .Where(value => !string.IsNullOrWhiteSpace(value)))
+                        visibleDeviceTypes.Add(deviceType.Trim());
+                }
+                if (file?.HiddenDeviceKeys != null)
+                {
+                    customHiddenDeviceKeys.Clear();
+                    foreach (var key in file.HiddenDeviceKeys
+                        .Where(value => !string.IsNullOrWhiteSpace(value)))
+                        customHiddenDeviceKeys.Add(key.Trim());
+                }
                 NodeGroupingToggle.ToolTip = GroupingThresholdToolTip(topologyGroupThreshold);
                 RelayRouteResolver.RegisterExplicitRoute(topologyConnectionRoute, loadedItems?.Select(item => item.Host) ?? Enumerable.Empty<string>());
                 if (loadedItems == null || loadedItems.Count == 0)

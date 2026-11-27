@@ -94,8 +94,14 @@
                                 <CheckBox Style="{StaticResource ModernToggleCheckBox}" x:Name="SessionCreds" Content="Use separate imported-session credentials" Checked="SessionCreds_Changed" Unchecked="SessionCreds_Changed"/>
                                 <Grid x:Name="SessionPanel" Margin="0,10,0,0">
                                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                    <TextBox x:Name="SessionUser" ToolTip="Session username" Margin="0,0,5,0"/>
-                                    <PasswordBox x:Name="SessionPass" Grid.Column="1" ToolTip="Session password" Padding="10" Margin="5,0,0,0"/>
+                                    <StackPanel Margin="0,0,5,0">
+                                        <TextBlock Text="SESSION USERNAME" Style="{StaticResource Caption}"/>
+                                        <TextBox x:Name="SessionUser" ToolTip="Session username" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                        <TextBlock Text="SESSION PASSWORD" Style="{StaticResource Caption}"/>
+                                        <PasswordBox x:Name="SessionPass" ToolTip="Session password" Padding="10" Margin="0,6,0,0"/>
+                                    </StackPanel>
                                 </Grid>
                             </StackPanel>
                         </Border>

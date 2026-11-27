@@ -11,6 +11,9 @@ namespace NetOps.Relay.Protocol
         public string OperatingSystem { get; set; }
         public string[] TargetNetworks { get; set; } = System.Array.Empty<string>();
         public string[] ClientNetworks { get; set; } = System.Array.Empty<string>();
+        public int[] TcpPorts { get; set; } = System.Array.Empty<int>();
+        public int[] UdpPorts { get; set; } = System.Array.Empty<int>();
+        public int[] XiqSeApiPorts { get; set; } = System.Array.Empty<int>();
         public int ApiPort { get; set; }
         public string[] Features { get; set; } = System.Array.Empty<string>();
         public string ImageDirectory { get; set; }
@@ -25,6 +28,12 @@ namespace NetOps.Relay.Protocol
     public sealed class RelayTargetNetworkSettings
     {
         public string[] TargetNetworks { get; set; } = System.Array.Empty<string>();
+    }
+    public sealed class RelayPortSettings
+    {
+        public int[] TcpPorts { get; set; } = System.Array.Empty<int>();
+        public int[] UdpPorts { get; set; } = System.Array.Empty<int>();
+        public int[] XiqSeApiPorts { get; set; } = System.Array.Empty<int>();
     }
     public sealed class SnmpOperation
     {

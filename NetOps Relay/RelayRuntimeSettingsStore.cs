@@ -26,6 +26,9 @@ public sealed class RelayRuntimeSettingsStore
                 foreach (var network in networks) RelayPolicy.ParseNetwork(network);
                 options.TargetNetworks = networks;
             }
+            if (settings?.TcpPorts is { Length: > 0 }) options.TcpPorts = NormalizePorts(settings.TcpPorts, "TCP");
+            if (settings?.UdpPorts is { Length: > 0 }) options.UdpPorts = NormalizePorts(settings.UdpPorts, "UDP");
+            if (settings?.XiqSeApiPorts is { Length: > 0 }) options.XiqSeApiPorts = NormalizePorts(settings.XiqSeApiPorts, "XIQ-SE");
         }
         catch (JsonException)
         {
@@ -86,6 +89,32 @@ public sealed class RelayRuntimeSettingsStore
         }
     }
 
+    public async Task SetPortsAsync(IEnumerable<int> tcpPorts, IEnumerable<int> udpPorts, IEnumerable<int> xiqSeApiPorts, CancellationToken token)
+    {
+        var tcp = NormalizePorts(tcpPorts, "TCP");
+        var udp = NormalizePorts(udpPorts, "UDP");
+        var xiq = NormalizePorts(xiqSeApiPorts, "XIQ-SE");
+        await gate.WaitAsync(token);
+        string temporary = null;
+        try
+        {
+            Directory.CreateDirectory(options.ImageDirectory);
+            temporary = SettingsPath + ".new";
+            var settings = ReadCurrent();
+            settings.TcpPorts = tcp; settings.UdpPorts = udp; settings.XiqSeApiPorts = xiq;
+            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+            await File.WriteAllTextAsync(temporary, json, token);
+            File.Move(temporary, SettingsPath, true);
+            temporary = null;
+            options.TcpPorts = tcp; options.UdpPorts = udp; options.XiqSeApiPorts = xiq;
+        }
+        finally
+        {
+            if (temporary != null) File.Delete(temporary);
+            gate.Release();
+        }
+    }
+
     private RuntimeSettings ReadCurrent()
     {
         if (!File.Exists(SettingsPath)) return new RuntimeSettings();
@@ -98,9 +127,20 @@ public sealed class RelayRuntimeSettingsStore
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
+    private static int[] NormalizePorts(IEnumerable<int> ports, string kind)
+    {
+        var values = (ports ?? Array.Empty<int>()).Distinct().OrderBy(port => port).ToArray();
+        if (values.Length == 0) throw new ArgumentException($"Configure at least one allowed {kind} port.");
+        if (values.Any(port => port is < 1 or > 65535)) throw new ArgumentException($"The {kind} port list contains an invalid port.");
+        return values;
+    }
+
     private sealed class RuntimeSettings
     {
         public int? RetentionMinutes { get; set; }
         public string[] TargetNetworks { get; set; }
+        public int[] TcpPorts { get; set; }
+        public int[] UdpPorts { get; set; }
+        public int[] XiqSeApiPorts { get; set; }
     }
 }

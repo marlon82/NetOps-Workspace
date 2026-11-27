@@ -5,8 +5,8 @@ umask 077
 usage() {
   cat <<'HELP'
 NetOps Relay installer (Linux x64, systemd)
-sudo bash NetOpsRelay-0.1.28-linux-x64.run
-sudo bash NetOpsRelay-0.1.28-linux-x64.run --targets 10.20.0.0/16
+sudo bash NetOpsRelay-0.1.40-linux-x64.run
+sudo bash NetOpsRelay-0.1.40-linux-x64.run --targets 10.20.0.0/16
 
 Options:
   --hostname NAME         Optional preferred endpoint; existing names/IPs are detected automatically

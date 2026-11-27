@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\NetOps Workspace.csproj" />
+    <Resource Include="..\..\Themes\*.xaml" Link="Themes\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

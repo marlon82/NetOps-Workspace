@@ -73,12 +73,13 @@ app.Use(async (context, next) =>
         capacity.Release();
         var diagnosticReason = context.Items["DiagnosticReason"] as string;
         var streamedOperationFailed = diagnosticReason?.StartsWith("sftp_", StringComparison.Ordinal) == true;
-        diagnostics.Record(context.Request.Path.Value, context.Items["DiagnosticTarget"] as string, context.Items["DiagnosticPort"] as int?, !streamedOperationFailed && context.Response.StatusCode is >= 200 and < 400 ? "success" : "failed", diagnosticReason ?? "http_" + context.Response.StatusCode);
+        var normalTcpClosure = diagnosticReason?.StartsWith("tcp_tunnel_closed", StringComparison.Ordinal) == true;
+        diagnostics.Record(context.Request.Path.Value, context.Items["DiagnosticTarget"] as string, context.Items["DiagnosticPort"] as int?, normalTcpClosure || !streamedOperationFailed && context.Response.StatusCode is >= 200 and < 400 ? "success" : "failed", diagnosticReason ?? "http_" + context.Response.StatusCode);
         app.Logger.LogInformation("Relay audit request={Request} client={Client} action={Action} status={Status} durationMs={Duration}", context.TraceIdentifier, owner, context.Request.Path.StartsWithSegments("/v1/images") ? "images" : context.Request.Path.Value, context.Response.StatusCode, watch.ElapsedMilliseconds);
     }
 });
 
-app.MapGet("/v1/capabilities", () => new RelayCapabilities { RelayVersion = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "unknown", OperatingSystem = RelaySystemInformation.Description, ApiPort = options.ApiPort, TargetNetworks = options.TargetNetworks, ClientNetworks = options.ClientIpAllowlist, Features = new[] { "tcp-tunnel", "ssh", "sftp", "snmp-get", "snmp-walk", "topology-discovery", "topology-polling", "ping", "traceroute-probes", "tcp-probe", "udp-probe", "image-staging", "image-distribution", "image-listing", "image-metadata", "image-release", "central-retention", "retention-settings", "target-network-settings", "xiq-se-sync", "xiq-se-query", "diagnostics-log", "remote-restart" }, ImageDirectory = options.ImageDirectory, MaxStorageBytes = options.MaxStorageBytes, RetentionMinutes = options.RetentionMinutes, MaxParallelConnections = options.MaxParallelConnections });
+app.MapGet("/v1/capabilities", () => new RelayCapabilities { RelayVersion = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "unknown", OperatingSystem = RelaySystemInformation.Description, ApiPort = options.ApiPort, TargetNetworks = options.TargetNetworks, ClientNetworks = options.ClientIpAllowlist, TcpPorts = options.TcpPorts, UdpPorts = options.UdpPorts, XiqSeApiPorts = options.XiqSeApiPorts, Features = new[] { "tcp-tunnel", "ssh", "sftp", "snmp-get", "snmp-walk", "topology-discovery", "topology-polling", "ping", "traceroute-probes", "tcp-probe", "udp-probe", "image-staging", "image-distribution", "image-listing", "image-metadata", "image-release", "central-retention", "retention-settings", "target-network-settings", "allowed-port-settings", "xiq-se-sync", "xiq-se-query", "diagnostics-log", "remote-restart" }, ImageDirectory = options.ImageDirectory, MaxStorageBytes = options.MaxStorageBytes, RetentionMinutes = options.RetentionMinutes, MaxParallelConnections = options.MaxParallelConnections });
 app.MapGet("/v1/diagnostics/log", () => Results.Text(diagnostics.Read(), "text/plain; charset=utf-8"));
 app.MapPost("/v1/restart", (HttpContext context) =>
 {
@@ -103,6 +104,14 @@ app.MapPut("/v1/settings/target-networks", async (RelayTargetNetworkSettings req
     await runtimeSettings.SetTargetNetworksAsync(request.TargetNetworks, token);
     diagnostics.RecordConfigurationChange("allowed_target_networks", (string)context.Items["Owner"], previous, string.Join(",", options.TargetNetworks ?? Array.Empty<string>()));
     return Results.Ok(new RelayTargetNetworkSettings { TargetNetworks = options.TargetNetworks });
+});
+app.MapPut("/v1/settings/ports", async (RelayPortSettings request, HttpContext context, CancellationToken token) =>
+{
+    var previous = $"TCP={string.Join(',', options.TcpPorts)};UDP={string.Join(',', options.UdpPorts)};XIQ-SE={string.Join(',', options.XiqSeApiPorts)}";
+    await runtimeSettings.SetPortsAsync(request.TcpPorts, request.UdpPorts, request.XiqSeApiPorts, token);
+    var current = $"TCP={string.Join(',', options.TcpPorts)};UDP={string.Join(',', options.UdpPorts)};XIQ-SE={string.Join(',', options.XiqSeApiPorts)}";
+    diagnostics.RecordConfigurationChange("allowed_ports", (string)context.Items["Owner"], previous, current);
+    return Results.Ok(new RelayPortSettings { TcpPorts = options.TcpPorts, UdpPorts = options.UdpPorts, XiqSeApiPorts = options.XiqSeApiPorts });
 });
 
 app.MapPost("/v1/xiq-se/query", async (XiqSeQueryOperation request, HttpContext context, CancellationToken token) =>
@@ -166,6 +175,12 @@ app.Map("/v1/tcp", async (HttpContext context) =>
     catch (SocketException) { throw new RelayConnectionFailure("dns_failed"); }
     catch (OperationCanceledException) when (!context.RequestAborted.IsCancellationRequested) { throw new RelayConnectionFailure("dns_timeout"); }
     using var connection = new TcpClient(address.AddressFamily);
+    // Some legacy switch HTTPS stacks reset Linux clients that advertise the
+    // very large default receive window (typically TCP window scale 11).
+    // Request a Windows-like 8 MiB socket buffer before connect so Linux
+    // negotiates a smaller receive-window scale in the SYN.
+    if (port == 443)
+        connection.ReceiveBufferSize = 8 * 1024 * 1024;
     try
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
@@ -176,18 +191,122 @@ app.Map("/v1/tcp", async (HttpContext context) =>
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
     using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
     using var stream = connection.GetStream();
+    long bytesToClient = 0;
+    long bytesToTarget = 0;
+    var tunnelId = Guid.NewGuid().ToString("N")[..12];
+    var tunnelWatch = System.Diagnostics.Stopwatch.StartNew();
+    void TraceTunnel(string eventName, string detail = "") => diagnostics.Record(
+        "/v1/tcp-debug", target, port, "trace",
+        $"id={tunnelId} event={eventName} ms={tunnelWatch.ElapsedMilliseconds} ws={socket.State} toClient={bytesToClient} toTarget={bytesToTarget} {detail}");
+    TraceTunnel("connected", $"remote={address} receiveBuffer={connection.ReceiveBufferSize}");
     async Task ToSocket()
     {
-        var buffer = new byte[65536]; int count;
-        while ((count = await stream.ReadAsync(buffer, stop.Token)) > 0) await socket.SendAsync(buffer.AsMemory(0, count), WebSocketMessageType.Binary, true, stop.Token);
+        try
+        {
+            // Drain the target socket independently from WebSocket backpressure.
+            // Legacy embedded HTTPS servers use a very short send timeout and
+            // reset large responses when the Relay waits for each WAN WebSocket
+            // send before reading the next TCP block.
+            var blocks = System.Threading.Channels.Channel.CreateUnbounded<byte[]>(
+                new System.Threading.Channels.UnboundedChannelOptions { SingleReader = true, SingleWriter = true });
+            async Task DrainTarget()
+            {
+                var buffer = new byte[65536];
+                try
+                {
+                    while (true)
+                    {
+                        var received = await ReceivePreservingSocketBytesAsync(connection.Client, buffer, stop.Token);
+                        if (received.Count > 0)
+                            await blocks.Writer.WriteAsync(buffer.AsSpan(0, received.Count).ToArray(), stop.Token);
+                        if (received.Error != SocketError.Success)
+                        {
+                            TraceTunnel("target_socket_end", $"socketError={received.Error} finalBytes={received.Count}");
+                            break;
+                        }
+                        if (received.Count == 0) break;
+                    }
+                }
+                finally { blocks.Writer.TryComplete(); }
+            }
+            async Task ForwardTarget()
+            {
+                await foreach (var block in blocks.Reader.ReadAllAsync(stop.Token))
+                {
+                    await socket.SendAsync(block, WebSocketMessageType.Binary, true, stop.Token);
+                    Interlocked.Add(ref bytesToClient, block.Length);
+                }
+            }
+            await Task.WhenAll(DrainTarget(), ForwardTarget());
+            TraceTunnel("target_eof");
+            if (socket.State == WebSocketState.Open)
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Target closed the TCP stream.", CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is IOException or SocketException)
+        {
+            // Several embedded HTTPS servers terminate a completed response with
+            // TCP RST instead of TLS close_notify/FIN. Translate that transport
+            // reset to an orderly byte-stream EOF for the NetOps client.
+            TraceTunnel("target_reset_as_eof", $"type={ex.GetType().Name} detail={ex}");
+            if (socket.State == WebSocketState.Open)
+                await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Target ended the TCP stream.", CancellationToken.None);
+        }
+        catch (Exception ex) { TraceTunnel("to_client_error", $"type={ex.GetType().Name} detail={ex}"); throw; }
     }
     async Task FromSocket()
     {
-        var buffer = new byte[65536];
-        while (socket.State == WebSocketState.Open) { var result = await socket.ReceiveAsync(buffer.AsMemory(), stop.Token); if (result.MessageType == WebSocketMessageType.Close) break; if (result.MessageType != WebSocketMessageType.Binary) throw new InvalidDataException(); await stream.WriteAsync(buffer.AsMemory(0, result.Count), stop.Token); }
+        try
+        {
+            var buffer = new byte[65536];
+            while (socket.State is WebSocketState.Open or WebSocketState.CloseSent)
+            {
+                var result = await socket.ReceiveAsync(buffer.AsMemory(), stop.Token);
+                if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    TraceTunnel("client_close", $"status={socket.CloseStatus}");
+                    try { connection.Client.Shutdown(SocketShutdown.Send); } catch (SocketException) { }
+                    return;
+                }
+                if (result.MessageType != WebSocketMessageType.Binary) throw new InvalidDataException();
+                await stream.WriteAsync(buffer.AsMemory(0, result.Count), stop.Token);
+                Interlocked.Add(ref bytesToTarget, result.Count);
+            }
+            TraceTunnel("client_pump_state_exit");
+        }
+        catch (Exception ex) { TraceTunnel("to_target_error", $"type={ex.GetType().Name} message={ex.Message}"); throw; }
     }
-    var tasks = new[] { ToSocket(), FromSocket() }; await Task.WhenAny(tasks); stop.Cancel();
-    try { await Task.WhenAll(tasks); } catch (OperationCanceledException) { }
+    try
+    {
+        var toSocket = ToSocket();
+        var fromSocket = FromSocket();
+        var first = await Task.WhenAny(toSocket, fromSocket);
+        TraceTunnel(first == toSocket ? "target_pump_finished_first" : "client_pump_finished_first",
+            $"taskStatus={first.Status}");
+        // When the target closes its TCP stream, ToSocket sends a WebSocket
+        // close frame. Give the client time to acknowledge it instead of
+        // canceling the receive loop and aborting the close handshake.
+        var remaining = first == toSocket ? fromSocket : toSocket;
+        // SendAsync completion only means Kestrel accepted the frame; it does not
+        // guarantee that a large queued response reached the client. Wait for the
+        // peer's close acknowledgement before disposing the upgraded response.
+        // Current NetOps clients acknowledge immediately, so this normally adds no delay.
+        var closeWait = await Task.WhenAny(remaining, Task.Delay(TimeSpan.FromSeconds(30), context.RequestAborted));
+        TraceTunnel(closeWait == remaining ? "close_peer_completed" : "close_wait_timeout",
+            $"remainingStatus={remaining.Status}");
+        stop.Cancel();
+        try { await Task.WhenAll(toSocket, fromSocket); }
+        catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or SocketException or ObjectDisposedException) { }
+        TraceTunnel("finished");
+        context.Items["DiagnosticReason"] = $"tcp_tunnel_closed_to_client_{bytesToClient}_to_target_{bytesToTarget}";
+    }
+    catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or SocketException or ObjectDisposedException)
+    {
+        // Once the WebSocket upgrade succeeded, browser tab closes, HTTP keep-alive
+        // disposal and a target TLS close are normal tunnel termination conditions.
+        // They must not be reported as a failed TCP connection attempt.
+        TraceTunnel("outer_error", $"type={ex.GetType().Name} message={ex.Message}");
+        context.Items["DiagnosticReason"] = $"tcp_tunnel_closed_to_client_{bytesToClient}_to_target_{bytesToTarget}";
+    }
 });
 
 app.MapPost("/v1/ping", async (NetworkProbeOperation request, CancellationToken token) =>
@@ -359,4 +478,33 @@ await app.RunAsync();
 await cleanup;
 return 0;
 
-
+static Task<(int Count, SocketError Error)> ReceivePreservingSocketBytesAsync(
+    Socket socket, byte[] buffer, CancellationToken token)
+{
+    var completion = new TaskCompletionSource<(int, SocketError)>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var arguments = new SocketAsyncEventArgs();
+    arguments.SetBuffer(buffer, 0, buffer.Length);
+    CancellationTokenRegistration cancellation = default;
+    void Complete(SocketAsyncEventArgs value)
+    {
+        completion.TrySetResult((value.BytesTransferred, value.SocketError));
+        cancellation.Dispose();
+        value.Dispose();
+    }
+    arguments.Completed += (_, value) => Complete(value);
+    cancellation = token.Register(() =>
+    {
+        try { socket.Shutdown(SocketShutdown.Both); } catch { }
+    });
+    try
+    {
+        if (!socket.ReceiveAsync(arguments)) Complete(arguments);
+    }
+    catch (SocketException ex)
+    {
+        completion.TrySetResult((arguments.BytesTransferred, ex.SocketErrorCode));
+        cancellation.Dispose();
+        arguments.Dispose();
+    }
+    return completion.Task;
+}

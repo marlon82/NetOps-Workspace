@@ -17,7 +17,13 @@
    </StackPanel>
   </Grid>
   <Border Grid.Row="1" Margin="20,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9">
-   <DataGrid ItemsSource="{Binding}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" RowHeight="36" HeadersVisibility="Column">
+   <DataGrid ItemsSource="{Binding}" AutoGenerateColumns="False" IsReadOnly="True" CanUserSortColumns="True" RowHeight="36" HeadersVisibility="Column" VerticalContentAlignment="Center" HorizontalScrollBarVisibility="Auto">
+    <DataGrid.CellStyle>
+     <Style TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Padding" Value="5,0"/>
+     </Style>
+    </DataGrid.CellStyle>
     <DataGrid.Columns>
      <DataGridTextColumn Header="TIME" Binding="{Binding CompletedText}" SortMemberPath="CompletedUtc" Width="145"/>
      <DataGridTextColumn Header="DEVICE" Binding="{Binding TargetText}" SortMemberPath="Device" Width="190"/>

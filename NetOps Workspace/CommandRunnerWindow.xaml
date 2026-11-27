@@ -50,7 +50,7 @@
     <Grid Background="{DynamicResource BackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="205" MinHeight="170"/>
+            <RowDefinition Height="245" MinHeight="220"/>
             <RowDefinition Height="8"/>
             <RowDefinition Height="*" MinHeight="190"/>
             <RowDefinition Height="Auto"/>

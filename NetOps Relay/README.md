@@ -1,4 +1,4 @@
-# NetOps Relay 0.1.28
+# NetOps Relay 0.1.40
 
 Version 0.1.23 introduced a secured runtime setting for image retention. NetOps Workspace can set the retention period from one minute up to 3650 days; the value applies immediately and survives service restarts and Relay updates. The Relay also reports its active software version, operating system, API port and configured CIDR networks to NetOps Workspace and can be installed as an in-place update by the Relay wizard. Updates retain the existing configuration, certificates, stored images and service account. XIQ-SE synchronization uses a dedicated Relay action for the appliance API on port 8443. Software image distribution normalizes and validates the short-lived device SSH host-key pin supplied by NetOps Workspace for the current operation. Verified image-cache lookup lets an identical retained image be reused without uploading it again.
 
@@ -30,7 +30,7 @@ The embedded verifier is kept stable while the password remains unchanged, so ro
 The self-contained Linux x64 installer includes the service executable, systemd unit, configuration setup and TLS certificate generation in one checksum-verified XZ-compressed file:
 
 ```sh
-sudo bash NetOpsRelay-0.1.28-linux-x64.run
+sudo bash NetOpsRelay-0.1.40-linux-x64.run
 ```
 
 It automatically reads the configured Linux hostname, DNS suffixes and active non-loopback IP addresses and includes them as certificate Subject Alternative Names. It prints a suggested API URL and writes the URL/fingerprint to `/etc/netops-relay/connection-info.txt`. It asks only for allowed target CIDRs and a new password for the Windows client PFX certificate. This PFX password is separate from the Windows feature-unlock password. The installer creates a dedicated `netops-relay` system account, installs under `/opt/netops-relay`, creates server and registered client certificates under `/etc/netops-relay`, protects their file permissions, configures the image directory and enables/starts the systemd service.
@@ -134,7 +134,7 @@ Use either the installed uninstaller or the installer package:
 ```sh
 sudo bash /opt/netops-relay/uninstall.sh
 # Alternative:
-sudo bash NetOpsRelay-0.1.28-linux-x64.run --uninstall
+sudo bash NetOpsRelay-0.1.40-linux-x64.run --uninstall
 ```
 
 Confirm by typing `REMOVE`. For unattended removal add `--yes`. The service is stopped and disabled first. The uninstaller removes `/opt/netops-relay`, `/etc/netops-relay` (including certificates, private keys and exported client PFX), `/var/lib/netops-relay` (including staged images), the systemd unit and its drop-ins, and the dedicated user/group created by the installer. It reloads systemd afterwards. Reinstallation creates new certificates; update the Windows relay profile accordingly.

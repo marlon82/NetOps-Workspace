@@ -9,6 +9,13 @@ if (!TerminalPasteText.ShouldPauseAfterOutput("Switch(config)# y\r\n  ^\r\n% Inv
     throw new InvalidOperationException("Terminal paste rejection detection did not match ACLI command handling.");
 Console.WriteLine("ACLI multiline paste queue and @resume detection: OK");
 
+var contextualPrompt = new System.Text.RegularExpressions.Regex(
+    @"^[\t ]*(?:(?:[A-Za-z0-9_.-]+@)?[A-Za-z0-9_.-]+(?::(?:\d+|[~/][^ \t\r\n#>$]*))?[\t ]*(?:\([^\r\n)]+\))?[\t ]*[>#\$%]+|<[A-Za-z0-9_.:-]+>)[\t ]*$");
+if (!contextualPrompt.IsMatch("FortiGate-40F (200_Kit) #") ||
+    !contextualPrompt.IsMatch("FortiGate-40F (interface) #"))
+    throw new InvalidOperationException("FortiGate contextual prompts were not recognized after a pasted command.");
+Console.WriteLine("FortiGate contextual paste prompt detection: OK");
+
 if (args.Contains("--acli-inspect"))
 {
     var inspection = await AcliInstallationService.InspectAsync(true);

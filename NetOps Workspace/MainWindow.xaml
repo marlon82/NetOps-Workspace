@@ -157,6 +157,11 @@
                                 <TextBlock Text="" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Header="Edit folder settings…" Click="ContextEdit_Click" Tag="ContextFolderEdit">
+                            <MenuItem.Icon>
+                                <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Header="Edit selected sessions…" Click="ContextBulkEdit_Click" Tag="ContextBulkEdit">
                             <MenuItem.Icon>
                                 <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" />
@@ -318,7 +323,7 @@
                 </StackPanel>
                 </ScrollViewer>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <ComboBox x:Name="TerminalEngineQuickBox" Width="148" Padding="8,6" Margin="0,0,8,0" SelectionChanged="TerminalEngineQuickBox_SelectionChanged" ToolTip="Select the terminal used for new launches">
+                    <ComboBox x:Name="TerminalEngineQuickBox" Width="172" Padding="8,6" Margin="0,0,8,0" SelectionChanged="TerminalEngineQuickBox_SelectionChanged" ToolTip="Select the terminal used for new launches">
                         <ComboBoxItem Tag="ConsoleZ"><StackPanel Orientation="Horizontal"><Image Source="Resources/consolez-terminal.png" Width="19" Height="19" Margin="0,0,8,0"/><TextBlock Text="ConsoleZ" VerticalAlignment="Center"/></StackPanel></ComboBoxItem>
                         <ComboBoxItem Tag="Integrated"><StackPanel Orientation="Horizontal"><Image Source="Resources/integrated-terminal.png" Width="19" Height="19" Margin="0,0,8,0"/><TextBlock Text="Integrated" VerticalAlignment="Center"/></StackPanel></ComboBoxItem>
                     </ComboBox>
@@ -385,7 +390,7 @@
                         <TextBox x:Name="SearchBox" FontSize="12" ToolTip="Enter at least two characters. Search name, host, type, software or location. Use &amp;&amp; for AND, e.g. 5420M &amp;&amp; 9.4.1.0" TextChanged="SearchBox_TextChanged" Padding="9,6" />
                         <Button x:Name="ClearSearchButton" Grid.Column="1" ToolTip="Clear search" Style="{StaticResource CommandButton}" Margin="4,0,0,0" Padding="7,3" FontSize="16" Click="ClearSearch_Click" Visibility="Collapsed"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets"/></Button>
                     </Grid>
-                    <TreeView x:Name="SessionTree" Grid.Row="2" SelectedItemChanged="SessionTree_SelectedItemChanged" PreviewMouseLeftButtonDown="SessionTree_BackgroundClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.CacheLength="1" VirtualizingPanel.CacheLengthUnit="Page" />
+                    <TreeView x:Name="SessionTree" Grid.Row="2" SelectedItemChanged="SessionTree_SelectedItemChanged" TreeViewItem.Expanded="SessionTreeItem_Expanded" PreviewMouseLeftButtonDown="SessionTree_BackgroundClick" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.CacheLength="1" VirtualizingPanel.CacheLengthUnit="Page" />
                 </Grid>
             </Border>
             <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" Cursor="SizeWE">
@@ -508,11 +513,13 @@
                         <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                             <TextBlock Text="Device details" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,0,12"/>
                             <Border Grid.Row="1" Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="11" Padding="12,10" Margin="0,0,0,14">
-                                <StackPanel x:Name="DeviceActions"><TextBlock Text="ACTIONS" Style="{StaticResource Caption}" Margin="1,0,0,7"/><WrapPanel>
-                                    <StackPanel Margin="0,0,8,7"><TextBlock Text="CONTAINING WINDOW" Style="{StaticResource Caption}" Margin="1,0,0,4"/><ComboBox x:Name="DetailContainingWindow" Width="156" IsEditable="True" Text="ACLI" Padding="9,6" DropDownOpened="DetailContainingWindow_DropDownOpened" ToolTip="Choose the window that will contain the connected session"/></StackPanel>
+                                <StackPanel x:Name="DeviceActions"><TextBlock Text="ACTIONS" Style="{StaticResource Caption}" Margin="1,0,0,7"/>
+                                    <TextBlock Text="CONTAINING WINDOW" Style="{StaticResource Caption}" Margin="1,0,0,4"/>
+                                    <WrapPanel>
+                                    <ComboBox x:Name="DetailContainingWindow" Width="156" Height="36" VerticalAlignment="Top" Margin="0,0,8,7" IsEditable="True" Text="ACLI" Padding="9,6" DropDownOpened="DetailContainingWindow_DropDownOpened" ToolTip="Choose the window that will contain the connected session"/>
                                     <Button Style="{StaticResource SessionActionButton}" Click="DetailLaunch_Click" ToolTip="Connect this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Connect"/></StackPanel></Button>
-                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextEdit_Click" ToolTip="Edit this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Edit"/></StackPanel></Button>
-                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextClone_Click" ToolTip="Clone this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Clone"/></StackPanel></Button>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextEdit_Click" ToolTip="Edit this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Edit"/></StackPanel></Button>
+                                    <Button Style="{StaticResource SessionActionButton}" Click="ContextClone_Click" ToolTip="Clone this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Clone"/></StackPanel></Button>
                                     <Button Style="{StaticResource SessionActionButton}" Click="ContextDelete_Click" Foreground="#E55B65" ToolTip="Delete this session"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete"/></StackPanel></Button>
                                     <Button x:Name="DetailRefreshDeviceInfoButton" Style="{StaticResource SessionActionButton}" Click="ContextRefreshDeviceMetadata_Click" ToolTip="Reload name, device type, software version, location and uptime using SNMP"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" Margin="0,0,7,0"/><TextBlock Text="Refresh device info"/></StackPanel></Button>
                                 </WrapPanel><TextBlock Text="TOOLS" Style="{StaticResource Caption}" Margin="1,2,0,6"/><WrapPanel>
@@ -695,6 +702,7 @@
                                         </MenuItem>
                                         <Separator />
                                         <MenuItem Header="Edit" Click="ContextEdit_Click" Tag="ContextEdit"><MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
+                                        <MenuItem Header="Edit folder settings…" Click="ContextEdit_Click" Tag="ContextFolderEdit"><MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>
                                         <MenuItem Header="Edit selected sessions…" Click="ContextBulkEdit_Click" Tag="ContextBulkEdit"><MenuItem.Icon><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                                         <MenuItem Header="Set sequential ports…" Click="ContextSequentialPorts_Click" Tag="ContextSequentialPorts"><MenuItem.Icon><TextBlock Text="&#xE8AB;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" /></MenuItem.Icon></MenuItem>
                                         <MenuItem Header="Clone" Click="ContextClone_Click" Tag="ContextClone"><MenuItem.Icon><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource TextBrush}" /></MenuItem.Icon></MenuItem>

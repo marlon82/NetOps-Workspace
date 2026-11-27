@@ -21,24 +21,119 @@ namespace NetOps.Workspace
         private readonly Dictionary<PythonScriptParameter, string> originalDefaults = new();
         private readonly TextBlock position = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         private readonly TabItem runDefaultsTab = new TabItem { Header = "Run defaults" };
+        private readonly Border searchBar = new Border { Visibility = Visibility.Collapsed, Padding = new Thickness(8), BorderThickness = new Thickness(0, 0, 0, 1) };
+        private readonly TextBox searchText = new TextBox { Width = 220, Height = 30, VerticalContentAlignment = VerticalAlignment.Center };
+        private readonly TextBlock replaceLabel = new TextBlock { Text = "Replace", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 6, 0), Visibility = Visibility.Collapsed };
+        private readonly TextBox replaceText = new TextBox { Width = 220, Height = 30, VerticalContentAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
+        private readonly CheckBox matchCase = new CheckBox { Content = "Match case", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        private readonly StackPanel replaceActions = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
         private readonly Button saveButton; private string original = string.Empty;
 
         internal PythonScriptEditorWindow(PythonScriptManifest script)
         {
-            this.script = script; Title = "Python Script Editor — " + script.Name; Width = 1080; Height = 780; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            this.script = script; Title = "Python Script Editor — " + script.Name; Width = 1080; Height = 780; MinWidth = 760; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner; PythonWindowIcon.Apply(this);
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this);
             editor.SyntaxHighlighting = null; editor.TextArea.TextView.LineTransformers.Add(new PythonSyntaxColorizer()); editor.Background = Application.Current.TryFindResource("ElevatedBrush") as Brush ?? Brushes.White; editor.Foreground = Application.Current.TryFindResource("TextBrush") as Brush ?? Brushes.Black;
             saveButton = Button("Save", (_, __) => Save()); saveButton.Style = (Style)FindResource("PrimaryButton"); Content = Build();
             Loaded += (_, __) => LoadContent(); editor.TextChanged += (_, __) => UpdateDirty(); editor.TextArea.Caret.PositionChanged += (_, __) => UpdatePosition(); Closing += OnClosing;
             CommandBindings.Add(new CommandBinding(ApplicationCommands.Save, (_, __) => Save())); InputBindings.Add(new KeyBinding(ApplicationCommands.Save, Key.S, ModifierKeys.Control));
+            PreviewKeyDown += EditorWindow_PreviewKeyDown;
         }
 
         private UIElement Build()
         {
             var root = new Grid { Margin = new Thickness(18) }; root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); root.RowDefinitions.Add(new RowDefinition()); root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var header = new StackPanel { Margin = new Thickness(0, 0, 0, 12) }; header.Children.Add(new TextBlock { Text = script.Name, FontSize = 22, FontWeight = FontWeights.SemiBold }); header.Children.Add(new TextBlock { Text = script.ScriptFile, TextWrapping = TextWrapping.Wrap, Foreground = Secondary() }); root.Children.Add(header);
-            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs); tabs.Items.Add(new TabItem { Header = "Python code", Content = editor }); runDefaultsTab.Content = BuildParameters(); tabs.Items.Add(runDefaultsTab);
+            var tabs = new TabControl(); Grid.SetRow(tabs, 1); root.Children.Add(tabs); tabs.Items.Add(new TabItem { Header = "Python code", Content = BuildCodeEditor() }); runDefaultsTab.Content = BuildParameters(); tabs.Items.Add(runDefaultsTab);
             var footer = new DockPanel { Margin = new Thickness(0, 12, 0, 0), LastChildFill = false }; Grid.SetRow(footer, 2); footer.Children.Add(saveButton); footer.Children.Add(position); var close = Button("Close", (_, __) => Close()); DockPanel.SetDock(close, Dock.Right); footer.Children.Add(close); root.Children.Add(footer); return root;
+        }
+
+        private UIElement BuildCodeEditor()
+        {
+            var grid = new Grid();
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition());
+            searchBar.SetResourceReference(Border.BackgroundProperty, "SurfaceBrush");
+            searchBar.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+            var tools = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            tools.Children.Add(new TextBlock { Text = "Find", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
+            tools.Children.Add(searchText);
+            tools.Children.Add(replaceLabel);
+            tools.Children.Add(replaceText);
+            tools.Children.Add(matchCase);
+            tools.Children.Add(Button("Previous", (_, __) => Find(false)));
+            tools.Children.Add(Button("Next", (_, __) => Find(true)));
+            replaceActions.Children.Add(Button("Replace", (_, __) => ReplaceCurrent()));
+            replaceActions.Children.Add(Button("Replace all", (_, __) => ReplaceAll()));
+            tools.Children.Add(replaceActions);
+            tools.Children.Add(Button("Close", (_, __) => HideSearch()));
+            searchText.KeyDown += (_, e) => { if (e.Key == Key.Enter) { Find(!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); e.Handled = true; } };
+            replaceText.KeyDown += (_, e) => { if (e.Key == Key.Enter) { ReplaceCurrent(); e.Handled = true; } };
+            searchBar.Child = tools; grid.Children.Add(searchBar);
+            Grid.SetRow(editor, 1); grid.Children.Add(editor);
+            return grid;
+        }
+
+        private void EditorWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.F) { ShowSearch(false); e.Handled = true; }
+            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.H) { ShowSearch(true); e.Handled = true; }
+            else if (e.Key == Key.F3) { Find(!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)); e.Handled = true; }
+            else if (e.Key == Key.Escape && searchBar.Visibility == Visibility.Visible) { HideSearch(); e.Handled = true; }
+        }
+
+        private void ShowSearch(bool showReplace)
+        {
+            searchBar.Visibility = Visibility.Visible;
+            replaceLabel.Visibility = showReplace ? Visibility.Visible : Visibility.Collapsed;
+            replaceText.Visibility = showReplace ? Visibility.Visible : Visibility.Collapsed;
+            replaceActions.Visibility = showReplace ? Visibility.Visible : Visibility.Collapsed;
+            if (!string.IsNullOrEmpty(editor.SelectedText)) searchText.Text = editor.SelectedText;
+            searchText.Focus(); searchText.SelectAll();
+        }
+
+        private void HideSearch() { searchBar.Visibility = Visibility.Collapsed; editor.Focus(); }
+
+        private StringComparison SearchComparison => matchCase.IsChecked == true ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+
+        private bool Find(bool forward)
+        {
+            var needle = searchText.Text;
+            if (string.IsNullOrEmpty(needle)) return false;
+            var text = editor.Text;
+            var index = forward
+                ? text.IndexOf(needle, Math.Min(editor.SelectionStart + editor.SelectionLength, text.Length), SearchComparison)
+                : text.LastIndexOf(needle, Math.Max(0, editor.SelectionStart - 1), SearchComparison);
+            if (index < 0) index = forward ? text.IndexOf(needle, SearchComparison) : text.LastIndexOf(needle, SearchComparison);
+            if (index < 0) return false;
+            editor.Select(index, needle.Length); editor.TextArea.Caret.Offset = index + needle.Length; editor.ScrollToLine(editor.Document.GetLineByOffset(index).LineNumber); editor.Focus();
+            return true;
+        }
+
+        private void ReplaceCurrent()
+        {
+            var needle = searchText.Text;
+            if (string.IsNullOrEmpty(needle)) return;
+            if (!string.Equals(editor.SelectedText, needle, SearchComparison) && !Find(true)) return;
+            var start = editor.SelectionStart;
+            editor.Document.Replace(start, editor.SelectionLength, replaceText.Text ?? string.Empty);
+            editor.Select(start, (replaceText.Text ?? string.Empty).Length);
+            Find(true);
+        }
+
+        private void ReplaceAll()
+        {
+            var needle = searchText.Text;
+            if (string.IsNullOrEmpty(needle)) return;
+            var offsets = new List<int>();
+            for (var offset = 0; offset <= editor.Text.Length - needle.Length;)
+            {
+                var found = editor.Text.IndexOf(needle, offset, SearchComparison);
+                if (found < 0) break;
+                offsets.Add(found); offset = found + needle.Length;
+            }
+            for (var index = offsets.Count - 1; index >= 0; index--) editor.Document.Replace(offsets[index], needle.Length, replaceText.Text ?? string.Empty);
+            position.Text = offsets.Count + " occurrence(s) replaced   ·   Ctrl+S to save";
         }
 
         private UIElement BuildParameters()
@@ -62,7 +157,7 @@ namespace NetOps.Workspace
                 {
                     var secret = new Border { Height = 40, Padding = new Thickness(12, 0, 12, 0), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
                     secret.SetResourceReference(Border.BackgroundProperty, "ElevatedBrush"); secret.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-                    secret.Child = new TextBlock { Text = "Entered securely for each run · not stored", Foreground = Secondary(), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+                    secret.Child = new TextBlock { Text = string.IsNullOrWhiteSpace(parameter.GlobalSecret) ? "Entered securely for each run · not stored" : "Global secret: " + parameter.GlobalSecret, Foreground = Secondary(), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                     Grid.SetColumn(secret, 2); row.Children.Add(secret); panel.Children.Add(row); continue;
                 }
                 Control control;

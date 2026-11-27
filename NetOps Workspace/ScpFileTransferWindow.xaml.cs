@@ -325,7 +325,7 @@ namespace NetOps.Workspace
             NotifyTransferSummary();
             if(sender is not ScpTransferItem item||!IsTerminalTransferStatus(item.Status))return;
             if(historyRecorded.Add(item))RecordHistory(item);
-            if(!removalScheduled.Add(item))return;
+            if(item.Status!="Completed"||!removalScheduled.Add(item))return;
             await Task.Delay(1200);
             Transfers.Remove(item);removalScheduled.Remove(item);NotifyTransferSummary();
         }
@@ -345,6 +345,12 @@ namespace NetOps.Workspace
         private void ClearHistory(){TransferHistory.Clear();FileTransferHistoryRepository.Save(TransferHistory);Notify(nameof(HistoryButtonText));}
         private void NotifyTransferSummary(){Notify(nameof(GlobalFooterText));Notify(nameof(GlobalTransferredText));Notify(nameof(HistoryButtonText));}
         private void TransferPause_Click(object sender,RoutedEventArgs e){if((sender as FrameworkElement)?.DataContext is ScpTransferItem item)item.TogglePause();}
+        private async void TransferResume_Click(object sender,RoutedEventArgs e)
+        {
+            if((sender as FrameworkElement)?.DataContext is not ScpTransferItem item||!item.CanResume)return;
+            historyRecorded.Remove(item);removalScheduled.Remove(item);
+            await item.Workspace.ResumeTransferAsync(item);
+        }
         private void TransferOpenFolder_Click(object sender,RoutedEventArgs e){if((sender as FrameworkElement)?.DataContext is not ScpTransferItem item)return;var folder=Path.GetDirectoryName(item.LocalPath);if(string.IsNullOrWhiteSpace(folder))return;try{Process.Start(new ProcessStartInfo("explorer.exe",File.Exists(item.LocalPath)?"/select,\""+item.LocalPath+"\"":"\""+folder+"\""){UseShellExecute=true});}catch{}}
         private void TransferCancelRemove_Click(object sender,RoutedEventArgs e){if((sender as FrameworkElement)?.DataContext is not ScpTransferItem item)return;if(item.IsActive){item.Cancel();item.Workspace.AbortCurrentOperations();}else Transfers.Remove(item);NotifyTransferSummary();}
         private void Window_Closing(object sender,CancelEventArgs e){var active=Workspaces.Sum(item=>item.ActiveTransferCount);if(active>0&&!ModernMessageWindow.Confirm(this,"Close File Transfer",active+" transfer(s) are still active. Close the window?","Close"))e.Cancel=true;}
@@ -362,14 +368,14 @@ namespace NetOps.Workspace
         public IReadOnlyList<string> AvailableDrives=>DriveInfo.GetDrives().Where(drive=>drive.IsReady).Select(drive=>drive.RootDirectory.FullName).ToList();public string SelectedDrive=>Path.GetPathRoot(LocalPath??"");
         public IReadOnlyList<ScpBreadcrumbSegment> LocalBreadcrumbSegments{get{var result=new List<ScpBreadcrumbSegment>();var current=Path.GetPathRoot(LocalPath??"")??"";var parts=(LocalPath??"").Substring(Math.Min(current.Length,(LocalPath??"").Length)).Split(new[]{'\\'},StringSplitOptions.RemoveEmptyEntries);foreach(var part in parts){current=Path.Combine(current,part);result.Add(new ScpBreadcrumbSegment{Label="›  "+part,Path=current});}return result;}}
         public IReadOnlyList<ScpBreadcrumbSegment> RemoteBreadcrumbSegments{get{var result=new List<ScpBreadcrumbSegment>{new(){Label="/",Path="/"}};var current="";foreach(var part in(RemotePath??"").Split(new[]{'/'},StringSplitOptions.RemoveEmptyEntries)){current+="/"+part;result.Add(new ScpBreadcrumbSegment{Label="›  "+part,Path=current});}return result;}}
-        public string StatusText{get=>statusText;private set{statusText=value;Notify();Notify(nameof(StatusBackground));}}public Brush StatusBrush{get=>statusBrush;private set{statusBrush=value;Notify();}}public Brush StatusBackground=>StatusText.StartsWith("Connected",StringComparison.OrdinalIgnoreCase)?new SolidColorBrush(Color.FromRgb(20,57,33)):StatusText.Equals("Disconnected",StringComparison.OrdinalIgnoreCase)?new SolidColorBrush(Color.FromRgb(58,29,34)):new SolidColorBrush(Color.FromRgb(55,48,20));
+        public string StatusText{get=>statusText;private set{statusText=value;Notify();Notify(nameof(StatusBackground));}}public Brush StatusBrush{get=>statusBrush;private set{statusBrush=value;Notify();}}public Brush StatusBackground=>StatusText.Contains("SCP",StringComparison.OrdinalIgnoreCase)?new SolidColorBrush(Color.FromRgb(55,48,20)):StatusText.StartsWith("Connected",StringComparison.OrdinalIgnoreCase)?new SolidColorBrush(Color.FromRgb(20,57,33)):StatusText.Equals("Disconnected",StringComparison.OrdinalIgnoreCase)?new SolidColorBrush(Color.FromRgb(58,29,34)):new SolidColorBrush(Color.FromRgb(55,48,20));
         public ObservableCollection<ScpEntry> LocalEntries{get;}=new();public ObservableCollection<ScpEntry> RemoteEntries{get;}=new();public ObservableCollection<ScpTransferItem> Transfers{get;}
         public Visibility LocalLoadingVisibility=>localLoading?Visibility.Visible:Visibility.Collapsed;
         public Visibility RemoteLoadingVisibility=>remoteLoading?Visibility.Visible:Visibility.Collapsed;
         public bool IsSftp=>client?.IsConnected==true;public bool IsConnected=>client?.IsConnected==true||scpClient?.IsConnected==true;public string TransferModeText=>IsSftp?"SFTP browser":"Classic SCP";public Visibility ScpHelpVisibility=>IsSftp?Visibility.Collapsed:Visibility.Visible;
         public int ActiveTransferCount=>Transfers.Count(item=>ReferenceEquals(item.Workspace,this)&&item.IsActive);public Visibility ActivityVisibility=>ActiveTransferCount>0?Visibility.Visible:Visibility.Collapsed;
         internal ScpWorkspace(SessionNode node,ResolvedSessionCredentials credentials,ObservableCollection<ScpTransferItem> transfers){this.node=node;this.credentials=credentials;relay=RelayRouteResolver.Resolve(node.Host,node.FilePath);Transfers=transfers;}
-        public async Task ConnectAsync(bool showErrors=true){if(busy)return;busy=true;suppressConnectionErrors=!showErrors;LastConnectionError=null;StatusText="Connecting";StatusBrush=Brushes.Goldenrod;Exception sftpError=null;try{await Task.Run(()=>{try{client?.Dispose();client=RoutedSshClients.Sftp(node,credentials.User,credentials.Password,relay);client.ConnectionInfo.Timeout=TimeSpan.FromSeconds(12);client.OperationTimeout=TimeSpan.FromSeconds(45);client.Connect();}catch(Exception ex){sftpError=ex;client?.Dispose();client=null;scpClient?.Dispose();scpClient=RoutedSshClients.Scp(node,credentials.User,credentials.Password,RemotePathTransformation.ShellQuote,relay);scpClient.ConnectionInfo.Timeout=TimeSpan.FromSeconds(12);scpClient.OperationTimeout=TimeSpan.FromSeconds(45);scpClient.Connect();}});StatusText=IsSftp?"Connected":"Connected (SCP)";StatusBrush=Brushes.LimeGreen;await RefreshAsync();}catch(Exception ex){RemoteEntries.Clear();StatusText="Connection failed";StatusBrush=Brushes.IndianRed;var detail=sftpError==null?ex.Message:"SFTP: "+sftpError.Message+Environment.NewLine+"SCP: "+ex.Message;LastConnectionError=detail;if(showErrors)ModernMessageWindow.ShowMessage(Application.Current.Windows.OfType<ScpFileTransferWindow>().FirstOrDefault(),"SCP connection failed",Name+Environment.NewLine+detail,ModernMessageKind.Error);}finally{suppressConnectionErrors=false;busy=false;NotifyAll();}}
+        public async Task ConnectAsync(bool showErrors=true){if(busy)return;busy=true;suppressConnectionErrors=!showErrors;LastConnectionError=null;StatusText="Connecting";StatusBrush=Brushes.Goldenrod;Exception sftpError=null;try{await Task.Run(()=>{try{client?.Dispose();client=RoutedSshClients.Sftp(node,credentials.User,credentials.Password,relay);client.ConnectionInfo.Timeout=TimeSpan.FromSeconds(90);client.OperationTimeout=TimeSpan.FromSeconds(120);client.Connect();}catch(Exception ex){sftpError=ex;client?.Dispose();client=null;scpClient?.Dispose();scpClient=RoutedSshClients.Scp(node,credentials.User,credentials.Password,RemotePathTransformation.ShellQuote,relay);scpClient.ConnectionInfo.Timeout=TimeSpan.FromSeconds(90);scpClient.OperationTimeout=TimeSpan.FromSeconds(120);scpClient.Connect();}});StatusText=IsSftp?"Connected · SFTP":"Connected · SCP · Resume unavailable";StatusBrush=IsSftp?Brushes.LimeGreen:Brushes.Goldenrod;await RefreshAsync();}catch(Exception ex){RemoteEntries.Clear();StatusText="Connection failed";StatusBrush=Brushes.IndianRed;var detail=sftpError==null?ex.Message:"SFTP: "+sftpError.Message+Environment.NewLine+"SCP: "+ex.Message;LastConnectionError=detail;if(showErrors)ModernMessageWindow.ShowMessage(Application.Current.Windows.OfType<ScpFileTransferWindow>().FirstOrDefault(),"SCP connection failed",Name+Environment.NewLine+detail,ModernMessageKind.Error);}finally{suppressConnectionErrors=false;busy=false;NotifyAll();}}
         public async Task DisconnectAsync()
         {
             var oldSftp=client;var oldScp=scpClient;client=null;scpClient=null;
@@ -382,6 +388,31 @@ namespace NetOps.Workspace
             var oldSftp=client;var oldScp=scpClient;client=null;scpClient=null;
             StatusText="Transfer canceled · reconnect required";StatusBrush=Brushes.IndianRed;NotifyAll();
             _=Task.Run(()=>DisposeClients(oldSftp,oldScp));
+        }
+
+        public async Task ResumeTransferAsync(ScpTransferItem transfer)
+        {
+            if(transfer==null||!transfer.CanResume)return;
+            transfer.PrepareResume();
+            try
+            {
+                if(!IsConnected)await ConnectAsync(false);
+                if(!IsConnected)throw new IOException("The device could not be reconnected.");
+                if(transfer.Direction=="Upload")
+                {
+                    if(!File.Exists(transfer.LocalPath))throw new FileNotFoundException("The local source file no longer exists.",transfer.LocalPath);
+                    await UploadIntoTransferAsync(transfer,transfer.LocalPath,transfer.RemotePath,IsSftp);
+                    transfer.Complete();await LoadRemoteAsync();
+                }
+                else if(transfer.Direction=="Download")
+                {
+                    await DownloadIntoTransferAsync(transfer,transfer.RemotePath,transfer.LocalPath,IsSftp);
+                    transfer.Complete();await LoadLocalAsync();
+                }
+            }
+            catch(OperationCanceledException){transfer.MarkCanceled();}
+            catch(Exception ex){transfer.Fail(ex.Message);}
+            NotifyAll();
         }
 
         private static void DisposeClients(SftpClient sftp,ScpClient scp)
@@ -427,7 +458,7 @@ namespace NetOps.Workspace
                         scpClient.Connect();
                     });
                     Replace(RemoteEntries,Array.Empty<ScpEntry>());
-                    StatusText="Connected (SCP)";StatusBrush=Brushes.LimeGreen;NotifyAll();
+                    StatusText="Connected · SCP · Resume unavailable";StatusBrush=Brushes.Goldenrod;NotifyAll();
                 }
                 catch(Exception scpError)
                 {
@@ -738,9 +769,36 @@ namespace NetOps.Workspace
         private List<ScpEntry> EnumerateRemoteFiles(string root){var result=new List<ScpEntry>();var pending=new Stack<string>();var visited=new HashSet<string>(StringComparer.Ordinal);pending.Push(root);while(pending.Count>0){var folder=pending.Pop();if(!visited.Add(folder))continue;IEnumerable<Renci.SshNet.Sftp.ISftpFile> items;try{items=client.ListDirectory(folder).ToList();}catch{continue;}foreach(var item in items){if(item.Name=="."||item.Name=="..")continue;if(item.IsDirectory&&!item.IsSymbolicLink)pending.Push(item.FullName);else if(!item.IsDirectory)result.Add(ScpEntry.FromRemote(item));}}return result;}
         private List<ScpEntry> ListRemoteDirectoryFiles(string path){try{return client.ListDirectory(path).Where(item=>item.Name!="."&&item.Name!=".."&&!item.IsDirectory).OrderBy(item=>item.Name,StringComparer.CurrentCultureIgnoreCase).Select(ScpEntry.FromRemote).ToList();}catch{return new List<ScpEntry>();}}
         private void EnsureRemoteDirectory(string path){var current="";foreach(var part in path.Split(new[]{'/'},StringSplitOptions.RemoveEmptyEntries)){current+="/"+part;if(!client.Exists(current))client.CreateDirectory(current);}}
-        private async Task UploadFileToAsync(string localFile,string remoteFile,string label,long size){var transfer=new ScpTransferItem(this,"Upload",label,localFile,remoteFile,size);Transfers.Insert(0,transfer);try{await Task.Run(()=>{using var stream=File.OpenRead(localFile);var watch=Stopwatch.StartNew();client.UploadFile(stream,remoteFile,true,value=>{transfer.Checkpoint();transfer.Update(value,watch.Elapsed);});});transfer.Complete();}catch(OperationCanceledException){transfer.MarkCanceled();}catch(Exception ex){transfer.Fail(ex.Message);}NotifyAll();}
+        private async Task UploadFileToAsync(string localFile,string remoteFile,string label,long size){var transfer=new ScpTransferItem(this,"Upload",label,localFile,remoteFile,size);Transfers.Insert(0,transfer);try{await UploadIntoTransferAsync(transfer,localFile,remoteFile,false);transfer.Complete();}catch(OperationCanceledException){transfer.MarkCanceled();}catch(Exception ex){transfer.Fail(ex.Message);}NotifyAll();}
         private async Task DownloadFileToAsync(string remoteFile,string localFile,string label,long size,ScpTransferItem existing=null){Directory.CreateDirectory(Path.GetDirectoryName(localFile)!);var transfer=existing??new ScpTransferItem(this,"Download",label,localFile,remoteFile,size);if(existing==null)Transfers.Insert(0,transfer);try{await DownloadIntoTransferAsync(transfer,remoteFile,localFile);transfer.Complete();}catch(OperationCanceledException){transfer.MarkCanceled();throw;}catch(Exception ex){transfer.Fail(ex.Message);}NotifyAll();}
-        private async Task DownloadIntoTransferAsync(ScpTransferItem transfer,string remoteFile,string localFile){Directory.CreateDirectory(Path.GetDirectoryName(localFile)!);await Task.Run(()=>{using var stream=File.Create(localFile);var watch=Stopwatch.StartNew();if(client?.IsConnected==true)client.DownloadFile(remoteFile,stream,value=>{transfer.Checkpoint();transfer.Update(value,watch.Elapsed);});else{EventHandler<Renci.SshNet.Common.ScpDownloadEventArgs> progress=(_,args)=>{transfer.Checkpoint();if(transfer.TotalBytes==0)transfer.SetTotal(args.Size);transfer.Update((ulong)Math.Max(0,args.Downloaded),watch.Elapsed);};scpClient.Downloading+=progress;try{scpClient.Download(remoteFile,stream);}finally{scpClient.Downloading-=progress;}}});}
+        private async Task UploadIntoTransferAsync(ScpTransferItem transfer,string localFile,string remoteFile,bool resume)
+        {
+            await Task.Run(()=>
+            {
+                var localSize=new FileInfo(localFile).Length;transfer.SetTotal(localSize);long offset=0;
+                if(client?.IsConnected==true)
+                {
+                    if(resume&&client.Exists(remoteFile)){offset=(long)client.GetAttributes(remoteFile).Size;if(offset>localSize)offset=0;}
+                    using var source=File.OpenRead(localFile);source.Position=offset;
+                    using var destination=client.Open(remoteFile,offset>0?FileMode.OpenOrCreate:FileMode.Create,FileAccess.Write);destination.Position=offset;
+                    CopyWithProgress(source,destination,transfer,offset);
+                }
+                else
+                {
+                    using var source=File.OpenRead(localFile);var watch=Stopwatch.StartNew();
+                    EventHandler<Renci.SshNet.Common.ScpUploadEventArgs> progress=(_,args)=>{transfer.Checkpoint();transfer.Update((ulong)Math.Max(0,args.Uploaded),watch.Elapsed);};
+                    scpClient.Uploading+=progress;try{scpClient.Upload(source,remoteFile);}finally{scpClient.Uploading-=progress;}
+                }
+            });
+        }
+        private async Task DownloadIntoTransferAsync(ScpTransferItem transfer,string remoteFile,string localFile,bool resume=false){Directory.CreateDirectory(Path.GetDirectoryName(localFile)!);await Task.Run(()=>{if(client?.IsConnected==true){var remoteSize=(long)client.GetAttributes(remoteFile).Size;transfer.SetTotal(remoteSize);var offset=resume&&File.Exists(localFile)?new FileInfo(localFile).Length:0;if(offset>remoteSize)offset=0;using var source=client.OpenRead(remoteFile);source.Position=offset;using var destination=new FileStream(localFile,offset>0?FileMode.OpenOrCreate:FileMode.Create,FileAccess.Write,FileShare.Read);destination.Position=offset;CopyWithProgress(source,destination,transfer,offset);}else{using var stream=File.Create(localFile);var watch=Stopwatch.StartNew();EventHandler<Renci.SshNet.Common.ScpDownloadEventArgs> progress=(_,args)=>{transfer.Checkpoint();if(transfer.TotalBytes==0)transfer.SetTotal(args.Size);transfer.Update((ulong)Math.Max(0,args.Downloaded),watch.Elapsed);};scpClient.Downloading+=progress;try{scpClient.Download(remoteFile,stream);}finally{scpClient.Downloading-=progress;}}});}
+        private static void CopyWithProgress(Stream source,Stream destination,ScpTransferItem transfer,long offset)
+        {
+            var buffer=new byte[128*1024];var transferred=offset;var watch=Stopwatch.StartNew();int count;
+            transfer.Update((ulong)Math.Max(0,transferred),watch.Elapsed);
+            while((count=source.Read(buffer,0,buffer.Length))>0){transfer.Checkpoint();destination.Write(buffer,0,count);transferred+=count;transfer.Update((ulong)transferred,watch.Elapsed);}
+            destination.Flush();
+        }
         public async Task<bool> UploadAsync(ScpEntry entry,string destinationDirectory=null){if(client?.IsConnected!=true&&scpClient?.IsConnected!=true)return false;var destination=RemoteCombine(destinationDirectory??RemotePath,entry.DisplayName);var transfer=new ScpTransferItem(this,"Upload",entry.DisplayName,entry.FullPath,destination,entry.Size);Transfers.Insert(0,transfer);NotifyAll();try{await Task.Run(()=>{using var stream=File.OpenRead(entry.FullPath);var watch=Stopwatch.StartNew();if(client?.IsConnected==true)client.UploadFile(stream,destination,true,value=>{transfer.Checkpoint();transfer.Update(value,watch.Elapsed);});else{EventHandler<Renci.SshNet.Common.ScpUploadEventArgs> progress=(_,args)=>{transfer.Checkpoint();transfer.Update((ulong)Math.Max(0,args.Uploaded),watch.Elapsed);};scpClient.Uploading+=progress;try{scpClient.Upload(stream,destination);}finally{scpClient.Uploading-=progress;}}});transfer.Complete();await LoadRemoteAsync();NotifyAll();return true;}catch(OperationCanceledException){transfer.MarkCanceled();}catch(Exception ex){transfer.Fail(ex.Message);}NotifyAll();return false;}
         public async Task DownloadAsync(ScpEntry entry){if(client?.IsConnected!=true&&scpClient?.IsConnected!=true)return;var destination=Path.Combine(LocalPath,string.IsNullOrWhiteSpace(entry.DisplayName)?"download":entry.DisplayName);var transfer=new ScpTransferItem(this,"Download",entry.DisplayName,destination,entry.FullPath,entry.Size);Transfers.Insert(0,transfer);NotifyAll();try{await Task.Run(()=>{using var stream=File.Create(destination);var watch=Stopwatch.StartNew();if(client?.IsConnected==true)client.DownloadFile(entry.FullPath,stream,value=>{transfer.Checkpoint();transfer.Update(value,watch.Elapsed);});else{EventHandler<Renci.SshNet.Common.ScpDownloadEventArgs> progress=(_,args)=>{transfer.Checkpoint();if(transfer.TotalBytes==0)transfer.SetTotal(args.Size);transfer.Update((ulong)Math.Max(0,args.Downloaded),watch.Elapsed);};scpClient.Downloading+=progress;try{scpClient.Download(entry.FullPath,stream);}finally{scpClient.Downloading-=progress;}}});transfer.Complete();await LoadLocalAsync();}catch(OperationCanceledException){transfer.MarkCanceled();}catch(Exception ex){transfer.Fail(ex.Message);}NotifyAll();}
         private static string RemoteCombine(string folder,string name)=>folder=="/"?"/"+name:folder.TrimEnd('/')+"/"+name;
@@ -804,15 +862,19 @@ namespace NetOps.Workspace
     public sealed class ScpTransferItem:INotifyPropertyChanged
     {
         private static int nextNumber;private readonly ManualResetEventSlim pauseGate=new(true);private volatile bool canceled;private double progress;private string status="Transferring";private double bytesPerSecond;private long totalBytes;private long lastProgressNotificationTicks;private int progressNotificationPending;
-        public int Number{get;}=Interlocked.Increment(ref nextNumber);public ScpWorkspace Workspace{get;}public string SessionName=>Workspace.Name;public string Direction{get;}public string DirectionGlyph=>Direction=="Upload"?"\uE74A":Direction=="Archive"?"\uE7B8":"\uE896";public string FileName{get;}public string LocalPath{get;}public string RemotePath{get;private set;}public long TotalBytes=>totalBytes;public ulong TransferredBytes{get;private set;}
+        public int Number{get;}=Interlocked.Increment(ref nextNumber);public ScpWorkspace Workspace{get;}public string SessionName=>Workspace.Name;public string Direction{get;}public string DirectionGlyph=>Direction=="Upload"?"\uE72A":Direction=="Archive"?"\uE7B8":"\uE72B";public string FileName{get;}public string LocalPath{get;}public string RemotePath{get;private set;}public long TotalBytes=>totalBytes;public ulong TransferredBytes{get;private set;}
         public double Progress{get=>progress;private set{progress=value;Notify();Notify(nameof(ProgressText));Notify(nameof(EtaText));Notify(nameof(ProgressVisibility));Notify(nameof(RowBackground));}}public string ProgressText=>Progress.ToString("0")+"%";public string SpeedText=>bytesPerSecond<=0?"—":ScpWorkspace.FormatSize((long)bytesPerSecond)+"/s";public string EtaText=>bytesPerSecond<=0||TotalBytes<=0||TransferredBytes>=(ulong)TotalBytes?"—":TimeSpan.FromSeconds(Math.Max(0,(TotalBytes-(long)TransferredBytes)/bytesPerSecond)).ToString(@"mm\:ss");public string Status{get=>status;private set{status=value;Notify();Notify(nameof(IsActive));Notify(nameof(PauseGlyph));Notify(nameof(StatusGlyph));Notify(nameof(StatusBrush));Notify(nameof(PauseVisibility));Notify(nameof(OpenFolderVisibility));Notify(nameof(StatusDisplayText));Notify(nameof(ProgressVisibility));Notify(nameof(RowBackground));Notify(nameof(TransferSizeText));}}
         public bool IsActive=>Status=="Transferring"||Status=="Paused"||Status=="Generating fulltech"||Status=="Waiting for file"||Status=="Creating archive";public Visibility PauseVisibility=>(Status=="Transferring"||Status=="Paused")?Visibility.Visible:Visibility.Collapsed;public Visibility OpenFolderVisibility=>IsActive?Visibility.Collapsed:Visibility.Visible;public string PauseGlyph=>Status=="Paused"?"\uE768":"\uE769";public string StatusGlyph=>Status=="Completed"?"\uE73E":Status=="Queued"?"\uE823":IsActive?"\uE895":"\uE711";public Brush StatusBrush=>Status=="Completed"?new SolidColorBrush(Color.FromRgb(33,217,139)):Status=="Queued"?new SolidColorBrush(Color.FromRgb(242,188,59)):Status=="Transferring"?new SolidColorBrush(Color.FromRgb(22,137,232)):IsActive||Status=="Paused"?Brushes.Goldenrod:Brushes.IndianRed;public string TransferSizeText=>TotalBytes<=0?"—":TransferredBytes>0&&Status!="Completed"?ScpWorkspace.FormatSize((long)TransferredBytes)+" / "+ScpWorkspace.FormatSize(TotalBytes):ScpWorkspace.FormatSize(TotalBytes);public string StatusDisplayText=>Status=="Transferring"?ProgressText:Status.StartsWith("Failed",StringComparison.OrdinalIgnoreCase)?LocalizationService.Text("Failed"):LocalizationService.Text(Status);public Visibility ProgressVisibility=>Status=="Transferring"||Status=="Paused"?Visibility.Visible:Visibility.Collapsed;public Brush RowBackground=>Status=="Transferring"?new SolidColorBrush(Color.FromArgb(48,126,88,220)):Brushes.Transparent;
-        public ScpTransferItem(ScpWorkspace workspace,string direction,string file,string localPath,string remotePath,long total){Workspace=workspace;Direction=direction;FileName=file;LocalPath=localPath;RemotePath=remotePath;totalBytes=Math.Max(0,total);}public void SetTotal(long value){totalBytes=Math.Max(0,value);Notify(nameof(TotalBytes));Notify(nameof(EtaText));Notify(nameof(TransferSizeText));}
+        public bool CanResume=>(Status=="Canceled"||Status.StartsWith("Failed",StringComparison.OrdinalIgnoreCase))&&(Direction=="Upload"||Direction=="Download")&&TotalBytes>0;
+        public Visibility ResumeVisibility=>CanResume?Visibility.Visible:Visibility.Collapsed;
+        public string ResumeToolTip=>Workspace.IsSftp?"Resume transfer":"Retry transfer from the beginning (SCP does not support resume)";
+        public ScpTransferItem(ScpWorkspace workspace,string direction,string file,string localPath,string remotePath,long total){Workspace=workspace;Direction=direction;FileName=file;LocalPath=localPath;RemotePath=remotePath;totalBytes=Math.Max(0,total);}public void SetTotal(long value){totalBytes=Math.Max(0,value);Notify(nameof(TotalBytes));Notify(nameof(EtaText));Notify(nameof(TransferSizeText));Notify(nameof(CanResume));Notify(nameof(ResumeVisibility));}
         public void Checkpoint(){pauseGate.Wait();if(canceled)throw new OperationCanceledException();}
         public void SetStatus(string value)=>Status=value;
+        public void PrepareResume(){canceled=false;pauseGate.Set();bytesPerSecond=0;Status="Resuming";Notify(nameof(CanResume));Notify(nameof(ResumeVisibility));Notify(nameof(ResumeToolTip));}
         public void SetRemotePath(string value){RemotePath=value;Notify(nameof(RemotePath));}
         public void TogglePause(){if(!IsActive)return;if(Status=="Paused"){Status="Transferring";pauseGate.Set();}else{Status="Paused";pauseGate.Reset();}}
-        public void Cancel(){canceled=true;pauseGate.Set();Status="Canceled";}public void MarkCanceled()=>Status="Canceled";
+        public void Cancel(){canceled=true;pauseGate.Set();Status="Canceled";NotifyResume();}public void MarkCanceled(){Status="Canceled";NotifyResume();}
         public void Update(ulong value,TimeSpan elapsed)
         {
             TransferredBytes=value;progress=TotalBytes<=0?0:Math.Min(100,value*100d/TotalBytes);bytesPerSecond=elapsed.TotalSeconds<=0?0:value/elapsed.TotalSeconds;
@@ -828,6 +890,6 @@ namespace NetOps.Workspace
                 Notify(nameof(TransferredBytes));Notify(nameof(TransferSizeText));Notify(nameof(Progress));Notify(nameof(ProgressText));Notify(nameof(SpeedText));Notify(nameof(EtaText));
             }),System.Windows.Threading.DispatcherPriority.Background);
         }
-        public void Complete(){Progress=100;Status="Completed";}public void Fail(string message){Status="Failed: "+message;}public event PropertyChangedEventHandler PropertyChanged;private void Notify([CallerMemberName]string name=null)=>Application.Current.Dispatcher.BeginInvoke(new Action(()=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(name))));
+        public void Complete(){Progress=100;Status="Completed";NotifyResume();}public void Fail(string message){Status="Failed: "+message;NotifyResume();}private void NotifyResume(){Notify(nameof(CanResume));Notify(nameof(ResumeVisibility));Notify(nameof(ResumeToolTip));}public event PropertyChangedEventHandler PropertyChanged;private void Notify([CallerMemberName]string name=null)=>Application.Current.Dispatcher.BeginInvoke(new Action(()=>PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(name))));
     }
 }

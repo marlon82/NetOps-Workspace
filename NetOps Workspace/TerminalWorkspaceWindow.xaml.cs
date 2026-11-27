@@ -67,9 +67,9 @@ namespace NetOps.Workspace
             if(!ModernMessageWindow.Confirm(this,title,message,LocalizationService.Text("Close"),ModernMessageKind.Warning))e.Cancel=true;
         }
 
-        public void AddSession(string title, string command, string workingDirectory, string logIdentity = null, string deviceDescription = null)
+        public void AddSession(string title, string command, string workingDirectory, string logIdentity = null, string deviceDescription = null, bool rawTerminal = false)
         {
-            var tab = new TerminalTab { Title = title, View = new TerminalView(command, workingDirectory, title, logIdentity, windowName, deviceDescription), LogIdentity = logIdentity, Started = DateTime.Now };
+            var tab = new TerminalTab { Title = title, View = new TerminalView(command, workingDirectory, title, logIdentity, windowName, deviceDescription, rawTerminal), LogIdentity = logIdentity, Started = DateTime.Now };
             tab.View.SetZoom(terminalZoomFontSize);
             tab.View.Activity += () => Dispatcher.BeginInvoke(new Action(() => { if (!IsVisibleTab(tab)) tab.HasActivity = true; }));
             tab.View.Activated += () => Dispatcher.BeginInvoke(new Action(() => SetActive(tab)));
@@ -79,6 +79,7 @@ namespace NetOps.Workspace
             tab.View.ZoomChanged += () => Dispatcher.BeginInvoke(new Action(() => SynchronizeZoom(tab.View)));
             tabs.Add(tab); SetActive(tab);
             if (layout == TerminalLayout.Single) Tabs.SelectedItem = tab; else UpdateSplitTabs();
+            EnsureTerminalTabVisible(tab);
             UpdateMultiCommandUi();
             EmptyText.Visibility = Visibility.Collapsed;
             if (!IsVisible) Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate();
@@ -102,7 +103,53 @@ namespace NetOps.Workspace
         }
         private void UpdateZoomDisplay(){if(ZoomLevelText!=null)ZoomLevelText.Text=(int)Math.Round(terminalZoomFontSize/13d*100d)+"%";}
         private bool IsVisibleTab(TerminalTab tab) => layout == TerminalLayout.Single ? ReferenceEquals(Tabs.SelectedItem, tab) : splitTabs.Contains(tab);
-        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (Tabs.SelectedItem is TerminalTab tab) { tab.HasActivity = false; SetActive(tab); tab.View.ActivateTerminal(); } }
+        private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (Tabs.SelectedItem is TerminalTab tab) { tab.HasActivity = false; SetActive(tab); EnsureTerminalTabVisible(tab); tab.View.ActivateTerminal(); } }
+
+        private ScrollViewer TerminalTabHeaderScrollViewer => Tabs.Template.FindName("TerminalTabHeaderScrollViewer", Tabs) as ScrollViewer;
+        private Button PreviousTerminalTabsButton => Tabs.Template.FindName("PreviousTerminalTabsButton", Tabs) as Button;
+        private Button NextTerminalTabsButton => Tabs.Template.FindName("NextTerminalTabsButton", Tabs) as Button;
+        private void PreviousTerminalTabs_Click(object sender, RoutedEventArgs e) => ScrollTerminalTabs(-1);
+        private void NextTerminalTabs_Click(object sender, RoutedEventArgs e) => ScrollTerminalTabs(1);
+        private void ScrollTerminalTabs(int direction)
+        {
+            var viewer = TerminalTabHeaderScrollViewer;
+            if (viewer == null) return;
+            viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset + direction * Math.Max(180d, viewer.ViewportWidth * 0.7d));
+            UpdateTerminalTabNavigation();
+        }
+        private void TerminalTabHeaderScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => UpdateTerminalTabNavigation();
+        private void TerminalTabHeaderScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateTerminalTabNavigation();
+        private void UpdateTerminalTabNavigation()
+        {
+            var viewer = TerminalTabHeaderScrollViewer;
+            var previous = PreviousTerminalTabsButton;
+            var next = NextTerminalTabsButton;
+            if (viewer == null || previous == null || next == null) return;
+            previous.IsEnabled = viewer.HorizontalOffset > 0.5d;
+            next.IsEnabled = viewer.HorizontalOffset < viewer.ScrollableWidth - 0.5d;
+        }
+        private void EnsureTerminalTabVisible(TerminalTab tab)
+        {
+            if (tab == null || layout != TerminalLayout.Single) return;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+            {
+                var viewer = TerminalTabHeaderScrollViewer;
+                var item = Tabs.ItemContainerGenerator.ContainerFromItem(tab) as TabItem;
+                if (viewer == null || item == null || !item.IsVisible) return;
+                try
+                {
+                    var left = item.TransformToAncestor(viewer).Transform(new Point(0, 0)).X;
+                    var right = left + item.ActualWidth;
+                    if (left < 0) viewer.ScrollToHorizontalOffset(Math.Max(0, viewer.HorizontalOffset + left));
+                    else if (right > viewer.ViewportWidth) viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset + right - viewer.ViewportWidth);
+                    UpdateTerminalTabNavigation();
+                }
+                catch (InvalidOperationException)
+                {
+                    item.BringIntoView();
+                }
+            }));
+        }
 
         private void Tabs_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {

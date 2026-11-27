@@ -9,6 +9,6 @@
         <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,20,0,18">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><TextBlock x:Name="MessageText" TextWrapping="Wrap" FontSize="13" LineHeight="20"/></ScrollViewer>
         </Border>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="CancelButton" Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button x:Name="AcceptButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Accept_Click">OK</Button></StackPanel>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right"><Button x:Name="CancelButton" Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button x:Name="AlternativeButton" Style="{StaticResource CommandButton}" Visibility="Collapsed" Click="Alternative_Click">Alternative</Button><Button x:Name="AcceptButton" Style="{StaticResource PrimaryButton}" Margin="0" Click="Accept_Click">OK</Button></StackPanel>
     </Grid>
 </Window>

@@ -14,6 +14,13 @@
     </Grid>
    </Button>
    <Separator/><TextBlock x:Name="RuntimeTitle" Margin="0,14,0,0" FontWeight="SemiBold"/><TextBlock x:Name="RuntimeText" Margin="0,5,0,0" Foreground="{DynamicResource SecondaryBrush}" TextWrapping="Wrap"/><TextBlock x:Name="DeveloperText" Margin="0,15,0,0" FontWeight="SemiBold"/><TextBlock x:Name="CopyrightText" Margin="0,5,0,14" Foreground="{DynamicResource SecondaryBrush}"/>
+   <Border Background="{DynamicResource ElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="9" Padding="13" Margin="0,0,0,14">
+    <Grid>
+     <Grid.ColumnDefinitions><ColumnDefinition Width="34"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <TextBlock Text="&#xE7BA;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Top" Margin="1,1,0,0"/>
+     <StackPanel Grid.Column="1"><TextBlock x:Name="DisclaimerTitle" FontWeight="SemiBold"/><TextBlock x:Name="DisclaimerText" Margin="0,5,0,0" Foreground="{DynamicResource SecondaryBrush}" LineHeight="18" TextWrapping="Wrap"/></StackPanel>
+    </Grid>
+   </Border>
    <Separator/><TextBlock x:Name="MoreToolsTitle" Margin="0,14,0,8" FontSize="13" FontWeight="SemiBold"/>
    <UniformGrid Columns="2" MinHeight="184">
     <Button Tag="https://github.com/marlon82/FabricNavigator" Click="Tool_Click" Margin="0,0,5,5" Padding="14,8"><StackPanel Width="190"><TextBlock x:Name="FabricNavigatorTitle" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/><TextBlock x:Name="FabricNavigatorDescription" Margin="0,3,0,0" Foreground="{DynamicResource SecondaryBrush}" FontSize="10" TextWrapping="Wrap"/></StackPanel></Button>

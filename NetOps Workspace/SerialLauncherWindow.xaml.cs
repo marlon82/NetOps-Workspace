@@ -136,8 +136,9 @@ namespace NetOps.Workspace
                     ? "9600"
                     : Baud.Text?.Trim();
             if (!int.TryParse(baud, out var baudValue) || baudValue <= 0) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Serial Port Launcher"), LocalizationService.Format("ValidBaud"), ModernMessageKind.Warning); return; }
+            var engine = AppSettings.Load().TerminalEngine;
             if (!await AcliSetupCoordinator.EnsureInstalledAsync(this)) return;
-            try { if (AppSettings.Load().TerminalEngine == "Integrated") IntegratedTerminalService.Open("ACLI Serial", port, "-n serial:" + port + "@" + baud, port); else AcliProcessArguments.StartConsoleZ("ACLI Serial", port, "-n serial:" + port + "@" + baud); Close(); }
+            try { if (engine == "Integrated") IntegratedTerminalService.Open("ACLI Serial", port, "-n serial:" + port + "@" + baud, port); else AcliProcessArguments.StartConsoleZ("ACLI Serial", port, "-n serial:" + port + "@" + baud); Close(); }
             catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Serial Port Launcher"), ex.Message, ModernMessageKind.Error); }
         }
         private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

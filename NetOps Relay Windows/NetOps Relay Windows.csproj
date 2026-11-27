@@ -6,12 +6,16 @@
     <AssemblyName>NetOps.Relay.Windows</AssemblyName>
     <RootNamespace>NetOps.Relay</RootNamespace>
     <DefineConstants>$(DefineConstants);NETOPS_RELAY</DefineConstants>
-    <Version>0.1.29</Version>
+    <Version>0.1.40</Version>
+    <InformationalVersion>0.1.40</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Diagnostics\**\*.cs" />
+    <Content Remove="artifacts\**\*" />
+    <None Remove="artifacts\**\*" />
     <PackageReference Include="Lextm.SharpSnmpLib" Version="12.5.7" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />

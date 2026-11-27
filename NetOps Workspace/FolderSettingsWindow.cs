@@ -47,12 +47,25 @@ namespace NetOps.Workspace
             root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             root.Children.Add(Label(LocalizationService.Text("Folder name"), 0));
-            nameBox = new TextBox { Text = folderName ?? string.Empty, Margin = new Thickness(0, 6, 0, 18) };
+            nameBox = new TextBox
+            {
+                Text = folderName ?? string.Empty,
+                Height = 36,
+                Padding = new Thickness(10, 0, 10, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 6, 0, 18)
+            };
             Grid.SetRow(nameBox, 1);
             root.Children.Add(nameBox);
 
             root.Children.Add(Label(LocalizationService.Text("Polling interval"), 2));
-            pollingBox = new ComboBox { Margin = new Thickness(0, 6, 0, 8) };
+            pollingBox = new ComboBox
+            {
+                Height = 36,
+                Padding = new Thickness(10, 0, 10, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 6, 0, 8)
+            };
             var choices = new List<PollingChoice>();
             var inheritedSuffix = inheritedPollingIntervalMinutes.HasValue ? $" ({inheritedPollingIntervalMinutes} min)" : string.Empty;
             choices.Add(new PollingChoice { Minutes = null, Label = LocalizationService.Text(LocalizationService.Text("Default / inherit")) + inheritedSuffix });
@@ -74,7 +87,14 @@ namespace NetOps.Workspace
             hint.SetResourceReference(ForegroundProperty, "MutedTextBrush");
             Grid.SetRow(hint, 4);
             originalRoute = connectionRoute;
-            routeBox = new ComboBox { ItemsSource = RelayRouteResolver.Choices(connectionRoute), Margin = new Thickness(0, 6, 0, 12) };
+            routeBox = new ComboBox
+            {
+                ItemsSource = RelayRouteResolver.Choices(connectionRoute),
+                Height = 36,
+                Padding = new Thickness(10, 0, 10, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 6, 0, 12)
+            };
             routeBox.SelectedItem = ((List<RelayRouteChoice>)routeBox.ItemsSource).FirstOrDefault(x => x.Id == connectionRoute) ?? ((List<RelayRouteChoice>)routeBox.ItemsSource)[0];
             var routePanel = new StackPanel { Visibility = RelayFeatureAccess.IsUnlocked ? Visibility.Visible : Visibility.Collapsed };
             routePanel.Children.Add(new TextBlock { Text = LocalizationService.Text("Connection route"), FontWeight = FontWeights.SemiBold }); routePanel.Children.Add(routeBox);

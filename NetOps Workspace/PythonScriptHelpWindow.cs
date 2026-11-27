@@ -10,7 +10,7 @@ namespace NetOps.Workspace
     {
         internal PythonScriptHelpWindow()
         {
-            Title = "Python Scripting Help"; Width = 980; Height = 760; MinWidth = 720; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            Title = "Python Scripting Help"; Width = 980; Height = 760; MinWidth = 720; MinHeight = 520; WindowStartupLocation = WindowStartupLocation.CenterOwner; PythonWindowIcon.Apply(this);
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this); Content = Build();
         }
 
@@ -109,7 +109,10 @@ SCHEMA (API VERSION 1)
       ""connectHost"": ""127.0.0.1"",
       ""connectPort"": 52144,
       ""username"": ""admin"",
-      ""password"": ""secret""
+      ""password"": ""secret"",
+      ""parameters"": {
+        ""ip_sans"": ""192.0.2.10; 127.0.0.1""
+      }
     }
   ]
 }
@@ -127,6 +130,22 @@ connectionRouteName  Human-readable effective route
 routedThroughRelay   true when the local Relay bridge is active
 connectHost / Port   Effective endpoint; normally used by netops_cli
 username / password  Resolved credentials, otherwise empty
+parameters           Run fields with {{session.*}} variables resolved for this session
+
+PER-SESSION VARIABLES IN RUN FIELDS
+
+{{session.name}}             Session display name
+{{session.host}} / {{session.ip}}  Original device IP or hostname
+{{session.port}}             Configured port
+{{session.protocol}}         Configured protocol
+{{session.deviceType}}       Device type
+{{session.softwareVersion}}  Software version
+{{session.location}}         Location
+
+Static and dynamic values can be combined, for example:
+{{session.host}}; 127.0.0.1
+
+For RunPerSession scripts, context.parameters contains the resolved values for the current device. For ordinary multi-session scripts, each session also contains its own resolved parameters object.
 
 All parameter values are strings. username/password are empty unless RequiresCredentials is true and the user approves that run. host/port always identify the device. connectHost/connectPort may point to NetOps' local Relay bridge. netops_cli uses that endpoint automatically. Code should use .get() and tolerate missing future fields. Check apiVersion before depending on a particular schema.";
 
@@ -136,7 +155,12 @@ All parameter values are strings. username/password are empty unless RequiresCre
   ""Name"": ""Run show command"",
   ""Description"": ""Runs a read-only command on selected switches."",
   ""SupportsMultipleSessions"": true,
+  ""RunPerSession"": false,
   ""RequiresCredentials"": true,
+  ""PreRun"": {
+    ""ButtonLabel"": ""Load choices"",
+    ""Description"": ""Load current values from the external API.""
+  },
   ""Parameters"": [
     {
       ""Name"": ""command"",
@@ -145,6 +169,7 @@ All parameter values are strings. username/password are empty unless RequiresCre
       ""DefaultValue"": ""show version"",
       ""Required"": true,
       ""Secret"": false,
+      ""DynamicChoices"": true,
       ""Choices"": []
     },
     {
@@ -165,10 +190,17 @@ All parameter values are strings. username/password are empty unless RequiresCre
 Name: Display name in NetOps.
 Description: Explanation shown before a run.
 SupportsMultipleSessions: false rejects more than one selected device.
+RunPerSession: Starts the script once for every selected device. Each invocation contains one session and resolved session-variable parameters.
 RequiresCredentials: Requests resolved usernames/passwords and triggers confirmation every run.
 Parameters: Creates fields in the Run dialog.
+SessionDefault: Set to name or host to prefill from the selected session. With multiple sessions NetOps displays the corresponding {{session.*}} variable.
 Choices: Creates a drop-down; otherwise a text field is used.
+DynamicChoices: Creates an initially empty drop-down populated by the pre-run response.
 Secret: Creates a PasswordBox. Secret defaults are not stored by the editor.
+PreRun: Adds a button that starts the same script with phase set to preRun. The script must print one JSON object containing message and parameter choice updates. Pre-run receives current Run fields, including entered secret parameters and manifest-linked global secrets, plus non-secret session metadata. It never receives session usernames or device passwords.
+
+Pre-run response example:
+{ ""message"": ""Loaded values."", ""parameters"": { ""command"": { ""choices"": [ { ""value"": ""show version"", ""label"": ""Show version"" } ], ""value"": ""show version"" } } }
 
 The Run defaults tab edits DefaultValue in this manifest. Changing a constant in Python does not change a manifest default. Values entered for a run are passed only through stdin.";
 
@@ -327,6 +359,17 @@ Credentials are included only when the manifest requests them and the user confi
 SECRET PARAMETERS
 
 Secret fields use a PasswordBox and are not persisted as Run defaults. Never hard-code tokens, passwords or challenges in Python or manifests.
+
+GLOBAL SCRIPT SECRETS
+Open Python Script Manager > Global Secrets to store reusable API tokens, passwords and other sensitive values. The encrypted store is protected by Windows DPAPI for the current Windows user.
+
+Reference a stored value from a parameter in the script manifest:
+  { ""Name"": ""api_token"", ""Label"": ""API token"", ""Required"": true, ""Secret"": true, ""GlobalSecret"": ""SYMBOLON_API_TOKEN"" }
+
+The Python script reads it like any other parameter:
+  token = context.get(""parameters"", {}).get(""api_token"", """")
+
+Only secrets explicitly referenced by that script manifest are supplied. The manifest stores the global secret name, never its value. Referenced global secrets are available during both pre-run and the actual run, so pre-run can authenticate to an API and populate dynamic choices. They are passed to Python through standard input only and are not placed in command-line arguments, environment variables or NetOps logs. Pre-run does not receive session usernames or device passwords.
 
 PYTHON RUNTIME
 

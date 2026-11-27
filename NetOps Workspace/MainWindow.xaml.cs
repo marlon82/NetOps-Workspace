@@ -60,7 +60,7 @@ namespace NetOps.Workspace
             sessionTreeSortMode = NormalizeSessionTreeSortMode(AppSettings.Load().SessionTreeSortMode);
             UpdateSessionTreeSortUi();
             var terminalEngine = AppSettings.Load().TerminalEngine;
-            TerminalEngineQuickBox.SelectedIndex = string.Equals(terminalEngine, "Integrated", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+            SelectTerminalEngine(terminalEngine);
             TerminalEngineQuickBox.Visibility = AppSettings.Load().ShowTerminalQuickSelector ? Visibility.Visible : Visibility.Collapsed;
             // Wait until the user has paused briefly before replacing a large
             // hierarchical tree. This also coalesces fast typing into one search.
@@ -164,6 +164,15 @@ namespace NetOps.Workspace
             settings.TerminalEngine = item.Tag.ToString();
             settings.Save();
             StatusText.Text = "Terminal: " + (settings.TerminalEngine == "Integrated" ? LocalizationService.Text("Integrated terminal") : "ConsoleZ");
+        }
+
+        private void SelectTerminalEngine(string engine)
+        {
+            if (TerminalEngineQuickBox == null) return;
+            foreach (var candidate in TerminalEngineQuickBox.Items.OfType<ComboBoxItem>())
+                if (string.Equals(candidate.Tag?.ToString(), engine, StringComparison.OrdinalIgnoreCase))
+                { TerminalEngineQuickBox.SelectedItem = candidate; return; }
+            TerminalEngineQuickBox.SelectedIndex = 1;
         }
 
         private async Task LoadInitialSessionsAsync()
@@ -1030,11 +1039,17 @@ namespace NetOps.Workspace
         private void ExecuteDoubleClickAction(SessionNode node)
         {
             if (node == null) return;
+            if (node.IsFolder)
+            {
+                node.IsExpanded = !node.IsExpanded;
+                node.Notify(nameof(SessionNode.IsExpanded));
+                return;
+            }
             var doubleClickAction = AppSettings.Load().DoubleClickAction;
             if (string.Equals(doubleClickAction, "Connect", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(doubleClickAction, "Launch", StringComparison.OrdinalIgnoreCase))
             {
-                if (!node.IsFolder) LaunchSelected(null);
+                LaunchSelected(null);
                 return;
             }
 
@@ -1136,6 +1151,26 @@ namespace NetOps.Workspace
             var node = e.NewValue as SessionNode; if (node != null && !node.IsMultiSelected) { ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>); SetMultiSelected(node, true); selected = node; selectionAnchor = node; }
             RememberSearchSelection(node);
             DisplaySelection();
+        }
+
+        private void SessionTreeItem_Expanded(object sender, RoutedEventArgs e)
+        {
+            if (applyingSessionTree || e.OriginalSource is not TreeViewItem item || item.DataContext is not SessionNode node || !node.IsFolder) return;
+
+            // Follow an unambiguous folder chain. Sessions in a folder do not
+            // prevent expansion; only the number of direct subfolders matters.
+            var current = node;
+            while (true)
+            {
+                var subfolders = current.Children.Where(child => child?.IsFolder == true).Take(2).ToList();
+                if (subfolders.Count != 1) break;
+                current = subfolders[0];
+                if (!current.IsExpanded)
+                {
+                    current.IsExpanded = true;
+                    current.Notify(nameof(SessionNode.IsExpanded));
+                }
+            }
         }
 
         private void RememberSearchSelection(SessionNode node)
@@ -1733,7 +1768,7 @@ namespace NetOps.Workspace
 
         private void Settings_Click(object sender, RoutedEventArgs e)
         {
-            SettingsWindow.OpenNormal(null, () => { var saved = AppSettings.Load(); dark = saved.DarkMode; TerminalEngineQuickBox.Visibility=saved.ShowTerminalQuickSelector?Visibility.Visible:Visibility.Collapsed;TerminalEngineQuickBox.SelectedIndex=string.Equals(saved.TerminalEngine,"Integrated",StringComparison.OrdinalIgnoreCase)?1:0;repository = new SessionRepository(); LoadSessions(SearchBox.Text); StatusText.Text = LocalizationService.Format("SettingsSaved"); });
+            SettingsWindow.OpenNormal(null, () => { var saved = AppSettings.Load(); dark = saved.DarkMode; TerminalEngineQuickBox.Visibility=saved.ShowTerminalQuickSelector?Visibility.Visible:Visibility.Collapsed;SelectTerminalEngine(saved.TerminalEngine);repository = new SessionRepository(); LoadSessions(SearchBox.Text); StatusText.Text = LocalizationService.Format("SettingsSaved"); });
         }
 
         private void About_Click(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
@@ -1748,7 +1783,7 @@ namespace NetOps.Workspace
         private void PythonScripts_Click(object sender, RoutedEventArgs e)
         {
             var targets = ResolveRunTargets(sender).Where(node => node != null && !node.IsFolder).Distinct().ToList();
-            new PythonScriptManagerWindow(targets) { Owner = this }.ShowDialog();
+            new PythonScriptManagerWindow(targets) { Owner = this }.Show();
         }
         private void ExportTreeCsv_Click(object sender, RoutedEventArgs e) => ExportTree("csv");
         private void ExportTreeJson_Click(object sender, RoutedEventArgs e) => ExportTree("json");
@@ -1932,7 +1967,10 @@ namespace NetOps.Workspace
 
             SetContextVisibility(menu, "ContextNewSession", !multiple && isFolder && !isFavoriteContainer);
             SetContextVisibility(menu, "ContextNewFolder", !multiple && isFolder && (!node.IsFavoriteLink));
-            SetContextVisibility(menu, "ContextEdit", !multiple && !node.IsFavoriteFolder && !node.IsFavoriteLink);
+            SetContextVisibility(menu, "ContextEdit", !isFolder && !multiple && !node.IsFavoriteFolder && !node.IsFavoriteLink);
+            // Folder settings belong to the folder itself. Descendant sessions
+            // must not hide this action; only an actual multi-selection does.
+            SetContextVisibility(menu, "ContextFolderEdit", isFolder && !multipleSelection && !node.IsFavoriteFolder && !node.IsFavoriteLink);
             SetContextVisibility(menu, "ContextBulkEdit", targets.Count >= 2);
             SetContextVisibility(menu, "ContextSequentialPorts", targets.Count >= 2);
             SetContextVisibility(menu, "ContextClone", singleSession && !node.IsFavoriteLink);
@@ -2527,8 +2565,8 @@ namespace NetOps.Workspace
                     var scheme = string.Equals(target.WebProtocol, "http", StringComparison.OrdinalIgnoreCase) ? "http" : "https";
                     var defaultPort = scheme == "http" ? 80 : 443;
                     var port = target.HttpsPort is >= 1 and <= 65535 ? target.HttpsPort : defaultPort;
-                    var webEndpoint = await RelayTcpBridge.ResolveAsync(target.Host, port, target.FilePath, default); var address = scheme + "://" + NetworkAddress.HostForUri(webEndpoint.Host) + (webEndpoint.Port == defaultPort ? "" : ":" + webEndpoint.Port);
-                    Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+                    var address = await RelayWebProxy.ResolveAsync(scheme, target.Host, port, target.FilePath, default);
+                    Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true });
                 }
                 catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Web", ex.Message, ModernMessageKind.Error); break; }
                 if (targets.Count > 1) await Task.Delay(120);

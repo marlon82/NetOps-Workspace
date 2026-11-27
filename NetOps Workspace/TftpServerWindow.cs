@@ -7,6 +7,7 @@ using System.IO;
 using System.Net;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 
 namespace NetOps.Workspace
@@ -23,7 +24,7 @@ namespace NetOps.Workspace
             Title = "TFTP Server"; Width = 1080; Height = 720; MinWidth = 780; MinHeight = 540; WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = (Brush)Application.Current.FindResource("WindowBrush"); Foreground = (Brush)Application.Current.FindResource("TextBrush"); ThemeWindowManager.Prepare(this);
             folder.Text = Path.Combine(ApplicationDataPath.Root, "TftpRoot"); address.Items.Add("0.0.0.0 (all IPv4 interfaces)"); address.Items.Add("127.0.0.1 (local only)"); address.SelectedIndex = 0;
-            Content = Build(); server.Log += item => Dispatcher.Invoke(() => entries.Insert(0, item)); Closed += async (_, __) => await server.DisposeAsync();
+            Content = Build(); server.Log += item => Dispatcher.BeginInvoke(() => UpdateEntry(item)); Closed += async (_, __) => await server.DisposeAsync();
         }
         UIElement Build()
         {
@@ -40,10 +41,28 @@ namespace NetOps.Workspace
             var activity = new Grid(); activity.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); activity.RowDefinitions.Add(new RowDefinition());
             var activityHead = new DockPanel { Margin = new Thickness(0, 0, 0, 12), LastChildFill = false }; var activityTitle = new StackPanel(); activityTitle.Children.Add(new TextBlock { Text = "TRANSFER ACTIVITY", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("AccentBrush") }); activityTitle.Children.Add(new TextBlock { Text = "Uploads, downloads and protocol errors", Foreground = Secondary(), Margin = new Thickness(0, 3, 0, 0) }); DockPanel.SetDock(activityTitle, Dock.Left); activityHead.Children.Add(activityTitle);
             var activityActions = new StackPanel { Orientation = Orientation.Horizontal }; var clear = Command("Clear", (_, __) => entries.Clear()); var open = Command("Open root folder", OpenFolder); activityActions.Children.Add(clear); activityActions.Children.Add(open); DockPanel.SetDock(activityActions, Dock.Right); activityHead.Children.Add(activityActions); activity.Children.Add(activityHead);
-            var grid = new DataGrid { ItemsSource = entries, IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column }; grid.Columns.Add(new DataGridTextColumn { Header = "TIME", Binding = new System.Windows.Data.Binding("Time") { StringFormat = "HH:mm:ss" }, Width = 90 }); grid.Columns.Add(new DataGridTextColumn { Header = "CLIENT", Binding = new System.Windows.Data.Binding("Client"), Width = 180 }); grid.Columns.Add(new DataGridTextColumn { Header = "OPERATION", Binding = new System.Windows.Data.Binding("Operation"), Width = 110 }); grid.Columns.Add(new DataGridTextColumn { Header = "FILE", Binding = new System.Windows.Data.Binding("File"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) }); grid.Columns.Add(new DataGridTextColumn { Header = "STATUS", Binding = new System.Windows.Data.Binding("Status"), Width = 190 }); Grid.SetRow(grid, 1); activity.Children.Add(grid); var activityCard = Card(activity); Grid.SetRow(activityCard, 2); root.Children.Add(activityCard);
+            var grid = new DataGrid { ItemsSource = entries, IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, HeadersVisibility = DataGridHeadersVisibility.Column }; grid.Columns.Add(new DataGridTextColumn { Header = "TIME", Binding = new Binding("Time") { StringFormat = "HH:mm:ss" }, Width = 90 }); grid.Columns.Add(new DataGridTextColumn { Header = "CLIENT", Binding = new Binding("Client"), Width = 180 }); grid.Columns.Add(new DataGridTextColumn { Header = "OPERATION", Binding = new Binding("Operation"), Width = 110 }); grid.Columns.Add(new DataGridTextColumn { Header = "FILE", Binding = new Binding("File"), Width = new DataGridLength(1, DataGridLengthUnitType.Star) }); grid.Columns.Add(ProgressColumn()); grid.Columns.Add(new DataGridTextColumn { Header = "STATUS", Binding = new Binding("Status"), Width = 130 }); Grid.SetRow(grid, 1); activity.Children.Add(grid); var activityCard = Card(activity); Grid.SetRow(activityCard, 2); root.Children.Add(activityCard);
             start.SetResourceReference(StyleProperty, "PrimaryButton"); stop.SetResourceReference(StyleProperty, "CommandButton"); start.Click += Start; stop.Click += Stop; var controls = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom }; start.Margin = new Thickness(0, 0, 0, 7); controls.Children.Add(start); controls.Children.Add(stop); Grid.SetColumn(controls, 6); configuration.Children.Add(controls); return root;
         }
         Brush Secondary() => (Brush)Application.Current.FindResource("SecondaryBrush");
+        void UpdateEntry(TftpLogEntry item)
+        {
+            for (var index = 0; index < entries.Count; index++)
+                if (entries[index].TransferId == item.TransferId) { entries[index] = item; return; }
+            entries.Insert(0, item);
+        }
+        DataGridTemplateColumn ProgressColumn()
+        {
+            var template = new DataTemplate();
+            var panel = new FrameworkElementFactory(typeof(Grid));
+            var bar = new FrameworkElementFactory(typeof(ProgressBar));
+            bar.SetValue(FrameworkElement.HeightProperty, 8d); bar.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Bottom);
+            bar.SetBinding(System.Windows.Controls.Primitives.RangeBase.ValueProperty, new Binding("ProgressPercent") { Mode = BindingMode.OneWay });
+            bar.SetBinding(ProgressBar.IsIndeterminateProperty, new Binding("IsIndeterminate") { Mode = BindingMode.OneWay });
+            var text = new FrameworkElementFactory(typeof(TextBlock)); text.SetBinding(TextBlock.TextProperty, new Binding("ProgressText") { Mode = BindingMode.OneWay }); text.SetValue(TextBlock.MarginProperty, new Thickness(0, 0, 0, 9));
+            panel.AppendChild(bar); panel.AppendChild(text); template.VisualTree = panel;
+            return new DataGridTemplateColumn { Header = "PROGRESS", CellTemplate = template, Width = 210 };
+        }
         Border Card(UIElement child) { var card = new Border { Padding = new Thickness(16), CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Child = child }; card.SetResourceReference(Border.BackgroundProperty, "ElevatedBrush"); card.SetResourceReference(Border.BorderBrushProperty, "BorderBrush"); return card; }
         StackPanel Field(string title, string hint, Control control) { var panel = new StackPanel(); panel.Children.Add(new TextBlock { Text = title, FontSize = 10, FontWeight = FontWeights.SemiBold }); panel.Children.Add(new TextBlock { Text = hint, Foreground = Secondary(), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 8) }); panel.Children.Add(control); return panel; }
         Button Command(string text, RoutedEventHandler handler) { var button = new Button { Content = text, Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) }; button.SetResourceReference(StyleProperty, "CommandButton"); button.Click += handler; return button; }
@@ -52,4 +71,5 @@ namespace NetOps.Workspace
         void Browse(object sender, RoutedEventArgs e) { using var dialog = new System.Windows.Forms.FolderBrowserDialog { SelectedPath = folder.Text, Description = "Select the TFTP root folder" }; if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK) folder.Text = dialog.SelectedPath; }
         void OpenFolder(object sender, RoutedEventArgs e) { Directory.CreateDirectory(folder.Text); Process.Start(new ProcessStartInfo(folder.Text) { UseShellExecute = true }); }
     }
+
 }

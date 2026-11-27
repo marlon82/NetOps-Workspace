@@ -45,14 +45,16 @@ namespace NetOps.Workspace.Services
         private string csi = "";
         private readonly bool hpArubaLineFeedCompatibility;
         private bool vossCommandRedrawCompaction;
+        private readonly bool runtimeBehaviorDetection;
         private static readonly Regex VossPromptCommandPattern = new Regex(
             @"^\s*\S+(?::\d+)?(?:\([^\r\n)]*\))?[>#%]+\s+(?<command>\S.*)\s*$",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-        public TerminalBuffer(bool hpArubaLineFeedCompatibility = false, bool vossCommandRedrawCompaction = false)
+        public TerminalBuffer(bool hpArubaLineFeedCompatibility = false, bool vossCommandRedrawCompaction = false, bool runtimeBehaviorDetection = true)
         {
             this.hpArubaLineFeedCompatibility = hpArubaLineFeedCompatibility;
             this.vossCommandRedrawCompaction = vossCommandRedrawCompaction;
+            this.runtimeBehaviorDetection = runtimeBehaviorDetection;
             EnsureRows();
         }
 
@@ -187,7 +189,7 @@ namespace NetOps.Workspace.Services
                 // and the VOSS prompt/pager itself is an equally reliable signal.
                 // Enable before interpreting this packet so its first cursor/pager
                 // sequence already receives the correct redraw handling.
-                if (!vossCommandRedrawCompaction && TerminalDeviceBehavior.IsVossRuntimeOutput(value))
+                if (runtimeBehaviorDetection && !vossCommandRedrawCompaction && TerminalDeviceBehavior.IsVossRuntimeOutput(value))
                     vossCommandRedrawCompaction = true;
 
                 // A continuation key can reach the device while the UI-side pager
@@ -790,6 +792,39 @@ namespace NetOps.Workspace.Services
             case 'H': case 'f':
                 var requestedRow = OriginAdjustedRow(Value(0) - 1);
                 var requestedColumn = Math.Min(columns - 1, Value(1) - 1);
+                // ACLI redraws Up/Down command-history entries on the physical
+                // bottom row, even when the compact logical prompt currently sits
+                // one row above it after pager output or a resize. Keep such an
+                // input repaint on the active prompt row. Otherwise every history
+                // step creates another blank/logical line and commands appear to
+                // jump, overlap or leave large gaps.
+                if (vossCommandRedrawCompaction
+                    && requestedRow >= rows - 1
+                    && requestedColumn > 0
+                    && VossPromptToken(new string(screen[row].Select(cell => cell.Character).ToArray())).Length > 0)
+                {
+                    wrappedLines.Remove(screen[row]);
+                    column = requestedColumn;
+                    vossHomeMarkerCandidate = false;
+                    break;
+                }
+                // Long VOSS/ACLI log records can split a styled value at the
+                // right edge using CR/LF followed by CUP <rows-1>;<columns>.
+                // The absolute coordinate addresses the physical viewport row,
+                // but the printable suffix belongs to the logical continuation
+                // row that CR/LF has already created. Mapping the CUP literally
+                // inserts the remaining physical rows as an empty scrollback
+                // block before values such as the tail of a MAC address.
+                if (vossCommandRedrawCompaction
+                    && requestedRow >= rows - 2
+                    && requestedColumn >= columns - 1
+                    && !screen[row].Any(cell => cell.Character != ' '))
+                {
+                    wrappedLines.Remove(screen[row]);
+                    column = requestedColumn;
+                    vossHomeMarkerCandidate = false;
+                    break;
+                }
                 // After completing a VOSS command ACLI sometimes performs a
                 // markerless repaint: ESC[H ESC ESC[<bottom>;<col>H. The HOME
                 // cursor is only a staging position; keep the caret on the
@@ -880,8 +915,15 @@ namespace NetOps.Workspace.Services
                 if (compactNextPagedOutput
                     && requestedRow >= rows - 1
                     && requestedColumn > 0
-                    && screen[row].Any(cell => cell.Character != ' '))
+                    && (screen[row].Any(cell => cell.Character != ' ')
+                        || screen.Any(line => line.Any(cell => cell.Character != ' '))))
                 {
+                    // ACLI also clears a whole route-table row before returning
+                    // to the physical bottom row and painting its replacement.
+                    // The current compact row is blank in that sequence, but the
+                    // CUP still belongs to it. Remapping it through the page origin
+                    // jumps backwards and later scrolls the unused viewport rows
+                    // into history as a large visible gap.
                     compactPagedLastAbsoluteRow = requestedRow;
                     column = requestedColumn;
                     vossHomeMarkerCandidate = false;

@@ -45,8 +45,9 @@ internal static class WindowsRelayUpdateManager
                 if (input.ReadByte() != 'M' || input.ReadByte() != 'Z') throw new InvalidDataException("The uploaded file is not a Windows executable.");
             }
             var versionInfo = FileVersionInfo.GetVersionInfo(staged);
+            var productVersion = versionInfo.ProductVersion?.Split('+', 2)[0].Split('-', 2)[0];
             if (!string.Equals(versionInfo.ProductName, "NetOps.Relay.Windows", StringComparison.OrdinalIgnoreCase) ||
-                !Version.TryParse(versionInfo.ProductVersion, out var version))
+                !Version.TryParse(productVersion, out var version))
                 throw new InvalidDataException("The uploaded file is not a valid NetOps Relay for Windows installer.");
             return (staged, version.ToString(3), expectedHash);
         }

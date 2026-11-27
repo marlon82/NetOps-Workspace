@@ -74,6 +74,15 @@ namespace NetOps.Workspace.Services
             return await response.Content.ReadFromJsonAsync<RelayTargetNetworkSettings>(JsonOptions, timeout.Token)
                 ?? throw new InvalidDataException(LocalizationService.Text("Empty relay response."));
         }
+        public async Task<RelayPortSettings> SetPortsAsync(int[] tcpPorts, int[] udpPorts, int[] xiqSeApiPorts, CancellationToken token)
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            var request = new RelayPortSettings { TcpPorts = tcpPorts, UdpPorts = udpPorts, XiqSeApiPorts = xiqSeApiPorts };
+            using var response = await http.PutAsJsonAsync("v1/settings/ports", request, JsonOptions, timeout.Token);
+            await RequireSuccessAsync(response, timeout.Token);
+            return await response.Content.ReadFromJsonAsync<RelayPortSettings>(JsonOptions, timeout.Token)
+                ?? throw new InvalidDataException(LocalizationService.Text("Empty relay response."));
+        }
         public async Task<IReadOnlyList<RelayStoredImage>> ImagesAsync(CancellationToken token)
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token); timeout.CancelAfter(TimeSpan.FromSeconds(30));

@@ -19,10 +19,13 @@ public sealed class RelayDiagnosticsLog
     public void Record(string action, string target, int? port, string result, string reason)
     {
         var safeTarget = Sanitize(target, 512);
+        // Relay diagnostics use UTC on every supported operating system. The
+        // explicit +00:00 offset makes entries directly comparable with the
+        // client-local timestamps written by NetOps Workspace.
         var line = $"{DateTimeOffset.UtcNow:yyyy-MM-dd HH:mm:ss.fff zzz} action={Sanitize(action, 80)}" +
                    (string.IsNullOrWhiteSpace(safeTarget) ? "" : $" target={safeTarget}") +
                    (port.HasValue ? $" port={port.Value}" : "") +
-                   $" result={Sanitize(result, 40)} reason={Sanitize(reason, 120)}{Environment.NewLine}";
+                   $" result={Sanitize(result, 40)} reason={Sanitize(reason, 1024)}{Environment.NewLine}";
         Append(line);
     }
 

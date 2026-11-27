@@ -110,7 +110,8 @@ namespace NetOps.Workspace
             var sockets = string.IsNullOrWhiteSpace(SocketsBox.Text) ? "" : "-s " + AcliProcessArguments.Quote(SocketsBox.Text) + " ";
             var mode = Protocol == "Terminal server" ? "-nt " : TransparentBox.IsChecked == true ? "-n " : "";
             var remoteCommand = mode + login + sockets + target + " " + endpoint.Port;
-            if (AppSettings.Load().TerminalEngine == "Integrated") IntegratedTerminalService.Open(windowName, host, remoteCommand, host);
+            var engine = AppSettings.Load().TerminalEngine;
+            if (string.Equals(engine, "Integrated", StringComparison.OrdinalIgnoreCase)) IntegratedTerminalService.Open(windowName, host, remoteCommand, host);
             else AcliProcessArguments.StartConsoleZ(windowName, host, remoteCommand);
         }
 

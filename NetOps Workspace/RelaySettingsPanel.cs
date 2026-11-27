@@ -21,7 +21,7 @@ namespace NetOps.Workspace
     {
         private readonly List<RelayProfile> profiles = RelayProfileRepository.Load();
         private readonly ComboBox selector = new ComboBox();
-        private readonly TextBox name = new TextBox(), url = new TextBox(), fingerprint = new TextBox(), certificate = new TextBox(), parallel = new TextBox(), targetNetworks = new TextBox(), retentionValue = new TextBox();
+        private readonly TextBox name = new TextBox(), url = new TextBox(), fingerprint = new TextBox(), certificate = new TextBox(), parallel = new TextBox(), targetNetworks = new TextBox(), tcpPorts = new TextBox(), udpPorts = new TextBox(), xiqSePorts = new TextBox(), retentionValue = new TextBox();
         private readonly ComboBox retentionUnit = new ComboBox();
         private readonly PasswordBox password = new PasswordBox();
         private readonly CheckBox standard = new CheckBox { Content = LocalizationService.Text("Use as default") }, directFirst = new CheckBox { Content = LocalizationService.Text("TCP: try direct connection, then relay") };
@@ -51,6 +51,9 @@ namespace NetOps.Workspace
             ConfigureInput(password);
             ConfigureInput(parallel);
             ConfigureInput(targetNetworks);
+            ConfigureInput(tcpPorts);
+            ConfigureInput(udpPorts);
+            ConfigureInput(xiqSePorts);
             ConfigureInput(retentionValue);
             ConfigureInput(retentionUnit);
             retentionUnit.ItemsSource = new[]
@@ -231,6 +234,17 @@ namespace NetOps.Workspace
             restart.Click += async (_, __) => await RestartRelayAsync(restart);
             Grid.SetColumn(restart, 2); Grid.SetRow(restart, 1); footer.Children.Add(restart);
             management.Children.Add(footer);
+            var openWebProxyLog = new Button
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 12, 0, 0),
+                Padding = new Thickness(12, 6, 12, 6),
+                MinHeight = 32
+            };
+            SetButtonContent(openWebProxyLog, "\uE8A5", LocalizationService.Text("Open web proxy log"));
+            openWebProxyLog.SetResourceReference(FrameworkElement.StyleProperty, "CommandButton");
+            openWebProxyLog.Click += (_, __) => OpenWebProxyLog();
+            management.Children.Add(openWebProxyLog);
             var managementCard = new Border { Tag = "RelayManagement", Padding = new Thickness(14), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = management };
             managementCard.SetResourceReference(Border.BackgroundProperty, "ElevatedBrush");
             managementCard.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
@@ -280,6 +294,49 @@ namespace NetOps.Workspace
             var networksHelp = new TextBlock { Text = LocalizationService.Text("Only targets in these CIDR networks can be reached through this Relay. At least one network is required."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) };
             networksHelp.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
             remoteSettings.Children.Add(networksHelp);
+            var portsHeading = new TextBlock { Text = LocalizationService.Text("ALLOWED SERVICE PORTS"), Margin = new Thickness(0, 9, 0, 6) };
+            portsHeading.SetResourceReference(FrameworkElement.StyleProperty, "Caption");
+            remoteSettings.Children.Add(portsHeading);
+            var portsRow = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+            for (var column = 0; column < 3; column++) portsRow.ColumnDefinitions.Add(new ColumnDefinition());
+            portsRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            void AddPortField(string label, TextBox field, int column)
+            {
+                var panel = new StackPanel { Margin = new Thickness(column == 0 ? 0 : 8, 0, 0, 0) };
+                var caption = new TextBlock { Text = LocalizationService.Text(label), Margin = new Thickness(0, 0, 0, 4) };
+                caption.SetResourceReference(FrameworkElement.StyleProperty, "Caption");
+                panel.Children.Add(caption); panel.Children.Add(field);
+                Grid.SetColumn(panel, column); portsRow.Children.Add(panel);
+            }
+            AddPortField("TCP PORTS", tcpPorts, 0);
+            AddPortField("UDP PORTS", udpPorts, 1);
+            AddPortField("XIQ-SE API PORTS", xiqSePorts, 2);
+            tcpPorts.ToolTip = udpPorts.ToolTip = xiqSePorts.ToolTip = LocalizationService.Text("Comma, semicolon or space separated ports between 1 and 65535");
+            var applyPorts = new Button { Content = LocalizationService.Text("Apply ports"), Margin = new Thickness(10, 18, 0, 0), MinWidth = 120, Height = InputHeight };
+            relayDependentButtons.Add(applyPorts);
+            applyPorts.SetResourceReference(FrameworkElement.StyleProperty, "CommandButton");
+            applyPorts.Click += async (_, __) =>
+            {
+                applyPorts.IsEnabled = false;
+                try
+                {
+                    var candidate = ReadForm(); candidate.Validate();
+                    using var client = new NetOpsRelayClient(candidate);
+                    await client.SetPortsAsync(ParsePorts(tcpPorts.Text, "TCP"), ParsePorts(udpPorts.Text, "UDP"), ParsePorts(xiqSePorts.Text, "XIQ-SE"), default);
+                    var info = await client.CapabilitiesAsync(default);
+                    ShowConnectionInfo(info,
+                        string.IsNullOrWhiteSpace(info.RelayVersion) ? LocalizationService.Text("not reported") : info.RelayVersion,
+                        string.IsNullOrWhiteSpace(info.OperatingSystem) ? LocalizationService.Text("not reported") : info.OperatingSystem);
+                    ShowMessage(LocalizationService.Text("Allowed Relay ports were updated and are active immediately."), true);
+                }
+                catch (Exception ex) { ShowMessage(LocalizationService.Text("Allowed ports could not be updated. Update the Relay to version 0.1.30 or newer first.") + "\n" + ex.Message, false); }
+                finally { applyPorts.IsEnabled = selected != null; }
+            };
+            Grid.SetColumn(applyPorts, 3); portsRow.Children.Add(applyPorts);
+            remoteSettings.Children.Add(portsRow);
+            var portsHelp = new TextBlock { Text = LocalizationService.Text("Only listed destination ports can be reached through this Relay. Changes are logged, stored on the Relay and apply immediately."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 6) };
+            portsHelp.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryBrush");
+            remoteSettings.Children.Add(portsHelp);
             var configurationDivider = new Border { Height = 1, Margin = new Thickness(0, 9, 0, 9) };
             configurationDivider.SetResourceReference(Border.BackgroundProperty, "BorderBrush");
             remoteSettings.Children.Add(configurationDivider);
@@ -349,7 +406,7 @@ namespace NetOps.Workspace
         private static string FeatureLabel(string feature) => LocalizationService.Text(feature switch {
             "tcp-tunnel" => "TCP tunnel", "ssh" => "SSH", "sftp" => "SFTP", "snmp-get" => "SNMP GET", "snmp-walk" => "SNMP WALK",
             "topology-discovery" => "Topology discovery", "topology-polling" => "Topology polling", "ping" => "Ping", "traceroute-probes" => "Traceroute probes",
-            "tcp-probe" => "TCP probes", "udp-probe" => "UDP probes", "image-staging" => "Image staging", "image-distribution" => "Image distribution", "image-listing" => "Stored image list", "retention-settings" => "Retention settings", "target-network-settings" => "Target network settings", "xiq-se-sync" => "XIQ-SE sync", "diagnostics-log" => "Diagnostics download", "remote-update" => "Remote update", "remote-restart" => "Remote restart", _ => feature });
+            "tcp-probe" => "TCP probes", "udp-probe" => "UDP probes", "image-staging" => "Image staging", "image-distribution" => "Image distribution", "image-listing" => "Stored image list", "retention-settings" => "Retention settings", "target-network-settings" => "Target network settings", "allowed-port-settings" => "Allowed port settings", "xiq-se-sync" => "XIQ-SE sync", "diagnostics-log" => "Diagnostics download", "remote-update" => "Remote update", "remote-restart" => "Remote restart", _ => feature });
         private void ShowMessage(string message, bool? success = null)
         {
             status.Children.Clear(); statusCard.Visibility = Visibility.Visible;
@@ -380,6 +437,9 @@ namespace NetOps.Workspace
         {
             SetRetentionText(info.RetentionMinutes);
             targetNetworks.Text = info.TargetNetworks != null ? string.Join(", ", info.TargetNetworks) : string.Empty;
+            tcpPorts.Text = info.TcpPorts != null && info.TcpPorts.Length > 0 ? string.Join(", ", info.TcpPorts) : tcpPorts.Text;
+            udpPorts.Text = info.UdpPorts != null && info.UdpPorts.Length > 0 ? string.Join(", ", info.UdpPorts) : udpPorts.Text;
+            xiqSePorts.Text = info.XiqSeApiPorts != null && info.XiqSeApiPorts.Length > 0 ? string.Join(", ", info.XiqSeApiPorts) : xiqSePorts.Text;
             status.Children.Clear(); statusCard.Visibility = Visibility.Visible;
             var statusHeading = new TextBlock { Text = LocalizationService.Text("CONNECTION STATUS"), Margin = new Thickness(0, 0, 0, 10) };
             statusHeading.SetResourceReference(FrameworkElement.StyleProperty, "Caption"); status.Children.Add(statusHeading);
@@ -404,6 +464,9 @@ namespace NetOps.Workspace
                 info.ClientNetworks != null && info.ClientNetworks.Length > 0
                     ? string.Join(", ", info.ClientNetworks)
                     : LocalizationService.Text("No IP restriction"));
+            AddInfoRow(connectionDetails, LocalizationService.Text("Allowed TCP ports"), info.TcpPorts?.Length > 0 ? string.Join(", ", info.TcpPorts) : LocalizationService.Text("not reported (legacy relay; update recommended)"));
+            AddInfoRow(connectionDetails, LocalizationService.Text("Allowed UDP ports"), info.UdpPorts?.Length > 0 ? string.Join(", ", info.UdpPorts) : LocalizationService.Text("not reported (legacy relay; update recommended)"));
+            AddInfoRow(connectionDetails, LocalizationService.Text("Allowed XIQ-SE ports"), info.XiqSeApiPorts?.Length > 0 ? string.Join(", ", info.XiqSeApiPorts) : LocalizationService.Text("not reported (legacy relay; update recommended)"));
             AddInfoRow(storageDetails, LocalizationService.Text("Storage"), info.ImageDirectory);
             AddInfoRow(storageDetails, LocalizationService.Text("Storage limit"), $"{info.MaxStorageBytes:N0} {LocalizationService.Text("bytes")}");
             AddInfoRow(storageDetails, LocalizationService.Text("Retention"), FormatRetention(info.RetentionMinutes));
@@ -434,6 +497,20 @@ namespace NetOps.Workspace
                 throw new InvalidOperationException(LocalizationService.Text("Enter an image retention between one minute and 3650 days."));
             return checked((int)Math.Round(minutes, MidpointRounding.AwayFromZero));
         }
+        private static int[] ParsePorts(string text, string kind)
+        {
+            var values = (text ?? string.Empty)
+                .Split(new[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(value => int.TryParse(value.Trim(), out var port) && port is >= 1 and <= 65535
+                    ? port
+                    : throw new InvalidOperationException(LocalizationService.Text("Enter valid ports between 1 and 65535 for ") + kind + "."))
+                .Distinct()
+                .OrderBy(port => port)
+                .ToArray();
+            if (values.Length == 0) throw new InvalidOperationException(LocalizationService.Text("Enter at least one allowed port for ") + kind + ".");
+            return values;
+        }
+
         private string[] ParseTargetNetworks()
         {
             var networks = (targetNetworks.Text ?? string.Empty)
@@ -911,6 +988,27 @@ namespace NetOps.Workspace
                 .Append(IPAddress.IPv6Loopback)
                 .ToHashSet();
             return remote.Any(address => IPAddress.IsLoopback(address) || local.Contains(address));
+        }
+        private void OpenWebProxyLog()
+        {
+            try
+            {
+                var path = NetOpsDataPath.Combine("relay-web-proxy.log");
+                var folder = Path.GetDirectoryName(path);
+                Directory.CreateDirectory(folder);
+                if (File.Exists(path))
+                {
+                    Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                    return;
+                }
+
+                Process.Start(new ProcessStartInfo("explorer.exe", folder) { UseShellExecute = true });
+                ShowMessage(LocalizationService.Text("The web proxy log does not exist yet. Its folder has been opened. The file is created after a Relay web proxy error or an upstream HTTP 5xx response.") + "\n\n" + path, false);
+            }
+            catch (Exception ex)
+            {
+                ShowMessage(LocalizationService.Text("The web proxy log could not be opened.") + "\n" + ex.Message, false);
+            }
         }
         private static void SetButtonContent(Button button, string icon, string label, bool accentIcon = true)
         {

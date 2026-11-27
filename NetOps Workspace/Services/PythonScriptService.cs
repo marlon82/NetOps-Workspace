@@ -8,6 +8,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,12 +17,24 @@ namespace NetOps.Workspace.Services
     internal sealed class PythonScriptManifest
     {
         public string Name { get; set; } = string.Empty;
+        public string Version { get; set; } = "1.0.0";
         public string Description { get; set; } = string.Empty;
         [JsonIgnore]
         public string ScriptFile { get; set; } = string.Empty;
+        [JsonIgnore]
+        public string DisplayName => string.IsNullOrWhiteSpace(Version) ? Name : $"{Name}  v{Version}";
         public bool SupportsMultipleSessions { get; set; } = true;
+        public bool RunPerSession { get; set; }
         public bool RequiresCredentials { get; set; }
         public List<PythonScriptParameter> Parameters { get; set; } = new();
+        public PythonScriptPreRun PreRun { get; set; }
+    }
+
+    internal sealed class PythonScriptPreRun
+    {
+        public string ButtonLabel { get; set; } = "Load choices";
+        public string Description { get; set; } = string.Empty;
+        public bool RunAutomatically { get; set; }
     }
 
     internal sealed class PythonScriptParameter
@@ -30,9 +43,37 @@ namespace NetOps.Workspace.Services
         public string Label { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string DefaultValue { get; set; } = string.Empty;
+        public string SessionDefault { get; set; } = string.Empty;
         public bool Required { get; set; }
         public bool Secret { get; set; }
+        public string GlobalSecret { get; set; } = string.Empty;
+        public bool DynamicChoices { get; set; }
         public List<string> Choices { get; set; } = new();
+    }
+
+    internal sealed class PythonScriptChoice
+    {
+        [JsonProperty("value")]
+        public string Value { get; set; } = string.Empty;
+        [JsonProperty("label")]
+        public string Label { get; set; } = string.Empty;
+        public override string ToString() => string.IsNullOrWhiteSpace(Label) ? Value : Label;
+    }
+
+    internal sealed class PythonPreRunParameterUpdate
+    {
+        [JsonProperty("choices")]
+        public List<PythonScriptChoice> Choices { get; set; } = new();
+        [JsonProperty("value")]
+        public string Value { get; set; } = string.Empty;
+    }
+
+    internal sealed class PythonPreRunResult
+    {
+        [JsonProperty("message")]
+        public string Message { get; set; } = string.Empty;
+        [JsonProperty("parameters")]
+        public Dictionary<string, PythonPreRunParameterUpdate> Parameters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     internal sealed class PythonRunResult
@@ -70,6 +111,18 @@ namespace NetOps.Workspace.Services
                 manifest ??= new PythonScriptManifest();
                 manifest.ScriptFile = file;
                 if (string.IsNullOrWhiteSpace(manifest.Name)) manifest.Name = Path.GetFileNameWithoutExtension(file);
+                if (string.IsNullOrWhiteSpace(manifest.Version)) manifest.Version = "1.0.0";
+                foreach (var parameter in manifest.Parameters ?? new List<PythonScriptParameter>())
+                {
+                    // Backward-compatible migration for the CSR script manifests
+                    // released before session-backed defaults became explicit.
+                    if (!string.IsNullOrWhiteSpace(parameter.SessionDefault)) continue;
+                    if (parameter.Name.Equals("common_name", StringComparison.OrdinalIgnoreCase)
+                        || parameter.Name.Equals("dns_name", StringComparison.OrdinalIgnoreCase))
+                        parameter.SessionDefault = "name";
+                    else if (parameter.Name.Equals("ip_san", StringComparison.OrdinalIgnoreCase))
+                        parameter.SessionDefault = "host";
+                }
                 return manifest;
             }).OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
@@ -125,25 +178,107 @@ namespace NetOps.Workspace.Services
             var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
             var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).ToList();
             if (!script.SupportsMultipleSessions && selected.Count > 1) throw new InvalidOperationException("This script supports only one session.");
-            var contextSessions = new List<object>();
+            var contextSessions = new List<Dictionary<string, object>>();
             foreach (var node in selected)
             {
                 var credentials = includeCredentials ? SessionCredentialResolver.Resolve(node) : null;
                 var targetPort = node.Port is >= 1 and <= 65535 ? node.Port : 22;
                 var relay = includeCredentials ? RelayRouteResolver.Resolve(node.Host, node.FilePath) : null;
                 var endpoint = includeCredentials ? await RelayTcpBridge.ResolveAsync(node.Host, targetPort, node.FilePath, token) : new RoutedEndpoint(node.Host, targetPort);
-                contextSessions.Add(new
+                contextSessions.Add(new Dictionary<string, object>
                 {
-                    name = node.Name ?? string.Empty, host = node.Host ?? string.Empty, port = targetPort,
-                    protocol = node.ProtocolName, deviceType = node.SwitchType ?? string.Empty,
-                    softwareVersion = node.SoftwareVersion ?? string.Empty, location = node.SysLocation ?? string.Empty,
-                    connectionRoute = relay?.Id ?? "Direct", connectionRouteName = relay?.Name ?? "Direct connection",
-                    routedThroughRelay = relay != null && (!string.Equals(endpoint.Host, node.Host, StringComparison.OrdinalIgnoreCase) || endpoint.Port != targetPort),
-                    connectHost = endpoint.Host, connectPort = endpoint.Port,
-                    username = credentials?.User ?? string.Empty, password = credentials?.Password ?? string.Empty
+                    ["name"] = node.Name ?? string.Empty, ["host"] = node.Host ?? string.Empty, ["port"] = targetPort,
+                    ["protocol"] = node.ProtocolName, ["deviceType"] = node.SwitchType ?? string.Empty,
+                    ["softwareVersion"] = node.SoftwareVersion ?? string.Empty, ["location"] = node.SysLocation ?? string.Empty,
+                    ["connectionRoute"] = relay?.Id ?? "Direct", ["connectionRouteName"] = relay?.Name ?? "Direct connection",
+                    ["routedThroughRelay"] = relay != null && (!string.Equals(endpoint.Host, node.Host, StringComparison.OrdinalIgnoreCase) || endpoint.Port != targetPort),
+                    ["connectHost"] = endpoint.Host, ["connectPort"] = endpoint.Port,
+                    ["username"] = credentials?.User ?? string.Empty, ["password"] = credentials?.Password ?? string.Empty,
+                    ["parameters"] = ResolveSessionVariables(parameters, node)
                 });
             }
-            var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = parameters ?? new Dictionary<string, string>(), sessions = contextSessions });
+            if (script.RunPerSession)
+            {
+                var combinedOutput = new StringBuilder(); var combinedError = new StringBuilder(); var exitCode = 0;
+                foreach (var session in contextSessions)
+                {
+                    var sessionName = session["name"]?.ToString() ?? session["host"]?.ToString() ?? "Session";
+                    onOutput?.Invoke("=== " + sessionName + " ===");
+                    var context = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = session["parameters"], sessions = new[] { session } });
+                    var result = await ExecuteAsync(script, python, context, onOutput, token);
+                    combinedOutput.Append(result.Output); combinedError.Append(result.Error);
+                    if (result.ExitCode != 0) exitCode = result.ExitCode;
+                }
+                return new PythonRunResult { ExitCode = exitCode, Output = combinedOutput.ToString(), Error = combinedError.ToString() };
+            }
+            var sharedParameters = selected.Count == 1 ? ResolveSessionVariables(parameters, selected[0]) : parameters ?? new Dictionary<string, string>();
+            var sharedContext = JsonConvert.SerializeObject(new { apiVersion = 1, script = script.Name, credentialsIncluded = includeCredentials, parameters = sharedParameters, sessions = contextSessions });
+            return await ExecuteAsync(script, python, sharedContext, onOutput, token);
+        }
+
+        private static Dictionary<string, string> ResolveSessionVariables(IReadOnlyDictionary<string, string> parameters, SessionNode session)
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["session.name"] = session?.Name ?? string.Empty,
+                ["session.host"] = session?.Host ?? string.Empty,
+                ["session.ip"] = session?.Host ?? string.Empty,
+                ["session.port"] = session?.Port.ToString() ?? string.Empty,
+                ["session.protocol"] = session?.ProtocolName ?? string.Empty,
+                ["session.deviceType"] = session?.SwitchType ?? string.Empty,
+                ["session.softwareVersion"] = session?.SoftwareVersion ?? string.Empty,
+                ["session.location"] = session?.SysLocation ?? string.Empty
+            };
+            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in parameters ?? new Dictionary<string, string>())
+                result[item.Key] = Regex.Replace(item.Value ?? string.Empty, @"\{\{\s*([A-Za-z0-9_.]+)\s*\}\}", match => values.TryGetValue(match.Groups[1].Value, out var replacement) ? replacement : match.Value);
+            return result;
+        }
+
+        internal static Dictionary<string, string> ResolveParameters(PythonScriptManifest script, IReadOnlyDictionary<string, string> entered)
+        {
+            var result = new Dictionary<string, string>(entered ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+            foreach (var parameter in script?.Parameters ?? new List<PythonScriptParameter>())
+            {
+                if (string.IsNullOrWhiteSpace(parameter.GlobalSecret)) continue;
+                var resolved = ScriptSecretRepository.Resolve(parameter.GlobalSecret);
+                if (string.IsNullOrEmpty(resolved))
+                    throw new InvalidOperationException("Global script secret '" + parameter.GlobalSecret + "' is missing or empty. Open Global Secrets in Python Script Manager and configure it.");
+                result[parameter.Name] = resolved;
+            }
+            return result;
+        }
+
+        internal static async Task<PythonPreRunResult> RunPreRunAsync(PythonScriptManifest script, IEnumerable<SessionNode> sessions, IReadOnlyDictionary<string, string> parameters, CancellationToken token)
+        {
+            EnsureSupportModules();
+            var python = ResolvePython() ?? throw new InvalidOperationException("No Python runtime is configured. Install the NetOps Python Runtime or select an existing python.exe.");
+            var selected = (sessions ?? Array.Empty<SessionNode>()).Where(node => node != null && !node.IsFolder).Select(node => new
+            {
+                name = node.Name ?? string.Empty,
+                host = node.Host ?? string.Empty,
+                port = node.Port is >= 1 and <= 65535 ? node.Port : 22,
+                protocol = node.ProtocolName,
+                deviceType = node.SwitchType ?? string.Empty,
+                softwareVersion = node.SoftwareVersion ?? string.Empty,
+                location = node.SysLocation ?? string.Empty,
+            }).ToList();
+            var context = JsonConvert.SerializeObject(new { apiVersion = 1, phase = "preRun", script = script.Name, credentialsIncluded = false, parameters = parameters ?? new Dictionary<string, string>(), sessions = selected });
+            var result = await ExecuteAsync(script, python, context, null, token);
+            if (result.ExitCode != 0)
+                throw new InvalidOperationException(string.IsNullOrWhiteSpace(result.Error) ? "The pre-run script failed." : result.Error.Trim());
+            try
+            {
+                return JsonConvert.DeserializeObject<PythonPreRunResult>(result.Output) ?? new PythonPreRunResult();
+            }
+            catch (JsonException error)
+            {
+                throw new InvalidDataException("The pre-run script did not return valid JSON. " + error.Message);
+            }
+        }
+
+        private static async Task<PythonRunResult> ExecuteAsync(PythonScriptManifest script, string python, string context, Action<string> onOutput, CancellationToken token)
+        {
             var scriptFolder = Path.GetDirectoryName(script.ScriptFile);
             var start = new ProcessStartInfo(python) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = scriptFolder };
             start.ArgumentList.Add("-u");

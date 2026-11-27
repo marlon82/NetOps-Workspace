@@ -36,6 +36,7 @@ namespace NetOps.Workspace
         private readonly CancellationTokenSource pasteCancellation = new CancellationTokenSource();
         private System.Threading.Tasks.TaskCompletionSource<string> pastePromptWaiter;
         private string pastePromptOutput = "";
+        private DateTime pastePromptLastOutputUtc;
         private readonly List<string> pasteResumeChunks = new List<string>();
         private readonly StringBuilder interactiveInput = new StringBuilder();
         private readonly object initialConnectionSync = new object();
@@ -45,6 +46,7 @@ namespace NetOps.Workspace
         private readonly TerminalPagerInputState pagerInputState = new();
         private readonly bool hpArubaPagerCompatibility;
         private readonly bool vossCommandRedrawCompaction;
+        private readonly bool rawTerminal;
         private bool autoFollowOutput = true;
         private bool suppressScrollTracking;
         private bool rectangularSelecting;
@@ -65,7 +67,10 @@ namespace NetOps.Workspace
         private IReadOnlyList<CachedHighlightRule> cachedHighlightRules = Array.Empty<CachedHighlightRule>();
         private Color?[] cachedLightPalette = Array.Empty<Color?>();
         private Color?[] cachedDarkPalette = Array.Empty<Color?>();
-        private static readonly Regex PastedPromptPattern = new Regex(@"^[\t ]*(?:(?:[A-Za-z0-9_.-]+@)?[A-Za-z0-9_.-]+(?::(?:\d+|[~/][^ \t\r\n#>$]*))?(?:\([^\r\n)]+\))?[\t ]*[>#\$%]+|<[A-Za-z0-9_.:-]+>)[\t ]*", RegexOptions.Compiled);
+        // Allow whitespace before a context suffix. FortiGate, for example,
+        // changes its prompt from "FortiGate-40F #" to
+        // "FortiGate-40F (200_Kit) #" after an edit command.
+        private static readonly Regex PastedPromptPattern = new Regex(@"^[\t ]*(?:(?:[A-Za-z0-9_.-]+@)?[A-Za-z0-9_.-]+(?::(?:\d+|[~/][^ \t\r\n#>$]*))?[\t ]*(?:\([^\r\n)]+\))?[\t ]*[>#\$%]+|<[A-Za-z0-9_.:-]+>)[\t ]*", RegexOptions.Compiled);
         private static readonly Regex PastedInteractionPattern = new Regex(@"(?i)(?:\[(?:y(?:es)?/n(?:o)?|n(?:o)?/y(?:es)?)\]|\((?:y(?:es)?/n(?:o)?|n(?:o)?/y(?:es)?)\)|(?:continue|proceed|confirm)[^\r\n]*\?)\s*:?[\t ]*$", RegexOptions.Compiled);
         private static readonly Regex TerminalEscapePattern = new Regex("\\x1B(?:\\[[0-?]*[ -/]*[@-~]|\\][^\\a]*(?:\\a|\\x1B\\\\))", RegexOptions.Compiled);
 
@@ -82,14 +87,20 @@ namespace NetOps.Workspace
             internal string LightColor { get; }
             internal string DarkColor { get; }
         }
-        public TerminalView(string command, string workingDirectory, string title = "Terminal", string host = "", string group = "ACLI", string deviceDescription = "")
+        public TerminalView(string command, string workingDirectory, string title = "Terminal", string host = "", string group = "ACLI", string deviceDescription = "", bool rawTerminal = false)
         {
-            hpArubaPagerCompatibility = TerminalDeviceBehavior.UsesHpArubaPagerCompatibility(deviceDescription);
-            vossCommandRedrawCompaction = TerminalDeviceBehavior.UsesVossCommandRedrawCompaction(deviceDescription);
-            buffer = new TerminalBuffer(hpArubaPagerCompatibility, vossCommandRedrawCompaction);
+            this.rawTerminal = rawTerminal;
+            hpArubaPagerCompatibility = !rawTerminal && TerminalDeviceBehavior.UsesHpArubaPagerCompatibility(deviceDescription);
+            vossCommandRedrawCompaction = !rawTerminal && TerminalDeviceBehavior.UsesVossCommandRedrawCompaction(deviceDescription);
+            buffer = new TerminalBuffer(hpArubaPagerCompatibility, vossCommandRedrawCompaction, !rawTerminal);
             InitializeComponent();
             InitializeTrafficLog(title, host, group);
-            Screen.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(Screen_KeyDown), true);
+            // Handle terminal keys on the complete view instead of only on the
+            // read-only RichTextBox. WPF may move keyboard focus to an embedded
+            // scroll viewer or adornment; Backspace does not produce TextInput
+            // and was therefore lost whenever Screen itself was not the focused
+            // route element.
+            AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(Screen_KeyDown), true);
             Screen.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(Screen_ScrollChanged));
             resizeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
             resizeTimer.Tick += (_, __) => { resizeTimer.Stop(); ResizeTerminalToView(); };
@@ -106,8 +117,8 @@ namespace NetOps.Workspace
                     vtDiagnosticLog.CaptureReceived(value, lastColumns, lastRows, buffer.CursorLine, buffer.CursorColumn);
                 }
                 RequestRender();
-                ObserveInitialConnection(value);
-                ObservePastePrompt(value);
+                if (!rawTerminal) ObserveInitialConnection(value);
+                if (!rawTerminal) ObservePastePrompt(value);
                 trafficLog.Capture("RX", value);
                 var now = Environment.TickCount64;
                 if (now - Interlocked.Read(ref lastActivityTick) > 200)
@@ -187,7 +198,9 @@ namespace NetOps.Workspace
             var backgroundColor = background?.Color ?? Color.FromRgb(0x11,0x13,0x18);
             var lightTheme = (backgroundColor.R + backgroundColor.G + backgroundColor.B) > 420;
             EnsureTerminalStyleCache();
-            var highlightRules = cachedHighlightRules;
+            // Native ConPTY deliberately reflects the client output without
+            // NetOps keyword/device highlighting.
+            var highlightRules = rawTerminal ? Array.Empty<CachedHighlightRule>() : cachedHighlightRules;
             var snapshot = buffer.SnapshotStyled();
             var cursorLine = buffer.CursorLine;
             var lineKeys = snapshot.Select((line, index) => LineKey(line, index == cursorLine)).ToList();
@@ -539,8 +552,10 @@ namespace NetOps.Workspace
         private void Screen_KeyDown(object sender, KeyEventArgs e)
         {
             string input = null;
+            if (e.Key == Key.Back)
+                vtDiagnosticLog.CaptureEvent("KEY", $"Backspace captured; source={e.OriginalSource?.GetType().Name ?? "unknown"}; modifiers={Keyboard.Modifiers}; sending=0x7F");
             if (e.Key == Key.F && (Keyboard.Modifiers & ModifierKeys.Control) != 0) { OpenSearch(); e.Handled = true; return; }
-            if (Keyboard.Modifiers == ModifierKeys.None &&
+            if (!rawTerminal && Keyboard.Modifiers == ModifierKeys.None &&
                 (e.Key == Key.Q || e.Key == Key.Space || e.Key == Key.Enter) &&
                 buffer.TryDismissPager(e.Key != Key.Q))
             {
@@ -578,11 +593,9 @@ namespace NetOps.Workspace
                 e.Handled = true;
                 return;
             }
-            // ACLI's own line editor uses CTRL-H (0x08). Once ACLI has opened the
-            // device connection, however, transparent/send-to-host mode forwards
-            // the key unchanged and network CLIs normally expect DEL (0x7f).
-            // Keeping those two paths separate restores Backspace on VOSS/Fabric
-            // Engine and transparent sessions without breaking ACLI's local editor.
+            // ACLI's interactive line editor expects the VT erase character DEL
+            // (0x7f). CTRL-H (0x08) is accepted by some shells, but current ACLI
+            // leaves it in the input stream without editing the command line.
             input ??= e.Key switch { Key.Space => " ", Key.Enter => "\r", Key.Back => BackspaceInput(), Key.Tab => "\t", Key.Escape => "\x1b", Key.Up => "\x1b[A", Key.Down => "\x1b[B", Key.Right => "\x1b[C", Key.Left => "\x1b[D", Key.Home => "\x1b[H", Key.End => "\x1b[F", Key.Delete => "\x1b[3~", Key.PageUp => "\x1b[5~", Key.PageDown => "\x1b[6~", Key.F1 => "\x1bOP", Key.F2 => "\x1bOQ", Key.F3 => "\x1bOR", Key.F4 => "\x1bOS", _ => null };
             if (input != null)
             {
@@ -593,7 +606,7 @@ namespace NetOps.Workspace
                 e.Handled = true;
             }
         }
-        private string BackspaceInput() => initialConnectionEstablished ? "\x7f" : "\x08";
+        private static string BackspaceInput() => "\x7f";
         private void TrackInteractiveInput(Key key, string input)
         {
             if (key == Key.Enter || key == Key.Escape) { interactiveInput.Clear(); return; }
@@ -624,7 +637,7 @@ namespace NetOps.Workspace
 
             // The characters have already been echoed by ACLI. Remove them from
             // its input line and let NetOps continue its retained paste queue.
-            RouteInput(new string('\x08', interactiveInput.Length));
+            RouteInput(new string('\x7f', interactiveInput.Length));
             interactiveInput.Clear();
             _ = RunPasteChunksAsync(chunks, true);
             return true;
@@ -884,6 +897,7 @@ namespace NetOps.Workspace
             {
                 if (!Clipboard.ContainsText()) return;
                 var text = Clipboard.GetText();
+                if (rawTerminal) { ResumeFollowingOutput(); RouteInput(text.Replace("\r\n", "\r").Replace("\n", "\r")); return; }
                 if (AppSettings.Load().StripTerminalPromptsOnPaste) text = StripPromptsFromPastedText(text);
                 var chunks = TerminalPasteText.CreateTransmissionChunks(text);
                 if (chunks.Length == 0) return;
@@ -945,12 +959,43 @@ namespace NetOps.Workspace
             lock (pastePromptSync)
             {
                 pastePromptOutput = "";
+                pastePromptLastOutputUtc = DateTime.UtcNow;
                 pastePromptWaiter = new System.Threading.Tasks.TaskCompletionSource<string>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
                 return pastePromptWaiter.Task;
             }
         }
         private async System.Threading.Tasks.Task<string> WaitForPastePromptAsync(System.Threading.Tasks.Task<string> promptTask, CancellationToken cancellationToken)
         {
+            // Once ACLI is connected it forwards input transparently to the device.
+            // Prompts in that mode are vendor-specific and cannot all be recognized
+            // reliably. Treat a short quiet period as an implicit prompt instead of
+            // pausing the complete clipboard paste. The quiet timer is refreshed for
+            // every received chunk, so commands that still produce output are not
+            // overrun by the following line.
+            if (initialConnectionEstablished)
+            {
+                var quietPeriod = TimeSpan.FromMilliseconds(750);
+                while (true)
+                {
+                    var quietTask = System.Threading.Tasks.Task.Delay(quietPeriod, cancellationToken);
+                    var quietCompleted = await System.Threading.Tasks.Task.WhenAny(promptTask, quietTask);
+                    if (quietCompleted == promptTask) return await promptTask;
+
+                    lock (pastePromptSync)
+                    {
+                        if (!ReferenceEquals(pastePromptWaiter?.Task, promptTask))
+                            return pastePromptOutput;
+                        if (DateTime.UtcNow - pastePromptLastOutputUtc < quietPeriod)
+                            continue;
+
+                        var bufferedOutput = pastePromptOutput;
+                        pastePromptWaiter = null;
+                        pastePromptOutput = "";
+                        return bufferedOutput;
+                    }
+                }
+            }
+
             var timeoutTask = System.Threading.Tasks.Task.Delay(TimeSpan.FromMinutes(10), cancellationToken);
             var completed = await System.Threading.Tasks.Task.WhenAny(promptTask, timeoutTask);
             if (completed == promptTask) return await promptTask;
@@ -973,6 +1018,7 @@ namespace NetOps.Workspace
             {
                 if (pastePromptWaiter == null) return;
                 pastePromptOutput += value;
+                pastePromptLastOutputUtc = DateTime.UtcNow;
                 if (pastePromptOutput.Length > 4096)
                     pastePromptOutput = pastePromptOutput.Substring(pastePromptOutput.Length - 4096);
                 if (!OutputEndsWithTerminalPrompt(pastePromptOutput) && !OutputEndsWithInteractionPrompt(pastePromptOutput)) return;

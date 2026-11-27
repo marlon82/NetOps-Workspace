@@ -1,5 +1,6 @@
 using NetOps.Workspace.Services;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace NetOps.Workspace
@@ -28,7 +29,7 @@ namespace NetOps.Workspace
         }
 
         private void ApplyEnglish() => Apply(
-            "What's new / changed / fixed in 3.4.0 Build 11", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
+            "What's new / changed / fixed in 3.4.0 Build 14", "The key changes in this build.", "WHAT'S NEW", "CHANGED", "FIXED", "Got it",
             new[]
             {
                 Card("Py", "Python scripting engine", "Manage and run Python scripts from selected sessions. Session data is passed as JSON; credential access is declared by the script and requires confirmation for every run. The optional Python runtime is installed separately."),
@@ -59,7 +60,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplyGerman() => Apply(
-            "Neu / geändert / behoben in 3.4.0 Build 11", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
+            "Neu / geändert / behoben in 3.4.0 Build 14", "Die wichtigsten Änderungen dieser Build-Version.", "NEU", "GEÄNDERT", "BEHOBEN", "Verstanden",
             new[]
             {
                 Card("Py", "Python-Scripting-Engine", "Python-Scripts lassen sich fuer ausgewaehlte Sessions verwalten und starten. Sessiondaten werden als JSON uebergeben; der Zugriff auf Zugangsdaten muss deklariert und bei jedem Lauf bestaetigt werden. Die optionale Python-Runtime wird separat installiert."),
@@ -90,7 +91,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplyFrench() => Apply(
-            "Nouveautés / modifications / corrections dans 3.4.0 Build 11", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
+            "Nouveautés / modifications / corrections dans 3.4.0 Build 14", "Les principales modifications de cette version.", "NOUVEAUTÉS", "MODIFIÉ", "CORRIGÉ", "Compris",
             new[]
             {
                 Card("Py", "Moteur de scripts Python", "Gerez et executez des scripts Python pour les sessions selectionnees. Les donnees sont transmises en JSON et l'acces aux identifiants exige une confirmation a chaque execution. Le runtime Python reste separe."),
@@ -121,7 +122,7 @@ namespace NetOps.Workspace
             });
 
         private void ApplySpanish() => Apply(
-            "Novedades / cambios / correcciones en 3.4.0 Build 11", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
+            "Novedades / cambios / correcciones en 3.4.0 Build 14", "Los cambios principales de esta compilación.", "NOVEDADES", "CAMBIADO", "CORREGIDO", "Entendido",
             new[]
             {
                 Card("Py", "Motor de scripts Python", "Administra y ejecuta scripts Python para las sesiones seleccionadas. Los datos se entregan como JSON y el acceso a credenciales requiere confirmacion en cada ejecucion. El runtime de Python se instala por separado."),
@@ -156,6 +157,42 @@ namespace NetOps.Workspace
         private void Apply(string title, string intro, string added, string changed, string fixedHeading, string close,
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
+            title = title.Replace("Build 14", "Build 17").Replace("Build 15", "Build 17").Replace("Build 16", "Build 17");
+            var build15New = LocalizationService.Language switch
+            {
+                "de" => Card("\uE756", "Integrated-Terminal auf nativem ConPTY", "Das Integrated-Terminal verwendet jetzt den neuen nativen ConPTY-Host und startet ACLI mit Ziel, Port und Zugangsdaten. Name, Icon und Terminal-Arbeitsbereich bleiben erhalten."),
+                "fr" => Card("\uE756", "Terminal intégré sur ConPTY natif", "Le terminal Integrated utilise maintenant le nouvel hôte ConPTY natif et exécute ACLI avec l'hôte, le port et les identifiants, tout en conservant son nom et son icône."),
+                "es" => Card("\uE756", "Terminal integrado sobre ConPTY nativo", "El terminal Integrated usa ahora el nuevo host ConPTY nativo y ejecuta ACLI con host, puerto y credenciales, conservando su nombre e icono."),
+                _ => Card("\uE756", "Integrated terminal on native ConPTY", "The Integrated terminal now uses the new native ConPTY host and starts ACLI with the session host, port and credentials while retaining its established name, icon and workspace.")
+            };
+            var build15Changed = LocalizationService.Language switch
+            {
+                "de" => Card("T", "Live-Fortschritt bei TFTP-Transfers", "Der integrierte TFTP-Server zeigt jetzt übertragene Bytes, Gesamtgröße, Prozentwert und Status in einer laufend aktualisierten Aktivitätszeile."),
+                "fr" => Card("T", "Progression TFTP en direct", "Le serveur TFTP intégré affiche maintenant les octets transférés, la taille totale, le pourcentage et l'état dans une seule ligne actualisée."),
+                "es" => Card("T", "Progreso TFTP en directo", "El servidor TFTP integrado muestra ahora bytes transferidos, tamaño total, porcentaje y estado en una sola fila actualizada continuamente."),
+                _ => Card("T", "Live TFTP transfer progress", "The integrated TFTP server now shows transferred bytes, total size, percentage and status in one continuously updated activity row.")
+            };
+            var build16Changed = LocalizationService.Language switch
+            {
+                "de" => Card("\uE8B7", "Ordner per Doppelklick öffnen", "Ein Doppelklick auf einen Ordner im Session-Baum klappt ihn jetzt direkt auf oder zu. Der konfigurierte Doppelklick für Sessions bleibt unverändert."),
+                "fr" => Card("\uE8B7", "Ouvrir les dossiers par double-clic", "Un double-clic sur un dossier de l'arborescence des sessions le développe ou le réduit. L'action configurée pour les sessions reste inchangée."),
+                "es" => Card("\uE8B7", "Abrir carpetas con doble clic", "Al hacer doble clic en una carpeta del árbol de sesiones, ahora se expande o contrae. La acción configurada para las sesiones no cambia."),
+                _ => Card("\uE8B7", "Double-click folders to expand", "Double-clicking a folder in the session tree now expands or collapses it directly. The configured double-click action for sessions remains unchanged.")
+            };
+            var build17Changed = LocalizationService.Language switch
+            {
+                "de" => Card("\uE7C5", "Einzeilige Terminal-Tab-Leiste", "Auch bei vielen offenen Sessions bleiben die Tabs des Integrated-Terminals in einer Zeile. Feste Pfeiltasten rechts navigieren durch verdeckte Tabs. Die Aktivitätsanzeige blinkt jetzt deutlich langsamer und ruhiger."),
+                "fr" => Card("\uE7C5", "Barre d'onglets du terminal sur une seule ligne", "Même avec de nombreuses sessions ouvertes, les onglets du terminal intégré restent sur une seule ligne. Des boutons fléchés fixes à droite permettent de parcourir les onglets masqués. L'indication d'activité clignote désormais plus lentement."),
+                "es" => Card("\uE7C5", "Barra de pestañas del terminal en una sola línea", "Incluso con muchas sesiones abiertas, las pestañas del terminal integrado permanecen en una sola línea. Los botones de flecha fijos de la derecha permiten navegar por las pestañas ocultas. El indicador de actividad ahora parpadea más despacio."),
+                _ => Card("\uE7C5", "Single-row terminal tab bar", "Even with many open sessions, Integrated Terminal tabs remain in one row. Fixed arrow buttons on the right navigate through hidden tabs. The activity indication now blinks more slowly and calmly.")
+            };
+            var build17Fixed = LocalizationService.Language switch
+            {
+                "de" => Card("\uE8A7", "Neue Terminal-Tabs sofort sichtbar", "Neu geöffnete oder ausgewählte Terminal-Tabs werden automatisch vollständig in den sichtbaren Bereich der Tab-Leiste gescrollt."),
+                "fr" => Card("\uE8A7", "Nouveaux onglets du terminal immédiatement visibles", "Les onglets du terminal nouvellement ouverts ou sélectionnés défilent automatiquement jusqu'à être entièrement visibles dans la barre d'onglets."),
+                "es" => Card("\uE8A7", "Nuevas pestañas del terminal visibles de inmediato", "Las pestañas del terminal recién abiertas o seleccionadas se desplazan automáticamente hasta quedar completamente visibles en la barra."),
+                _ => Card("\uE8A7", "New terminal tabs are immediately visible", "Newly opened or selected terminal tabs automatically scroll fully into view in the tab bar.")
+            };
             Title = title;
             Heading.Text = title;
             Intro.Text = intro;
@@ -163,9 +200,9 @@ namespace NetOps.Workspace
             ChangedHeading.Text = changed;
             FixedHeading.Text = fixedHeading;
             CloseButton.Content = close;
-            NewItems.ItemsSource = newItems;
-            ChangedItems.ItemsSource = changedItems;
-            FixedItems.ItemsSource = fixedItems;
+            NewItems.ItemsSource = new[] { build15New }.Concat(newItems).ToList();
+            ChangedItems.ItemsSource = new[] { build17Changed, build16Changed, build15Changed }.Concat(changedItems).ToList();
+            FixedItems.ItemsSource = new[] { build17Fixed }.Concat(fixedItems).ToList();
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

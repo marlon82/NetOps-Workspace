@@ -92,7 +92,14 @@ namespace NetOps.Workspace
                         ShowProgress();
                         status.Text = LocalizationService.Text("Connecting to the Linux server…");
                         using var remote = await SshRelaySetupTransport.ConnectAsync(device, user.Text.Trim(), sshPassword.Password, pin => Dispatcher.Invoke(() =>
-                            MessageBox.Show(this, LocalizationService.Text("Verify this SSH host-key fingerprint against the Linux server before continuing.") + "\n\n" + device.Host + "\n" + pin, LocalizationService.Text("Verify SSH host key"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes), stop.Token);
+                            ModernMessageWindow.Confirm(
+                                this,
+                                LocalizationService.Text("Verify SSH host key"),
+                                LocalizationService.Text("Verify this SSH host-key fingerprint against the Linux server before continuing.")
+                                + "\n\n" + LocalizationService.Text("Server") + "\n" + device.Host
+                                + "\n\n" + LocalizationService.Text("SHA-256 fingerprint") + "\n" + pin,
+                                LocalizationService.Text("Trust and continue"),
+                                ModernMessageKind.Question)), stop.Token);
                         var profile = await RelaySetupService.InstallAsync(request, remote,
                             new Progress<string>(message => { status.Text = message; ShowProgress(); }), stop.Token,
                             uploadProgress: new Progress<int>(SetProgress));

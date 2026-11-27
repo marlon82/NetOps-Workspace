@@ -11,7 +11,7 @@ class NetOpsCliError(RuntimeError):
 
 
 class NetOpsCli:
-    def __init__(self, session, connect_timeout=20, command_timeout=30, quiet_time=0.45,
+    def __init__(self, session, connect_timeout=90, command_timeout=30, quiet_time=0.45,
                  accept_unknown_host_keys=True):
         if not session.get("host"):
             raise ValueError("Session host is missing.")
@@ -24,6 +24,9 @@ class NetOpsCli:
         except ImportError as error:
             raise NetOpsCliError("Paramiko is missing. Install or reinstall the NetOps Python Runtime.") from error
         self.session = session
+        self._paramiko = paramiko
+        self._connect_timeout = connect_timeout
+        self._accept_unknown_host_keys = accept_unknown_host_keys
         self.command_timeout = float(command_timeout)
         self.quiet_time = max(float(quiet_time), 0.1)
         self.client = paramiko.SSHClient()
@@ -137,8 +140,11 @@ class NetOpsCli:
         name = self._scp_name(posixpath.basename(remote_path) or os.path.basename(local_path))
         size = os.path.getsize(local_path)
         channel = None
+        transfer_client = None
         try:
-            channel = self.client.get_transport().open_session()
+            transfer_client = self._new_transfer_client()
+            channel = transfer_client.get_transport().open_session()
+            channel.settimeout(max(float(self._connect_timeout), 120.0))
             channel.exec_command("scp -t " + shlex.quote(remote_path))
             self._scp_ack(channel, "starting upload")
             channel.sendall("C0644 {0} {1}\n".format(size, name).encode("utf-8"))
@@ -162,18 +168,29 @@ class NetOpsCli:
             raise NetOpsCliError("SCP upload failed ({0} -> {1}): {2}".format(local_path, remote_path, error)) from error
         finally:
             if channel is not None:
-                channel.close()
+                try:
+                    channel.close()
+                except (EOFError, OSError):
+                    pass
+            if transfer_client is not None:
+                try:
+                    transfer_client.close()
+                except (EOFError, OSError):
+                    pass
 
     def scp_download(self, remote_path, local_path, progress=None, create_directories=True):
         """Download one file with the SCP protocol through NetOps' effective route."""
         remote_path = self._remote_path(remote_path)
         local_path = os.path.abspath(os.fspath(local_path))
         channel = None
+        transfer_client = None
         try:
             parent = os.path.dirname(local_path)
             if create_directories and parent:
                 os.makedirs(parent, exist_ok=True)
-            channel = self.client.get_transport().open_session()
+            transfer_client = self._new_transfer_client()
+            channel = transfer_client.get_transport().open_session()
+            channel.settimeout(max(float(self._connect_timeout), 120.0))
             channel.exec_command("scp -f " + shlex.quote(remote_path))
             channel.sendall(b"\x00")
             header = self._scp_line(channel)
@@ -208,7 +225,29 @@ class NetOpsCli:
             raise NetOpsCliError("SCP download failed ({0} -> {1}): {2}".format(remote_path, local_path, error)) from error
         finally:
             if channel is not None:
-                channel.close()
+                try:
+                    channel.close()
+                except (EOFError, OSError):
+                    pass
+            if transfer_client is not None:
+                try:
+                    transfer_client.close()
+                except (EOFError, OSError):
+                    pass
+
+    def _new_transfer_client(self):
+        """Open a dedicated SSH connection while the interactive CLI shell remains active."""
+        client = self._paramiko.SSHClient()
+        if self._accept_unknown_host_keys:
+            client.set_missing_host_key_policy(self._paramiko.AutoAddPolicy())
+        else:
+            client.load_system_host_keys()
+            client.set_missing_host_key_policy(self._paramiko.RejectPolicy())
+        session = self.session
+        client.connect(session.get("connectHost") or session["host"], port=int(session.get("connectPort") or session.get("port") or 22),
+                       username=session["username"], password=session["password"], look_for_keys=False, allow_agent=False,
+                       timeout=self._connect_timeout, banner_timeout=self._connect_timeout, auth_timeout=self._connect_timeout)
+        return client
 
     @staticmethod
     def _scp_name(value):

@@ -23,9 +23,11 @@ namespace NetOps.Workspace
         {
             var panel = terminalLoggingPanel = new StackPanel { Margin = new Thickness(0, 24, 0, 0) };
             panel.Children.Add(new TextBlock { Text = LocalizationService.Text("TERMINAL LOGGING"), Style = (Style)FindResource("Caption"), Margin = new Thickness(0, 0, 0, 12) });
+            automaticTerminalLog.Style = (Style)FindResource("ModernToggleCheckBox");
             automaticTerminalLog.Content = LocalizationService.Text("Automatically log integrated terminal sessions"); automaticTerminalLog.IsChecked = settings.TerminalLoggingEnabled;
             terminalLogRoot.Text = settings.TerminalLogDirectory; terminalLogPattern.Text = settings.TerminalLogPattern;
             panel.Children.Add(automaticTerminalLog);
+            terminalVtDiagnosticLog.Style = (Style)FindResource("ModernToggleCheckBox");
             terminalVtDiagnosticLog.Content = LocalizationService.Text("Record VT terminal diagnostics");
             terminalVtDiagnosticLog.IsChecked = settings.TerminalVtDiagnosticLoggingEnabled;
             terminalVtDiagnosticLog.Margin = new Thickness(0, 10, 0, 0);
@@ -35,7 +37,7 @@ namespace NetOps.Workspace
                 Text = LocalizationService.Text("For troubleshooting only. Records received VT control sequences, terminal geometry, pager actions and cursor state in a separate .vttrace file. Keyboard input and passwords are not recorded. Device output can still contain sensitive information."),
                 Foreground = (System.Windows.Media.Brush)FindResource("SecondaryBrush"),
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(26, 5, 0, 0)
+                Margin = new Thickness(51, 5, 0, 0)
             });
             void Label(string text) => panel.Children.Add(new TextBlock { Text = LocalizationService.Text(text), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 6) });
             Label("Log directory"); panel.Children.Add(terminalLogRoot);
