@@ -28,9 +28,15 @@ namespace NetOps.Workspace
         private static DateTime cacheTime;
         private static readonly SemaphoreSlim discoveryGate = new SemaphoreSlim(1, 1);
         private bool loading;
+        private readonly string containingWindow;
 
-        public SerialLauncherWindow()
+        public SerialLauncherWindow() : this(null)
         {
+        }
+
+        public SerialLauncherWindow(string containingWindow)
+        {
+            this.containingWindow = containingWindow;
             InitializeComponent();
             ThemeWindowManager.Prepare(this);
             SourceInitialized += (_, __) => { ThemeWindowManager.Apply(this); TaskbarWindowIdentity.Set(this, "NetOps.Workspace.SerialLauncher"); };
@@ -138,7 +144,8 @@ namespace NetOps.Workspace
             if (!int.TryParse(baud, out var baudValue) || baudValue <= 0) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Serial Port Launcher"), LocalizationService.Format("ValidBaud"), ModernMessageKind.Warning); return; }
             var engine = AppSettings.Load().TerminalEngine;
             if (!await AcliSetupCoordinator.EnsureInstalledAsync(this)) return;
-            try { if (engine == "Integrated") IntegratedTerminalService.Open("ACLI Serial", port, "-n serial:" + port + "@" + baud, port); else AcliProcessArguments.StartConsoleZ("ACLI Serial", port, "-n serial:" + port + "@" + baud); Close(); }
+            var targetWindow = string.IsNullOrWhiteSpace(containingWindow) ? "ACLI Serial" : containingWindow;
+            try { if (engine == "Integrated") IntegratedTerminalService.Open(targetWindow, port, "-n serial:" + port + "@" + baud, port); else AcliProcessArguments.StartConsoleZ(targetWindow, port, "-n serial:" + port + "@" + baud); Close(); }
             catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Serial Port Launcher"), ex.Message, ModernMessageKind.Error); }
         }
         private void Cancel_Click(object sender, RoutedEventArgs e) => Close();

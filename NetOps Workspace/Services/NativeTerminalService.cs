@@ -9,7 +9,7 @@ namespace NetOps.Workspace.Services
     /// </summary>
     internal static class NativeTerminalService
     {
-        internal static void OpenAcli(string groupName, string title, string acliArguments, string logIdentity = null)
+        internal static void OpenAcli(string groupName, string title, string acliArguments, string logIdentity = null, string deviceDescription = null)
         {
             AcliSocketPreflight.EnsureAvailableMappings();
             try
@@ -29,7 +29,7 @@ namespace NetOps.Workspace.Services
 
             var command = AcliProcessArguments.Quote(perl) + " " + AcliProcessArguments.Quote(script)
                 + (string.IsNullOrWhiteSpace(acliArguments) ? string.Empty : " " + acliArguments);
-            IntegratedTerminalService.OpenRaw(groupName, title, command, folder, logIdentity);
+            IntegratedTerminalService.OpenRaw(groupName, title, command, folder, logIdentity, deviceDescription);
         }
 
         internal static void OpenSerial(string groupName, string title, string port, int baud) =>

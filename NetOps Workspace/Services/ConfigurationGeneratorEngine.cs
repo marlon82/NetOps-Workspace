@@ -59,6 +59,9 @@ namespace NetOps.Workspace.Services
         internal static string CommaSeparatedToLines(string value)
             => Regex.Replace(value ?? string.Empty, @"[ \t]*,[ \t]*", Environment.NewLine);
 
+        internal static string RemoveTabsAndTrailingWhitespace(string value)
+            => string.Join(Environment.NewLine, SplitLines(value).Select(line => line.Replace("\t", string.Empty).TrimEnd()));
+
         private static string RenderLine(string line, IReadOnlyList<IReadOnlyList<string>> columns, int row, IDictionary<string, long> counters)
         {
             var rendered = NamedCounter.Replace(line, match =>

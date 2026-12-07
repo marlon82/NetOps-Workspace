@@ -154,6 +154,9 @@ namespace NetOps.Workspace
                 SessionUser = SessionUser.Text,
                 SessionPassword = SessionPass.Password,
                 ImportProfiles = ImportProfiles.IsChecked == true,
+                ClearSessionsBeforeSync = (Profiles.SelectedItem as XiqProfile)?.ClearSessionsBeforeSync,
+                IgnoreDeviceFamilies = (Profiles.SelectedItem as XiqProfile)?.IgnoreDeviceFamilies,
+                IgnoredDeviceFamilies = (Profiles.SelectedItem as XiqProfile)?.IgnoredDeviceFamilies,
                 LastSyncUtc = (Profiles.SelectedItem as XiqProfile)?.LastSyncUtc
             };
         }

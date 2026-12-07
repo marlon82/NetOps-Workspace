@@ -560,7 +560,11 @@ namespace NetOps.Workspace.Services
                 var nextIndex = promptIndex + 1;
                 while (nextIndex < lines.Count && string.IsNullOrWhiteSpace(RunText(lines[nextIndex]))) nextIndex++;
                 var blankCount = nextIndex - promptIndex - 1;
-                if (blankCount < 3 || nextIndex >= lines.Count
+                // Even a single empty physical row is layout debris when ACLI
+                // redraws the exact same idle VOSS prompt on both sides. Recent
+                // ConPTY builds frequently advance by two rows during this repaint,
+                // which otherwise leaves one visible blank line after every Enter.
+                if (blankCount < 1 || nextIndex >= lines.Count
                     || !string.Equals(promptToken, VossPromptToken(RunText(lines[nextIndex])), StringComparison.Ordinal))
                     continue;
 

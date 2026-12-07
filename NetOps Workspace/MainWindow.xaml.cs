@@ -639,7 +639,7 @@ namespace NetOps.Workspace
         {
             if (nodes == null) return;
             var favorites = FavoriteSessionRepository.LoadLayout(repository.SessionRoot);
-            var originals = FlattenNodes(nodes).Where(node => !node.IsFolder && !node.IsFavoriteLink && !string.IsNullOrWhiteSpace(node.FilePath))
+            var originals = FlattenNodes(nodes).Where(node => !node.IsFavoriteLink && !string.IsNullOrWhiteSpace(node.FilePath))
                 .GroupBy(node => node.FilePath, StringComparer.OrdinalIgnoreCase).ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             var root = new SessionNode { Name = LocalizationService.Text("Favorites"), FilePath = "favorite://root", IsFolder = true, IsFavoriteFolder = true, IsExpanded = true };
             var folderNodes = favorites.Folders.ToDictionary(folder => folder.Id, folder => new SessionNode
@@ -669,14 +669,20 @@ namespace NetOps.Workspace
             nodes.Insert(0, root);
         }
 
-        private static SessionNode CloneFavoriteLink(SessionNode source) => new SessionNode
+        private static SessionNode CloneFavoriteLink(SessionNode source)
         {
-            Name = source.Name, FilePath = source.FilePath, Host = source.Host, Port = source.Port, HttpsPort = source.HttpsPort, WebProtocol = source.WebProtocol,
-            Protocol = source.Protocol, ProfileId = source.ProfileId, SnmpProfileId = source.SnmpProfileId,
-            DiscoverySshProfileId = source.DiscoverySshProfileId, SwitchType = source.SwitchType,
-            SoftwareVersion = source.SoftwareVersion, SysUptime = source.SysUptime, SysLocation = source.SysLocation,
-            ContainingWindow = source.ContainingWindow, DeviceIcon = source.DeviceIcon, IsFavoriteLink = true
-        }.WithResolvedRelay(source.ResolvedRelay);
+            var clone = new SessionNode
+            {
+                Name = source.Name, FilePath = source.FilePath, Host = source.Host, Port = source.Port, HttpsPort = source.HttpsPort, WebProtocol = source.WebProtocol,
+                Protocol = source.Protocol, ProfileId = source.ProfileId, SnmpProfileId = source.SnmpProfileId,
+                DiscoverySshProfileId = source.DiscoverySshProfileId, SwitchType = source.SwitchType,
+                SoftwareVersion = source.SoftwareVersion, SysUptime = source.SysUptime, SysLocation = source.SysLocation,
+                ContainingWindow = source.ContainingWindow, DeviceIcon = source.DeviceIcon, IsFolder = source.IsFolder,
+                IsExpanded = source.IsExpanded, IsFavoriteLink = true
+            }.WithResolvedRelay(source.ResolvedRelay);
+            foreach (var child in source.Children) clone.Children.Add(CloneFavoriteLink(child));
+            return clone;
+        }
 
         private void UpdateInventorySummary(IEnumerable<SessionNode> nodes)
         {
@@ -926,7 +932,7 @@ namespace NetOps.Workspace
             if (source.IsFavoriteFolder) return false;
             if (source.IsFavoriteSubfolder)
                 return !string.Equals(source.FavoriteFolderId, target.FavoriteFolderId, StringComparison.OrdinalIgnoreCase);
-            return !source.IsFolder && !string.IsNullOrWhiteSpace(source.FilePath) && File.Exists(source.FilePath);
+            return !string.IsNullOrWhiteSpace(source.FilePath) && (File.Exists(source.FilePath) || Directory.Exists(source.FilePath));
         }
 
         private void DropIntoFavorite(SessionNode source, SessionNode target)
@@ -1600,6 +1606,13 @@ namespace NetOps.Workspace
         {
             new QuickLaunchWindow().Show();
         }
+        private void QuickMenu_Click(object sender, RoutedEventArgs e)
+        {
+            if (QuickLaunchButton.ContextMenu == null) return;
+            QuickLaunchButton.ContextMenu.PlacementTarget = QuickLaunchButton;
+            QuickLaunchButton.ContextMenu.Placement = PlacementMode.Bottom;
+            QuickLaunchButton.ContextMenu.IsOpen = true;
+        }
         private void PingMonitor_Click(object sender,RoutedEventArgs e)=>PingMonitorWindow.ShowWindow(this);
         private void PortMonitor_Click(object sender,RoutedEventArgs e)=>PortMonitorWindow.ShowWindow(this);
         private void IpSubnetScanner_Click(object sender,RoutedEventArgs e)=>new IpSubnetScannerWindow().Show();
@@ -1678,20 +1691,9 @@ namespace NetOps.Workspace
             window.Show();
             window.Activate();
         }
-        private ConfigurationGeneratorWindow configGeneratorWindow;
         private void ConfigGenerator_Click(object sender, RoutedEventArgs e)
         {
-            if (configGeneratorWindow != null && configGeneratorWindow.IsVisible)
-            {
-                if (configGeneratorWindow.WindowState == WindowState.Minimized)
-                    configGeneratorWindow.WindowState = WindowState.Normal;
-                configGeneratorWindow.Activate();
-                return;
-            }
-
-            configGeneratorWindow = new ConfigurationGeneratorWindow();
-            configGeneratorWindow.Closed += (_, __) => configGeneratorWindow = null;
-            configGeneratorWindow.Show();
+            new ConfigurationGeneratorWindow().Show();
         }
         private void SerialLaunch_Click(object sender, RoutedEventArgs e) => new SerialLauncherWindow().Show();
         private void TerminalServers_Click(object sender, RoutedEventArgs e)
@@ -2294,11 +2296,13 @@ namespace NetOps.Workspace
 
         private void ContextAddFavorite_Click(object sender, RoutedEventArgs e)
         {
-            var paths = selectionOrder.Where(item => item != null && !item.IsFolder && !item.IsFavoriteLink).Select(item => item.FilePath).Where(File.Exists).ToList();
-            if (paths.Count == 0 && ContextNode(sender) is SessionNode node && !node.IsFolder && !node.IsFavoriteLink) paths.Add(node.FilePath);
+            var paths = selectionOrder.Where(item => item != null && !item.IsFavoriteLink)
+                .Select(item => item.FilePath).Where(path => File.Exists(path) || Directory.Exists(path)).ToList();
+            if (paths.Count == 0 && ContextNode(sender) is SessionNode node && !node.IsFavoriteLink
+                && (File.Exists(node.FilePath) || Directory.Exists(node.FilePath))) paths.Add(node.FilePath);
             FavoriteSessionRepository.Add(repository.SessionRoot, paths);
             LoadSessions(SearchBox.Text);
-            StatusText.Text = paths.Count == 1 ? "Added to favorites." : paths.Count + " sessions added to favorites.";
+            StatusText.Text = paths.Count == 1 ? "Added to favorites." : paths.Count + " items added to favorites.";
         }
 
         private void ContextRemoveFavorite_Click(object sender, RoutedEventArgs e)
@@ -2333,7 +2337,7 @@ namespace NetOps.Workspace
                 using var route = RelayOperationContext.ForHost(node.Host, node.FilePath);
                 var values = await Task.Run(() => SnmpTopologyDiscoveryService.DiscoverAsync(
                     SnmpTopologyDiscoveryService.ParseTargets(node.Host), new List<SnmpProfile> { assigned },
-                    progress, token, 0, null, SnmpTopologyDiscoveryService.ParseTargets(node.Host).ToDictionary(address => address.ToString(), _ => assigned.Id)));
+                    progress, token, 0, null, SnmpTopologyDiscoveryService.ParseTargets(node.Host).ToDictionary(address => address.ToString(), _ => assigned.Id), excludedAddresses: null, includeForwardingDatabase: true));
                 var refreshed = values.FirstOrDefault(value => string.Equals(value.Address, node.Host, StringComparison.OrdinalIgnoreCase)) ?? values.FirstOrDefault();
                 if (refreshed == null || !refreshed.SnmpReadable) throw new InvalidOperationException("The device did not answer with the assigned SNMP profile.");
                 refreshed.MatchedSnmpProfileId = assigned.Id;

@@ -14,6 +14,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.Win32;
+using System.Windows.Threading;
 
 namespace NetOps.Workspace
 {
@@ -25,6 +26,9 @@ namespace NetOps.Workspace
         private readonly ObservableCollection<TerminalTab> splitTabs = new ObservableCollection<TerminalTab>();
         private readonly ObservableCollection<TerminalSplitHeader> splitHeaders = new ObservableCollection<TerminalSplitHeader>();
         private readonly ObservableCollection<TerminalCommandButton> commands = new ObservableCollection<TerminalCommandButton>();
+        private readonly ObservableCollection<TerminalCommandBar> commandBars = new ObservableCollection<TerminalCommandBar>();
+        private TerminalCommandBar activeCommandBar;
+        private bool suppressCommandBarSelection;
         private TerminalLayout layout;
         private TerminalTab activeTab;
         private Point tabDragStart;
@@ -38,6 +42,7 @@ namespace NetOps.Workspace
         private bool suppressMultiCommandSelectionEvents;
         private double terminalZoomFontSize = 13d;
         private bool synchronizingZoom;
+        private readonly DispatcherTimer activityBlinkTimer;
         internal int ActiveSessionCount => tabs.Count(tab => tab.View.HasActiveSession);
 
         public TerminalWorkspaceWindow(string name)
@@ -54,8 +59,12 @@ namespace NetOps.Workspace
                 ThemeWindowManager.Apply(this);
                 TaskbarWindowIdentity.Set(this, "ACLI.SessionManager.IntegratedTerminal");
             };
-            foreach (var command in TerminalCommandButtonStore.Load()) commands.Add(command); CommandButtons.ItemsSource = commands;
-            Closed += (_, __) => { foreach (var tab in tabs) tab.View.Dispose(); IntegratedTerminalService.WorkspaceClosed(windowName, this); };
+            foreach (var bar in TerminalCommandButtonStore.LoadBars()) commandBars.Add(bar);
+            CommandBarSelector.ItemsSource = commandBars; CommandButtons.ItemsSource = commands; SelectCommandBar(commandBars.FirstOrDefault());
+            activityBlinkTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            activityBlinkTimer.Tick += (_, __) => { var now = DateTime.UtcNow; foreach (var tab in tabs) tab.UpdateActivityBlinking(now); };
+            activityBlinkTimer.Start();
+            Closed += (_, __) => { activityBlinkTimer.Stop(); foreach (var tab in tabs) tab.View.Dispose(); IntegratedTerminalService.WorkspaceClosed(windowName, this); };
             Closing += TerminalWorkspaceWindow_Closing;
         }
         private void TerminalWorkspaceWindow_Closing(object sender,CancelEventArgs e)
@@ -69,9 +78,9 @@ namespace NetOps.Workspace
 
         public void AddSession(string title, string command, string workingDirectory, string logIdentity = null, string deviceDescription = null, bool rawTerminal = false)
         {
-            var tab = new TerminalTab { Title = title, View = new TerminalView(command, workingDirectory, title, logIdentity, windowName, deviceDescription, rawTerminal), LogIdentity = logIdentity, Started = DateTime.Now };
+            var tab = new TerminalTab { Title = title, View = new TerminalView(command, workingDirectory, title, logIdentity, windowName, deviceDescription, rawTerminal), LogIdentity = logIdentity, DeviceDescription = deviceDescription, Started = DateTime.Now };
             tab.View.SetZoom(terminalZoomFontSize);
-            tab.View.Activity += () => Dispatcher.BeginInvoke(new Action(() => { if (!IsVisibleTab(tab)) tab.HasActivity = true; }));
+            tab.View.Activity += () => Dispatcher.BeginInvoke(new Action(() => { if (!IsVisibleTab(tab)) tab.MarkActivity(); }));
             tab.View.Activated += () => Dispatcher.BeginInvoke(new Action(() => SetActive(tab)));
             tab.View.TrafficLoggingChanged += () => Dispatcher.BeginInvoke(new Action(UpdateTrafficLoggingUi));
             tab.View.SearchRequested += () => Dispatcher.BeginInvoke(new Action(ShowSearch));
@@ -85,7 +94,7 @@ namespace NetOps.Workspace
             if (!IsVisible) Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate();
         }
 
-        private void SetActive(TerminalTab tab) { MultiCommandPopup.IsOpen=false;var changed=!ReferenceEquals(activeTab,tab);activeTab = tab; foreach (var item in tabs) item.IsActive = ReferenceEquals(item, tab); if (tab != null) {tab.HasActivity = false;if(changed)tab.View.FollowLatestOutput();} CurrentLogButton.Visibility = tab != null && AcliSessionLogService.IsEnabled(out _) ? Visibility.Visible : Visibility.Collapsed; UpdateZoomDisplay(); UpdateTrafficLoggingUi(); if (ToolbarSearchPanel.Visibility == Visibility.Visible) UpdateToolbarSearch(); }
+        private void SetActive(TerminalTab tab) { MultiCommandPopup.IsOpen=false;var changed=!ReferenceEquals(activeTab,tab);activeTab = tab; foreach (var item in tabs) item.IsActive = ReferenceEquals(item, tab); if (tab != null) {tab.HasActivity = false;if(changed){tab.View.FollowLatestOutput();SelectCommandBarFor(tab);}} CurrentLogButton.Visibility = tab != null && AcliSessionLogService.IsEnabled(out _) ? Visibility.Visible : Visibility.Collapsed; UpdateZoomDisplay(); UpdateTrafficLoggingUi(); if (ToolbarSearchPanel.Visibility == Visibility.Visible) UpdateToolbarSearch(); }
         private void ZoomOut_Click(object sender,RoutedEventArgs e){activeTab?.View.ChangeZoom(-1);activeTab?.View.ActivateTerminal();}
         private void ZoomIn_Click(object sender,RoutedEventArgs e){activeTab?.View.ChangeZoom(1);activeTab?.View.ActivateTerminal();}
         private void SynchronizeZoom(TerminalView source)
@@ -108,6 +117,21 @@ namespace NetOps.Workspace
         private ScrollViewer TerminalTabHeaderScrollViewer => Tabs.Template.FindName("TerminalTabHeaderScrollViewer", Tabs) as ScrollViewer;
         private Button PreviousTerminalTabsButton => Tabs.Template.FindName("PreviousTerminalTabsButton", Tabs) as Button;
         private Button NextTerminalTabsButton => Tabs.Template.FindName("NextTerminalTabsButton", Tabs) as Button;
+        private void NewTerminalTab_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.ContextMenu == null) return;
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.Placement = PlacementMode.Bottom;
+            button.ContextMenu.IsOpen = true;
+        }
+        private void TerminalQuickLaunch_Click(object sender, RoutedEventArgs e) => new QuickLaunchWindow(windowName) { Owner = this }.Show();
+        private void TerminalSerialLauncher_Click(object sender, RoutedEventArgs e) => new SerialLauncherWindow(windowName) { Owner = this }.Show();
+        private void TerminalServersLauncher_Click(object sender, RoutedEventArgs e)
+        {
+            var window = new TerminalServersWindow { Owner = this };
+            window.UseContainingWindow(windowName);
+            window.Show();
+        }
         private void PreviousTerminalTabs_Click(object sender, RoutedEventArgs e) => ScrollTerminalTabs(-1);
         private void NextTerminalTabs_Click(object sender, RoutedEventArgs e) => ScrollTerminalTabs(1);
         private void ScrollTerminalTabs(int direction)
@@ -556,7 +580,29 @@ namespace NetOps.Workspace
             if (sender is MenuItem item && ItemsControl.ItemsControlFromItemContainer(item) is ContextMenu menu && menu.PlacementTarget is FrameworkElement target) return target.Tag as TerminalCommandButton;
             return null;
         }
-        private void SaveCommands() { try { TerminalCommandButtonStore.Save(commands); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Unexpected error"), ex.Message, ModernMessageKind.Error); } }
+        private void SaveCommands() { try { if (activeCommandBar != null) activeCommandBar.Buttons = commands.ToList(); TerminalCommandButtonStore.SaveBars(commandBars); } catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Unexpected error"), ex.Message, ModernMessageKind.Error); } }
+        private void CommandBarSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!suppressCommandBarSelection && CommandBarSelector.SelectedItem is TerminalCommandBar bar) SelectCommandBar(bar);
+        }
+        private void SelectCommandBar(TerminalCommandBar bar)
+        {
+            if (bar == null) return;
+            activeCommandBar = bar; commands.Clear(); foreach (var command in bar.Buttons ?? new List<TerminalCommandButton>()) commands.Add(command);
+            suppressCommandBarSelection = true; CommandBarSelector.SelectedItem = bar; suppressCommandBarSelection = false;
+        }
+        private void SelectCommandBarFor(TerminalTab tab)
+        {
+            var match = TerminalCommandBarPolicy.Match(commandBars, tab?.DeviceDescription, tab?.Title);
+            if (match != null) SelectCommandBar(match);
+        }
+        private void ManageCommandBars_Click(object sender, RoutedEventArgs e)
+        {
+            SaveCommands(); var selectedId = activeCommandBar?.Id; var dialog = new TerminalCommandBarManagerWindow { Owner = this }; dialog.ShowDialog();
+            commandBars.Clear(); foreach (var bar in TerminalCommandButtonStore.LoadBars()) commandBars.Add(bar);
+            SelectCommandBar(commandBars.FirstOrDefault(bar => bar.Id == selectedId) ?? commandBars.FirstOrDefault());
+            if (activeTab != null) SelectCommandBarFor(activeTab);
+        }
 
         private void CloseSpecificTab_Click(object sender, RoutedEventArgs e) { e.Handled = true; if (sender is not Button button || button.Tag is not TerminalTab tab) return; splitTabs.Remove(tab); tab.View.Dispose(); tabs.Remove(tab); if (ReferenceEquals(activeTab, tab)) SetActive(tabs.FirstOrDefault()); if (layout != TerminalLayout.Single) UpdateSplitTabs(); EmptyText.Visibility = tabs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;UpdateMultiCommandUi(true); }
         internal void RefreshTerminalThemes() { foreach (var tab in tabs) tab.View.RefreshTheme(); }

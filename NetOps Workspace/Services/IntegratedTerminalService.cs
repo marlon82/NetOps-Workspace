@@ -23,16 +23,16 @@ namespace NetOps.Workspace.Services
         {
             // "Integrated" is the stable user-facing name. Its implementation is
             // now the raw ConPTY host with ACLI as the connection process.
-            NativeTerminalService.OpenAcli(groupName, title, acliArguments, logIdentity);
+            NativeTerminalService.OpenAcli(groupName, title, acliArguments, logIdentity, deviceDescription);
         }
 
-        internal static void OpenRaw(string groupName, string title, string command, string workingDirectory, string logIdentity = null)
+        internal static void OpenRaw(string groupName, string title, string command, string workingDirectory, string logIdentity = null, string deviceDescription = null)
         {
             var windowName = string.IsNullOrWhiteSpace(groupName) ? "ACLI" : groupName.Trim();
             Application.Current.Dispatcher.Invoke(() =>
             {
                 if (!windows.TryGetValue(windowName, out var window) || !window.IsLoaded) { window = new TerminalWorkspaceWindow(windowName); windows[windowName] = window; }
-                window.AddSession(title, command, workingDirectory, logIdentity, rawTerminal: true);
+                window.AddSession(title, command, workingDirectory, logIdentity, deviceDescription, rawTerminal: true);
             });
         }
 

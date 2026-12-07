@@ -105,6 +105,7 @@ namespace NetOps.Workspace
         private void EditAcliIni_Click(object sender, RoutedEventArgs e) { new AcliIniEditorWindow { Owner = this }.ShowDialog(); AcliIniPathText.Text = AcliIniService.UserFilePath; }
         private void EditTerminalColors_Click(object sender,RoutedEventArgs e)=>new TerminalPaletteWindow{Owner=this}.ShowDialog();
         private void EditTerminalRules_Click(object sender,RoutedEventArgs e)=>new TerminalHighlightRulesWindow{Owner=this}.ShowDialog();
+        private void ManageTerminalButtonBars_Click(object sender,RoutedEventArgs e)=>new TerminalCommandBarManagerWindow{Owner=this}.ShowDialog();
         private void EditAliases_Click(object sender,RoutedEventArgs e)=>new AcliAliasWindow{Owner=this}.ShowDialog();
         private async void RefreshAcli_Click(object sender, RoutedEventArgs e) => await RefreshAcliAsync(true);
         private async Task RefreshAcliAsync(bool online)

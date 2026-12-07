@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace NetOps.Workspace
 {
@@ -20,11 +21,25 @@ namespace NetOps.Workspace
         public ConfigurationGeneratorWindow()
         {
             InitializeComponent();
+            ApplyConfigurationGeneratorIcon();
             ThemeWindowManager.Prepare(this);
             SourceInitialized += (_, __) => { ThemeWindowManager.Apply(this); TaskbarWindowIdentity.Set(this, "NetOps.Workspace.ConfigurationGenerator"); };
             VariableColumns.ItemsSource = columns;
             columns.Add(new VariableColumn(1, string.Join(Environment.NewLine, Enumerable.Range(1, 7))));
             Loaded += (_, __) => LocalizationService.Apply(this);
+        }
+
+        private void ApplyConfigurationGeneratorIcon()
+        {
+            // Use the exact Segoe MDL2 glyph shown beside Configuration Generator
+            // in the main menu. A DrawingImage is also converted by
+            // TaskbarWindowIdentity into the dedicated Shell/taskbar icon.
+            var typeface = new Typeface(new FontFamily("Segoe MDL2 Assets"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
+            if (!typeface.TryGetGlyphTypeface(out var glyphTypeface)
+                || !glyphTypeface.CharacterToGlyphMap.TryGetValue('\uE943', out var glyphIndex)) return;
+            var geometry = glyphTypeface.GetGlyphOutline(glyphIndex, 64, 64);
+            var brush = TryFindResource("AccentBrush") as Brush ?? Brushes.MediumPurple;
+            Icon = new DrawingImage(new GeometryDrawing(brush, null, geometry));
         }
 
         internal ConfigurationGeneratorWindow(string template) : this() => SetTemplateText(template);
@@ -81,6 +96,12 @@ namespace NetOps.Workspace
         {
             if (sender is Button { DataContext: VariableColumn column })
                 column.Text = ConfigurationGeneratorEngine.CommaSeparatedToLines(column.Text);
+        }
+
+        private void CleanVariableValues_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { DataContext: VariableColumn column })
+                column.Text = ConfigurationGeneratorEngine.RemoveTabsAndTrailingWhitespace(column.Text);
         }
 
         private void ImportTemplate_Click(object sender, RoutedEventArgs e)

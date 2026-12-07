@@ -9381,6 +9381,8 @@ namespace NetOps.Workspace
                 IsisAdjacencies = source?.IsisAdjacencies ?? new List<SnmpIsisAdjacencyInfo>(),
                 FabricAttachAssignments = source?.FabricAttachAssignments ?? new List<SnmpFabricAttachAssignment>(),
                 FabricAttachElements = source?.FabricAttachElements ?? new List<SnmpFabricAttachElement>(),
+                ForwardingDatabase = source?.ForwardingDatabase ?? new List<SnmpForwardingEntry>(),
+                ForwardingDatabaseRead = source?.ForwardingDatabaseRead == true,
             };
         }
 
@@ -9410,7 +9412,7 @@ namespace NetOps.Workspace
                         ? RelayOperationContext.ForHost(target, session.FilePath)
                         : RelayOperationContext.ForRoute("Default");
             var result = await Task.Run(() => SnmpTopologyDiscoveryService.DiscoverAsync(
-                SnmpTopologyDiscoveryService.ParseTargets(target), profiles, progress, CancellationToken.None, 0, null, assignmentHints.SnmpProfileIds));
+                SnmpTopologyDiscoveryService.ParseTargets(target), profiles, progress, CancellationToken.None, 0, null, assignmentHints.SnmpProfileIds, excludedAddresses: null, includeForwardingDatabase: true));
             var refreshed = result.FirstOrDefault(x =>
                 string.Equals(x.Address, target, StringComparison.OrdinalIgnoreCase)
                 || (x.ManagementAddressAliases ?? new List<string>()).Contains(
@@ -9597,7 +9599,11 @@ namespace NetOps.Workspace
                                 discoveryCancellation.Token,
                                 0),
                             discoveryCancellation.Token);
-                        refreshed = FindDiscoveredDevice(neighborResult, item);
+                        foreach (var neighbor in neighborResult)
+                            if (!result.Any(candidate => DeviceIdentityKeys(candidate)
+                                .Intersect(DeviceIdentityKeys(neighbor), StringComparer.OrdinalIgnoreCase).Any()))
+                                result.Add(neighbor);
+                        refreshed = FindDiscoveredDevice(result, item);
                     }
                 }
                 if (refreshed == null)
@@ -9621,6 +9627,8 @@ namespace NetOps.Workspace
                         ModernMessageKind.Warning);
                     return false;
                 }
+                if (previous != null)
+                    PreserveFallbackMetadata(previous, refreshed);
                 if (previous?.MatchedSshProfileId.HasValue == true)
                 {
                     refreshed.MatchedSshProfileId = previous.MatchedSshProfileId;
@@ -9646,44 +9654,11 @@ namespace NetOps.Workspace
                     && !string.IsNullOrWhiteSpace(previous?.MatchedSnmpProfileId))
                     refreshed.MatchedSnmpProfileId = previous.MatchedSnmpProfileId;
 
-                if (previous != null)
-                    discoveredDevices[discoveredDevices.IndexOf(previous)] = refreshed;
-                else
-                    discoveredDevices.Add(refreshed);
-
-                item.Name = refreshed.Name;
-                refreshed.Description = SessionMetadataRefreshService.PreferredDeviceType(
-                    item.Type,
-                    refreshed.Description);
-                item.Type = refreshed.Description;
-                item.Software = refreshed.SoftwareVersion;
-                item.Location = refreshed.Location;
-                item.Uptime = refreshed.Uptime;
-                item.LldpCapabilities = refreshed.LldpCapabilities;
-                item.LldpChassisId = refreshed.LldpChassisId;
-                item.SnmpReadable = refreshed.SnmpReadable;
-                item.IsisArea = refreshed.IsisArea;
-                item.IsisAreaName = refreshed.IsisAreaName;
-                item.IsisAreaNames = refreshed.IsisAreaNames != null
-                    ? new Dictionary<string, string>(refreshed.IsisAreaNames, StringComparer.OrdinalIgnoreCase)
-                    : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                item.IsisRemoteAreas = refreshed.IsisRemoteAreas?.ToList() ?? new List<string>();
-                item.IsisAreaBoundary = refreshed.IsisAreaBoundary;
-                item.IsisAreaBoundaryRole = refreshed.IsisAreaBoundaryRole;
-                item.IsisAdjacencyCount = refreshed.IsisAdjacencyCount;
-                item.IsisHomeAdjacencyCount = refreshed.IsisHomeAdjacencyCount;
-                item.IsisRemoteAdjacencyCount = refreshed.IsisRemoteAdjacencyCount;
-                item.VirtualIstUp = refreshed.VirtualIstUp;
-                item.VirtualIstPeerIp = refreshed.VirtualIstPeerIp;
-                item.VirtualIstLocalIp = refreshed.VirtualIstLocalIp;
-                item.VirtualIstVlanId = refreshed.VirtualIstVlanId;
-                item.VirtualIstIsid = refreshed.VirtualIstIsid;
-                item.FabricExtendSourceAddress = refreshed.FabricExtendSourceAddress;
-                item.Neighbors = refreshed.LldpNeighbors;
-                item.NeighborAddresses = refreshed.LldpNeighborAddresses;
-                item.Links = refreshed.LldpLinks;
+                MergeRediscoveredDevices(result, item);
                 Draw(true);
-                StatusText.Text = item.Name + " rediscovered successfully";
+                var added = items.Count(topologyItem => result.Any(device => DeviceIdentifiesItem(device, topologyItem))) - 1;
+                StatusText.Text = item.Name + " rediscovered successfully"
+                    + (added > 0 ? $" · {added} neighbor(s) updated or added" : string.Empty);
                 return true;
             }
             catch (OperationCanceledException)
@@ -9835,6 +9810,69 @@ namespace NetOps.Workspace
                         Draw();
                 });
             }
+        }
+
+        void MergeRediscoveredDevices(IEnumerable<SnmpDiscoveredDevice> rediscovered, TopologyItem anchor)
+        {
+            var offset = 0;
+            foreach (var incoming in rediscovered ?? Enumerable.Empty<SnmpDiscoveredDevice>())
+            {
+                var existingDevice = discoveredDevices.FirstOrDefault(candidate =>
+                    DeviceIdentityKeys(candidate).Intersect(DeviceIdentityKeys(incoming), StringComparer.OrdinalIgnoreCase).Any());
+                if (existingDevice != null && !ReferenceEquals(existingDevice, incoming))
+                    PreserveFallbackMetadata(existingDevice, incoming);
+                if (existingDevice != null)
+                    discoveredDevices[discoveredDevices.IndexOf(existingDevice)] = incoming;
+                else
+                    discoveredDevices.Add(incoming);
+
+                var topologyItem = items.FirstOrDefault(candidate => DeviceIdentifiesItem(incoming, candidate));
+                if (topologyItem == null)
+                {
+                    topologyItem = new TopologyItem
+                    {
+                        X = anchor.X + 190 + (offset % 3) * 34,
+                        Y = anchor.Y + (offset / 3) * 100
+                    };
+                    items.Add(topologyItem);
+                    offset++;
+                }
+                ApplyDiscoveredDevice(topologyItem, incoming);
+            }
+        }
+
+        static void ApplyDiscoveredDevice(TopologyItem item, SnmpDiscoveredDevice device)
+        {
+            item.Name = string.IsNullOrWhiteSpace(device.Name) ? device.Address : device.Name;
+            item.Host = device.Address;
+            device.Description = SessionMetadataRefreshService.PreferredDeviceType(item.Type, device.Description);
+            item.Type = device.Description;
+            item.Software = device.SoftwareVersion;
+            item.Location = device.Location;
+            item.Uptime = device.Uptime;
+            item.LldpCapabilities = device.LldpCapabilities;
+            item.LldpChassisId = device.LldpChassisId;
+            item.SnmpReadable = device.SnmpReadable;
+            item.IsisArea = device.IsisArea;
+            item.IsisAreaName = device.IsisAreaName;
+            item.IsisAreaNames = device.IsisAreaNames != null
+                ? new Dictionary<string, string>(device.IsisAreaNames, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            item.IsisRemoteAreas = device.IsisRemoteAreas?.ToList() ?? new List<string>();
+            item.IsisAreaBoundary = device.IsisAreaBoundary;
+            item.IsisAreaBoundaryRole = device.IsisAreaBoundaryRole;
+            item.IsisAdjacencyCount = device.IsisAdjacencyCount;
+            item.IsisHomeAdjacencyCount = device.IsisHomeAdjacencyCount;
+            item.IsisRemoteAdjacencyCount = device.IsisRemoteAdjacencyCount;
+            item.VirtualIstUp = device.VirtualIstUp;
+            item.VirtualIstPeerIp = device.VirtualIstPeerIp;
+            item.VirtualIstLocalIp = device.VirtualIstLocalIp;
+            item.VirtualIstVlanId = device.VirtualIstVlanId;
+            item.VirtualIstIsid = device.VirtualIstIsid;
+            item.FabricExtendSourceAddress = device.FabricExtendSourceAddress;
+            item.Neighbors = device.LldpNeighbors ?? new List<string>();
+            item.NeighborAddresses = device.LldpNeighborAddresses ?? new List<string>();
+            item.Links = device.LldpLinks ?? new List<SnmpNeighborLink>();
         }
 
         async void NodeStyleBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -13018,11 +13056,13 @@ namespace NetOps.Workspace
         {
             if (left == null || right == null) return false;
             return string.Equals(left.LocalPort, right.LocalPort, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(left.RemotePort, right.RemotePort, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(left.Name, right.Name, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(left.Address, right.Address, StringComparison.OrdinalIgnoreCase)
                 && LldpNeighborIdentity.ChassisIdsCompatible(
                     left.ChassisId, right.ChassisId, left.Name, right.Name)
-                && string.Equals(left.LinkTechnology, right.LinkTechnology, StringComparison.OrdinalIgnoreCase);
+                && string.Equals(left.LinkTechnology, right.LinkTechnology, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(left.TunnelName, right.TunnelName, StringComparison.OrdinalIgnoreCase);
         }
 
         static void PreserveFallbackMetadata(
@@ -13039,6 +13079,38 @@ namespace NetOps.Workspace
             if (string.IsNullOrWhiteSpace(enriched.LldpChassisId)) enriched.LldpChassisId = fallback.LldpChassisId;
             if (string.IsNullOrWhiteSpace(enriched.FabricExtendSourceAddress))
                 enriched.FabricExtendSourceAddress = fallback.FabricExtendSourceAddress;
+            if (string.IsNullOrWhiteSpace(enriched.IsisArea)) enriched.IsisArea = fallback.IsisArea;
+            if (string.IsNullOrWhiteSpace(enriched.IsisAreaName)) enriched.IsisAreaName = fallback.IsisAreaName;
+            foreach (var areaName in fallback.IsisAreaNames ?? new Dictionary<string, string>())
+                if (!(enriched.IsisAreaNames ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase))
+                    .ContainsKey(areaName.Key))
+                    enriched.IsisAreaNames[areaName.Key] = areaName.Value;
+            foreach (var area in fallback.IsisRemoteAreas ?? new List<string>())
+                if (!(enriched.IsisRemoteAreas ??= new List<string>()).Contains(area, StringComparer.OrdinalIgnoreCase))
+                    enriched.IsisRemoteAreas.Add(area);
+            if (!enriched.IsisAdjacencyCount.HasValue) enriched.IsisAdjacencyCount = fallback.IsisAdjacencyCount;
+            if (!enriched.IsisHomeAdjacencyCount.HasValue) enriched.IsisHomeAdjacencyCount = fallback.IsisHomeAdjacencyCount;
+            if (!enriched.IsisRemoteAdjacencyCount.HasValue) enriched.IsisRemoteAdjacencyCount = fallback.IsisRemoteAdjacencyCount;
+            if (!enriched.IsisAreaBoundary && fallback.IsisAreaBoundary)
+            {
+                enriched.IsisAreaBoundary = true;
+                enriched.IsisAreaBoundaryRole = fallback.IsisAreaBoundaryRole;
+            }
+            if ((enriched.IsisAdjacencies?.Count ?? 0) == 0 && (fallback.IsisAdjacencies?.Count ?? 0) > 0)
+                enriched.IsisAdjacencies = fallback.IsisAdjacencies.ToList();
+            var enrichedHasVist = enriched.VirtualIstUp
+                || !string.IsNullOrWhiteSpace(enriched.VirtualIstPeerIp)
+                || !string.IsNullOrWhiteSpace(enriched.VirtualIstLocalIp)
+                || enriched.VirtualIstVlanId.HasValue
+                || enriched.VirtualIstIsid.HasValue;
+            if (!enrichedHasVist)
+            {
+                enriched.VirtualIstUp = fallback.VirtualIstUp;
+                enriched.VirtualIstPeerIp = fallback.VirtualIstPeerIp;
+                enriched.VirtualIstLocalIp = fallback.VirtualIstLocalIp;
+                enriched.VirtualIstVlanId = fallback.VirtualIstVlanId;
+                enriched.VirtualIstIsid = fallback.VirtualIstIsid;
+            }
             if (!enriched.MatchedSshProfileId.HasValue) enriched.MatchedSshProfileId = fallback.MatchedSshProfileId;
             if (string.IsNullOrWhiteSpace(enriched.MatchedSshProfileName))
                 enriched.MatchedSshProfileName = fallback.MatchedSshProfileName;
@@ -13253,6 +13325,7 @@ namespace NetOps.Workspace
                             .Any());
                     if (previous != null)
                     {
+                        PreserveFallbackMetadata(previous, device);
                         device.Description = SessionMetadataRefreshService.PreferredDeviceType(
                             previous.Description,
                             device.Description);

@@ -53,6 +53,7 @@ namespace NetOps.Relay.Protocol
         public string[] ExcludedDeviceClasses { get; set; } = System.Array.Empty<string>();
         public string[] ExcludedAddresses { get; set; } = System.Array.Empty<string>();
         public Dictionary<string, string> PreferredProfileIds { get; set; } = new();
+        public bool IncludeForwardingDatabase { get; set; }
     }
     public sealed class NetworkProbeOperation
     {

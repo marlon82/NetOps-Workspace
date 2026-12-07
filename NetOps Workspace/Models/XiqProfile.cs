@@ -17,6 +17,9 @@ namespace NetOps.Workspace.Models
         public string SessionUser { get; set; }
         public string SessionPassword { get; set; }
         public bool ImportProfiles { get; set; } = true;
+        public bool? ClearSessionsBeforeSync { get; set; }
+        public bool? IgnoreDeviceFamilies { get; set; }
+        public string IgnoredDeviceFamilies { get; set; }
         public DateTime? LastSyncUtc { get; set; }
 
         [JsonIgnore]

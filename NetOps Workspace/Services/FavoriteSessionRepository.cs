@@ -69,7 +69,7 @@ namespace NetOps.Workspace.Services
                         Path = ResolvePath(sessionRoot, item.Path),
                         FolderId = !string.IsNullOrWhiteSpace(item.FolderId) && folderIds.Contains(item.FolderId) ? item.FolderId : null
                     })
-                    .Where(item => File.Exists(item.Path))
+                    .Where(item => PathExists(item.Path))
                     .GroupBy(item => item.Path, StringComparer.OrdinalIgnoreCase).Select(group => group.First()).ToList();
                 return layout;
             }
@@ -84,7 +84,7 @@ namespace NetOps.Workspace.Services
             var validFolder = layout.Folders.Any(folder => string.Equals(folder.Id, folderId, StringComparison.OrdinalIgnoreCase)) ? folderId : null;
             foreach (var path in paths ?? Array.Empty<string>())
             {
-                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
+                if (string.IsNullOrWhiteSpace(path) || !PathExists(path)) continue;
                 var fullPath = Path.GetFullPath(path);
                 var existing = layout.Sessions.FirstOrDefault(item => string.Equals(item.Path, fullPath, StringComparison.OrdinalIgnoreCase));
                 if (existing == null) layout.Sessions.Add(new FavoriteSessionRecord { Path = fullPath, FolderId = validFolder });
@@ -94,7 +94,7 @@ namespace NetOps.Workspace.Services
 
         public static void Move(string sessionRoot, string path, string folderId)
         {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+            if (string.IsNullOrWhiteSpace(path) || !PathExists(path)) return;
             var layout = LoadLayout(sessionRoot);
             var validFolder = layout.Folders.Any(folder => string.Equals(folder.Id, folderId, StringComparison.OrdinalIgnoreCase)) ? folderId : null;
             var fullPath = Path.GetFullPath(path);
@@ -195,7 +195,7 @@ namespace NetOps.Workspace.Services
             layout.Version = 2;
             layout.Folders = layout.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             layout.Sessions = layout.Sessions
-                .Where(item => !string.IsNullOrWhiteSpace(item.Path) && File.Exists(item.Path))
+                .Where(item => !string.IsNullOrWhiteSpace(item.Path) && PathExists(item.Path))
                 .GroupBy(item => item.Path, StringComparer.OrdinalIgnoreCase).Select(group => group.First())
                 .Select(item => new FavoriteSessionRecord
                 {
@@ -205,5 +205,7 @@ namespace NetOps.Workspace.Services
                 .OrderBy(item => item.Path, StringComparer.CurrentCultureIgnoreCase).ToList();
             File.WriteAllText(FileName, JsonSerializer.Serialize(layout, new JsonSerializerOptions { WriteIndented = true }));
         }
+
+        private static bool PathExists(string path) => File.Exists(path) || Directory.Exists(path);
     }
 }

@@ -47,7 +47,6 @@ namespace NetOps.Workspace
     }
     public partial class PingMonitorWindow : Window
     {
-        private static PingMonitorWindow current;
         private readonly ObservableCollection<PingTarget> targets = new();
         private readonly ICollectionView targetView;
         private int intervalMilliseconds = 1000;
@@ -63,6 +62,11 @@ namespace NetOps.Workspace
         private double graphDragStartOffset;
         private DateTime? graphViewEndUtc;
         private bool graphDragMoved;
+        private bool graphZoomSelecting;
+        private DateTime? graphZoomFromUtc;
+        private DateTime? graphZoomToUtc;
+        private DateTime? graphZoomSelectionStartUtc;
+        private DateTime? graphZoomSelectionCurrentUtc;
         private DateTime? graphHoverUtc;
         private static readonly object GraphCursorMarker=new();
         private StreamWriter recordingWriter;
@@ -75,37 +79,32 @@ namespace NetOps.Workspace
         private readonly HashSet<PingTarget> pendingRefreshTargets = new();
         private readonly HashSet<string> shownCapacityWarnings = new(StringComparer.Ordinal);
         private readonly DispatcherTimer uiRefreshTimer;
+        private readonly ComboBoxItem customGraphRangeItem;
 
         public static void ShowTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
-            if (current == null || !current.IsLoaded) { current = new PingMonitorWindow(); current.Show(); }
-            foreach (var node in nodes.Where(n => n != null && !n.IsFolder && !string.IsNullOrWhiteSpace(n.Host))) current.AddTarget(node.Host, node.Name, node.DeviceIconKind, node.FilePath);
-            current.ShowCapacityWarningIfNeeded();
-            if (current.WindowState == WindowState.Minimized) current.WindowState = WindowState.Normal;
-            current.Activate();
+            CreateWindow(nodes);
         }
 
         public static void ShowSaveRebootTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
-            ShowTargets(owner, nodes);
-            if (current == null) return;
-            SelectByTag(current.RangeBox, "300");
-            current.rangeSeconds = 300;
-            current.graphViewEndUtc = null;
-            current.fitAll = true;
-            current.ApplyViewMode();
-            current.UpdateGraphPosition();
-            current.RedrawAll();
+            var window=CreateWindow(nodes);
+            SelectByTag(window.RangeBox, "300");
+            window.rangeSeconds = 300;
+            window.graphViewEndUtc = null;
+            window.fitAll = true;
+            window.ApplyViewMode();
+            window.UpdateGraphPosition();
+            window.RedrawAll();
         }
 
         public static void ShowTracerouteTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
             var targetNodes = nodes.Where(node => node != null && !node.IsFolder && !string.IsNullOrWhiteSpace(node.Host)).ToList();
-            ShowTargets(owner, targetNodes);
-            if (current == null) return;
+            var window=CreateWindow(targetNodes);
             foreach (var node in targetNodes)
             {
-                var target = current.targets.FirstOrDefault(candidate =>
+                var target = window.targets.FirstOrDefault(candidate =>
                     (!string.IsNullOrWhiteSpace(node.FilePath) && string.Equals(candidate.SessionPath, node.FilePath, StringComparison.OrdinalIgnoreCase))
                     || string.Equals(candidate.Host, node.Host, StringComparison.OrdinalIgnoreCase));
                 if (target == null) continue;
@@ -117,9 +116,15 @@ namespace NetOps.Workspace
 
         public static void ShowWindow(Window owner)
         {
-            if(current==null||!current.IsLoaded){current=new PingMonitorWindow();current.Show();}
-            if(current.WindowState==WindowState.Minimized)current.WindowState=WindowState.Normal;
-            current.Activate();
+            var window=new PingMonitorWindow();window.Show();window.Activate();
+        }
+
+        private static PingMonitorWindow CreateWindow(IEnumerable<SessionNode> nodes)
+        {
+            var window=new PingMonitorWindow();window.Show();
+            foreach(var node in (nodes??Enumerable.Empty<SessionNode>()).Where(node=>node!=null&&!node.IsFolder&&!string.IsNullOrWhiteSpace(node.Host)))
+                window.AddTarget(node.Host,node.Name,node.DeviceIconKind,node.FilePath);
+            window.ShowCapacityWarningIfNeeded();window.Activate();return window;
         }
 
         public PingMonitorWindow()
@@ -129,6 +134,7 @@ namespace NetOps.Workspace
             ConnectionRouteBox.ItemsSource=RelayRouteResolver.Choices();ConnectionRouteBox.SelectedIndex=0;
             targetView=CollectionViewSource.GetDefaultView(targets);
             PrepareIntervalChoices();
+            customGraphRangeItem=new ComboBoxItem{Content="Custom",Tag="Custom",Visibility=Visibility.Collapsed};RangeBox.Items.Add(customGraphRangeItem);
             var settings=Services.AppSettings.Load();intervalMilliseconds=Math.Max(100,settings.PingIntervalMilliseconds);timeoutMilliseconds=settings.PingTimeoutMilliseconds;payloadSize=Math.Max(0,Math.Min(65500,settings.PingPayloadSize));dontFragment=settings.PingDontFragment;tracerouteRefreshSeconds=Math.Max(30,settings.PingTracerouteRefreshSeconds);SelectByTag(IntervalBox,intervalMilliseconds.ToString());SelectByTag(RangeBox,settings.PingGraphSeconds.ToString());fitAll=string.Equals(settings.PingViewMode,"FitAll",StringComparison.OrdinalIgnoreCase);yellowLatencyMs=Math.Max(1,settings.PingYellowLatencyMs);orangeLatencyMs=Math.Max(yellowLatencyMs+1,settings.PingOrangeLatencyMs);redLatencyMs=Math.Max(orangeLatencyMs+1,settings.PingRedLatencyMs);SelectByTag(LatencyProfileBox,settings.PingLatencyProfile);
             SourceInitialized += (_, __) => { ThemeWindowManager.Apply(this); TaskbarWindowIdentity.Set(this, "NetOps.Workspace.PingMonitor"); };
             PingItems.ItemsSource = targetView;
@@ -136,7 +142,7 @@ namespace NetOps.Workspace
             uiRefreshTimer.Tick+=(_,__)=>FlushPendingTargetUpdates();
             uiRefreshTimer.Start();
             Loaded += (_, __) => {ApplyViewMode();UpdateGraphPosition();};
-            Closed += (_, __) => { uiRefreshTimer.Stop();StopRecording();foreach (var target in targets) target.Stop(); current = null; };
+            Closed += (_, __) => { uiRefreshTimer.Stop();StopRecording();foreach (var target in targets) target.Stop(); };
         }
         private static void SelectByTag(ComboBox box,string value){foreach(ComboBoxItem item in box.Items)if(string.Equals(item.Tag?.ToString(),value,StringComparison.OrdinalIgnoreCase)){box.SelectedItem=item;return;}}
         private void PrepareIntervalChoices(){foreach(var item in IntervalBox.Items.OfType<ComboBoxItem>().ToList())if(int.TryParse(item.Tag?.ToString(),out var seconds))item.Tag=(seconds*1000).ToString();IntervalBox.Items.Insert(0,new ComboBoxItem{Content=Services.LocalizationService.Text("500 ms (High speed)"),Tag="500"});IntervalBox.Items.Insert(0,new ComboBoxItem{Content=Services.LocalizationService.Text("250 ms (High speed)"),Tag="250"});IntervalBox.Items.Insert(0,new ComboBoxItem{Content=Services.LocalizationService.Text("100 ms (High speed)"),Tag="100"});}
@@ -148,7 +154,7 @@ namespace NetOps.Workspace
             var existing = targets.FirstOrDefault(t => string.Equals(t.Host, host, StringComparison.OrdinalIgnoreCase) && t.SessionPath == sessionPath && string.Equals(t.ConnectionRoute,connectionRoute,StringComparison.OrdinalIgnoreCase));
             if (existing != null) { existing.IsPaused = false; existing.ApplyDeviceIcon(deviceIconKind); return; }
             var target = new PingTarget(host, string.IsNullOrWhiteSpace(name) ? host : name, () => intervalMilliseconds, () => timeoutMilliseconds, () => payloadSize, () => dontFragment, () => tracerouteRefreshSeconds, RefreshTarget, deviceIconKind, sessionPath, connectionRoute);
-            target.IsCompact=fitAll;targets.Add(target); target.Start(); _ = target.ResolveAsync(); RefreshSummary();UpdateFitLayout();
+            target.IsCompact=fitAll;targets.Add(target); target.Start(); _ = target.ResolveAsync(); _ = target.TraceAsync(); RefreshSummary();UpdateFitLayout();
             Dispatcher.BeginInvoke(new Action(()=>{target.NotifyAll();Redraw(target);}),DispatcherPriority.Loaded);
         }
 
@@ -165,6 +171,16 @@ namespace NetOps.Workspace
             SetHostBoxPrefix(PreferredIpv4Prefix(hosts.LastOrDefault()));
             HostBox.Focus();
             ShowCapacityWarningIfNeeded();
+        }
+        private void AddClipboardTargets_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                var text = Clipboard.ContainsText() ? Clipboard.GetText() : string.Empty;
+                HostBox.Text = (text ?? string.Empty).Replace("\r\n", ",").Replace('\r', ',').Replace('\n', ',').Replace(';', ',').Replace('\t', ',');
+                AddPing_Click(sender, e);
+            }
+            catch (Exception ex) { ModernMessageWindow.ShowMessage(this, "Ping Monitor", ex.Message, ModernMessageKind.Warning); }
         }
         private void HostBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) AddPing_Click(sender, e); }
         private void HostBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
@@ -203,7 +219,7 @@ namespace NetOps.Workspace
             string prefix=null;
             foreach(var token in tokens)
             {
-                var value=token.Trim();
+                var value=NormalizePingTargetToken(token);
                 if(value.Length==0)continue;
                 if(!value.Contains('.')&&prefix!=null)value=prefix+value;
                 var dash=value.LastIndexOf('-');
@@ -228,8 +244,8 @@ namespace NetOps.Workspace
                         var bytes=address.GetAddressBytes();prefix=$"{bytes[0]}.{bytes[1]}.{bytes[2]}.";
                         hosts.Add(normalized);
                     }
-                    else if(tokens.Length==1)hosts.Add(normalized);
-                    else {error=$"Invalid IP address: {token}";return false;}
+                    else if(Uri.CheckHostName(normalized)==UriHostNameType.Dns)hosts.Add(normalized);
+                    else {error=$"Invalid host name or IP address: {token}";return false;}
                 }
                 if(hosts.Count>15){error="A maximum of 15 IP addresses can be added at once.";return false;}
             }
@@ -237,8 +253,27 @@ namespace NetOps.Workspace
             if(hosts.Count==0){error="Enter at least one valid host or IP address.";return false;}
             return true;
         }
+        internal static string NormalizePingTargetToken(string token)
+        {
+            var value=(token??string.Empty).Trim().Trim('"','\'');
+            if(value.StartsWith("[",StringComparison.Ordinal))
+            {
+                var separator=value.IndexOf("](",StringComparison.Ordinal);
+                if(separator>1&&value.EndsWith(")",StringComparison.Ordinal))
+                {
+                    var label=value.Substring(1,separator-1).Trim();
+                    var destination=value.Substring(separator+2,value.Length-separator-3).Trim();
+                    value=(IPAddress.TryParse(label,out _)||label.Contains('.'))&&Uri.CheckHostName(label)!=UriHostNameType.Unknown?label:destination;
+                }
+            }
+            if(Uri.TryCreate(value,UriKind.Absolute,out var uri)
+                && (uri.Scheme.Equals(Uri.UriSchemeHttp,StringComparison.OrdinalIgnoreCase)
+                    ||uri.Scheme.Equals(Uri.UriSchemeHttps,StringComparison.OrdinalIgnoreCase)))
+                value=uri.DnsSafeHost;
+            return NetworkAddress.NormalizeHost(value.Trim().TrimEnd('/'));
+        }
         private void IntervalBox_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (IntervalBox?.SelectedItem is ComboBoxItem i && int.TryParse(i.Tag?.ToString(), out var value)){intervalMilliseconds = Math.Max(100,value);ShowCapacityWarningIfNeeded();} }
-        private void RangeBox_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (RangeBox?.SelectedItem is ComboBoxItem i && int.TryParse(i.Tag?.ToString(), out var value)) { rangeSeconds = value;graphViewEndUtc=null;UpdateGraphPosition(); RedrawAll(); } }
+        private void RangeBox_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (RangeBox?.SelectedItem is ComboBoxItem i && int.TryParse(i.Tag?.ToString(), out var value)) { rangeSeconds = value;graphViewEndUtc=null;graphZoomFromUtc=null;graphZoomToUtc=null;SetGraphZoomRangeDisplay(false);UpdateGraphPosition(); RedrawAll(); } }
         private void LatencyProfileBox_SelectionChanged(object sender,SelectionChangedEventArgs e)
         {
             if(LatencyProfileBox?.SelectedItem is not ComboBoxItem item)return;var profile=item.Tag?.ToString()??"LAN";var settings=Services.AppSettings.Load();if(profile=="LAN"){yellowLatencyMs=50;orangeLatencyMs=100;redLatencyMs=200;}else if(profile=="WAN"){yellowLatencyMs=100;orangeLatencyMs=250;redLatencyMs=500;}else{yellowLatencyMs=Math.Max(1,settings.PingYellowLatencyMs);orangeLatencyMs=Math.Max(yellowLatencyMs+1,settings.PingOrangeLatencyMs);redLatencyMs=Math.Max(orangeLatencyMs+1,settings.PingRedLatencyMs);}settings.PingLatencyProfile=profile;settings.PingYellowLatencyMs=yellowLatencyMs;settings.PingOrangeLatencyMs=orangeLatencyMs;settings.PingRedLatencyMs=redLatencyMs;settings.Save();UpdateLatencyStatus(profile);RedrawAll();
@@ -342,46 +377,66 @@ namespace NetOps.Workspace
         private void RouteTimeBadge_Click(object sender,MouseButtonEventArgs e){if((sender as FrameworkElement)?.Tag is PingTarget target&&target.IsViewingHistoricalRoute){target.ReturnToLiveRoute();e.Handled=true;}}
         private void Chart_Loaded(object sender, RoutedEventArgs e) { if (sender is Canvas c) DrawChart(c, c.Tag as PingTarget); }
         private void Chart_SizeChanged(object sender, SizeChangedEventArgs e) { if (sender is Canvas c) DrawChart(c, c.Tag as PingTarget); }
-        private void Chart_MouseLeftButtonDown(object sender,MouseButtonEventArgs e){if(sender is not Canvas canvas||rangeSeconds<=0)return;ClearSynchronizedCursor();graphDragging=true;graphDragMoved=false;graphDragStartX=e.GetPosition(canvas).X;graphDragStartOffset=CurrentGraphOffset();Mouse.Capture(canvas,CaptureMode.SubTree);e.Handled=true;}
+        private void Chart_MouseLeftButtonDown(object sender,MouseButtonEventArgs e){if(sender is not Canvas canvas||rangeSeconds<=0)return;ClearSynchronizedCursor();graphDragging=true;graphDragMoved=false;graphZoomSelecting=(Keyboard.Modifiers&ModifierKeys.Shift)==ModifierKeys.Shift;graphDragStartX=e.GetPosition(canvas).X;graphDragStartOffset=CurrentGraphOffset();if(graphZoomSelecting){graphZoomSelectionStartUtc=GraphTimeAt(canvas,canvas.Tag as PingTarget,e.GetPosition(canvas));graphZoomSelectionCurrentUtc=graphZoomSelectionStartUtc;}Mouse.Capture(canvas,CaptureMode.SubTree);e.Handled=true;}
         private void Chart_MouseMove(object sender,MouseEventArgs e)
         {
             if(sender is not Canvas canvas)return;
             if(!graphDragging||e.LeftButton!=MouseButtonState.Pressed){UpdateSynchronizedCursor(canvas,e.GetPosition(canvas));return;}
-            if(rangeSeconds<=0)return;var width=Math.Max(1,canvas.ActualWidth-50);var delta=e.GetPosition(canvas).X-graphDragStartX;if(!graphDragMoved&&Math.Abs(delta)<SystemParameters.MinimumHorizontalDragDistance)return;graphDragMoved=true;var requested=Math.Max(0,Math.Min(MaxGraphOffset(),graphDragStartOffset+delta/width*rangeSeconds));graphViewEndUtc=requested<1?null:DateTime.UtcNow.AddSeconds(-requested);UpdateGraphPosition();RedrawAll();e.Handled=true;
+            if(rangeSeconds<=0)return;var width=Math.Max(1,canvas.ActualWidth-50);var delta=e.GetPosition(canvas).X-graphDragStartX;if(!graphDragMoved&&Math.Abs(delta)<SystemParameters.MinimumHorizontalDragDistance)return;graphDragMoved=true;if(graphZoomSelecting){graphZoomSelectionCurrentUtc=GraphTimeAt(canvas,canvas.Tag as PingTarget,e.GetPosition(canvas));RedrawAll();e.Handled=true;return;}var requested=Math.Max(0,Math.Min(MaxGraphOffset(),graphDragStartOffset+delta/width*rangeSeconds));graphViewEndUtc=requested<1?null:DateTime.UtcNow.AddSeconds(-requested);UpdateGraphPosition();RedrawAll();e.Handled=true;
         }
         private async void Chart_MouseLeftButtonUp(object sender,MouseButtonEventArgs e)
         {
             if(!graphDragging)return;
+            // Releasing capture raises LostMouseCapture synchronously. Preserve
+            // the completed selection before that handler clears drag state.
+            var applyZoom=graphZoomSelecting&&graphDragMoved&&graphZoomSelectionStartUtc.HasValue&&graphZoomSelectionCurrentUtc.HasValue;
+            var zoomStart=graphZoomSelectionStartUtc;
+            var zoomEnd=graphZoomSelectionCurrentUtc;
             graphDragging=false;
             if(sender is Canvas canvas)
             {
-                canvas.ReleaseMouseCapture();
                 var position=e.GetPosition(canvas);
                 UpdateSynchronizedCursor(canvas,position);
-                if(!graphDragMoved&&canvas.Tag is PingTarget target)
+                if(applyZoom)
+                {
+                    graphZoomFromUtc=zoomStart.Value<zoomEnd.Value?zoomStart:zoomEnd;
+                    graphZoomToUtc=zoomStart.Value>zoomEnd.Value?zoomStart:zoomEnd;
+                    if((graphZoomToUtc.Value-graphZoomFromUtc.Value).TotalSeconds<1){graphZoomFromUtc=null;graphZoomToUtc=null;}
+                    graphViewEndUtc=null;
+                    SetGraphZoomRangeDisplay(graphZoomFromUtc.HasValue&&graphZoomToUtc.HasValue);
+                }
+                else if(!graphDragMoved&&canvas.Tag is PingTarget target)
                 {
                     var selectedUtc=GraphTimeAt(canvas,target,position);
                     target.RouteExpanded=true;
                     if(!target.ShowRouteAt(selectedUtc))await target.TraceAsync();
                     target.NotifyAll();
                 }
+                canvas.ReleaseMouseCapture();
             }
+            graphZoomSelecting=false;graphZoomSelectionStartUtc=null;graphZoomSelectionCurrentUtc=null;UpdateGraphPosition();RedrawAll();
             e.Handled=true;
         }
         private void Chart_MouseLeave(object sender,MouseEventArgs e){if(!graphDragging)ClearSynchronizedCursor();}
-        private void Chart_LostMouseCapture(object sender,MouseEventArgs e)=>graphDragging=false;
-        private void GraphPosition_Click(object sender,MouseButtonEventArgs e){graphViewEndUtc=null;graphDragging=false;Mouse.Capture(null);UpdateGraphPosition();RedrawAll();e.Handled=true;}
+        private void Chart_LostMouseCapture(object sender,MouseEventArgs e){graphDragging=false;graphZoomSelecting=false;graphZoomSelectionStartUtc=null;graphZoomSelectionCurrentUtc=null;}
+        private void GraphPosition_Click(object sender,MouseButtonEventArgs e){graphViewEndUtc=null;graphZoomFromUtc=null;graphZoomToUtc=null;graphDragging=false;graphZoomSelecting=false;Mouse.Capture(null);SetGraphZoomRangeDisplay(false);UpdateGraphPosition();RedrawAll();e.Handled=true;}
+        private void SetGraphZoomRangeDisplay(bool zoomed)
+        {
+            if(customGraphRangeItem==null||RangeBox==null)return;
+            if(zoomed){customGraphRangeItem.Visibility=Visibility.Visible;RangeBox.SelectedItem=customGraphRangeItem;return;}
+            if(ReferenceEquals(RangeBox.SelectedItem,customGraphRangeItem))SelectByTag(RangeBox,rangeSeconds.ToString());
+            customGraphRangeItem.Visibility=Visibility.Collapsed;
+        }
         private DateTime GraphTimeAt(Canvas canvas,PingTarget target,Point position)
         {
             const double left=42,right=8;var plotWidth=Math.Max(1,canvas.ActualWidth-left-right);
-            var now=rangeSeconds==0?DateTime.UtcNow:(graphViewEndUtc??DateTime.UtcNow);
-            var from=rangeSeconds==0?target.StartedAt:now.AddSeconds(-rangeSeconds);
+            var window=VisibleWindow(target);var now=window.To;var from=window.From;
             var ratio=Math.Max(0,Math.Min(1,(position.X-left)/plotWidth));
             return from.AddSeconds((now-from).TotalSeconds*ratio);
         }
         private double MaxGraphOffset(){var earliest=targets.SelectMany(target=>target.Snapshot()).Select(sample=>sample.Time).DefaultIfEmpty(DateTime.UtcNow).Min();return Math.Max(0,(DateTime.UtcNow-earliest).TotalSeconds);}
         private double CurrentGraphOffset()=>graphViewEndUtc.HasValue?Math.Max(0,(DateTime.UtcNow-graphViewEndUtc.Value).TotalSeconds):0;
-        private void UpdateGraphPosition(){if(GraphPositionText==null)return;var offset=CurrentGraphOffset();GraphPositionText.Text=offset<1?Services.LocalizationService.Text("Live"):string.Format(Services.LocalizationService.Text("History: {0} ago"),FormatHistoryOffset(offset));}
+        private void UpdateGraphPosition(){if(GraphPositionText==null)return;if(graphZoomFromUtc.HasValue&&graphZoomToUtc.HasValue){GraphPositionText.Text=$"Zoom: {graphZoomFromUtc.Value.ToLocalTime():HH:mm:ss} – {graphZoomToUtc.Value.ToLocalTime():HH:mm:ss}";return;}var offset=CurrentGraphOffset();GraphPositionText.Text=offset<1?Services.LocalizationService.Text("Live"):string.Format(Services.LocalizationService.Text("History: {0} ago"),FormatHistoryOffset(offset));}
         private static string FormatHistoryOffset(double seconds){var span=TimeSpan.FromSeconds(seconds);return span.TotalHours>=1?span.ToString(@"h\:mm\:ss"):span.ToString(@"m\:ss");}
         private void RefreshTarget(PingTarget target)
         {
@@ -408,6 +463,7 @@ namespace NetOps.Workspace
         private int Redraw(PingTarget target) { var count=0;foreach (var canvas in FindVisualChildren<Canvas>(PingItems).Where(c => ReferenceEquals(c.Tag, target))){DrawChart(canvas,target);count++;}return count; }
         private (DateTime From,DateTime To) VisibleWindow(PingTarget target)
         {
+            if(graphZoomFromUtc.HasValue&&graphZoomToUtc.HasValue)return(graphZoomFromUtc.Value,graphZoomToUtc.Value);
             var liveNow=DateTime.UtcNow;
             var to=rangeSeconds==0?liveNow:(graphViewEndUtc??liveNow);
             var from=rangeSeconds==0?target.StartedAt:to.AddSeconds(-rangeSeconds);
@@ -438,6 +494,7 @@ namespace NetOps.Workspace
                 previousSuccess=point;previousSuccessValue=sample.Milliseconds.Value;missingSincePreviousSuccess=false;
             }
             if(graphHoverUtc.HasValue)DrawGraphCursor(canvas,target,graphHoverUtc.Value,from,now,max);
+            if(graphZoomSelecting&&graphZoomSelectionStartUtc.HasValue&&graphZoomSelectionCurrentUtc.HasValue){var selectionFrom=graphZoomSelectionStartUtc.Value<graphZoomSelectionCurrentUtc.Value?graphZoomSelectionStartUtc.Value:graphZoomSelectionCurrentUtc.Value;var selectionTo=graphZoomSelectionStartUtc.Value>graphZoomSelectionCurrentUtc.Value?graphZoomSelectionStartUtc.Value:graphZoomSelectionCurrentUtc.Value;var x1=left+Math.Max(0,Math.Min(plotWidth,(selectionFrom-from).TotalSeconds/span*plotWidth));var x2=left+Math.Max(0,Math.Min(plotWidth,(selectionTo-from).TotalSeconds/span*plotWidth));canvas.Children.Add(new Rectangle{Width=Math.Max(1,x2-x1),Height=plotHeight,Fill=new SolidColorBrush(Color.FromArgb(45,130,80,220)),Stroke=(Brush)FindResource("AccentBrush"),StrokeThickness=1,Margin=new Thickness(x1,top,0,0),IsHitTestVisible=false});}
         }
         internal static IEnumerable<DateTime> GraphTimeTicks(DateTime fromUtc,DateTime toUtc)
         {
@@ -475,7 +532,7 @@ namespace NetOps.Workspace
         }
         private void UpdateSynchronizedCursor(Canvas source,Point position)
         {
-            if(source.Tag is not PingTarget sourceTarget||source.ActualWidth<55)return;const double left=42,right=8;var plotWidth=Math.Max(1,source.ActualWidth-left-right);if(position.X<left||position.X>left+plotWidth){ClearSynchronizedCursor();return;}var now=rangeSeconds==0?DateTime.UtcNow:(graphViewEndUtc??DateTime.UtcNow);var from=rangeSeconds==0?sourceTarget.StartedAt:now.AddSeconds(-rangeSeconds);graphHoverUtc=from.AddSeconds((now-from).TotalSeconds*(position.X-left)/plotWidth);foreach(var canvas in FindVisualChildren<Canvas>(PingItems).Where(value=>value.Tag is PingTarget)){var target=(PingTarget)canvas.Tag;var targetNow=rangeSeconds==0?DateTime.UtcNow:(graphViewEndUtc??DateTime.UtcNow);var targetFrom=rangeSeconds==0?target.StartedAt:targetNow.AddSeconds(-rangeSeconds);var visible=target.SnapshotRange(targetFrom,targetNow);long highest=0;foreach(var sample in visible)if(sample.Milliseconds.HasValue&&sample.Milliseconds.Value>highest)highest=sample.Milliseconds.Value;var max=Math.Max(10,Math.Ceiling(highest*1.15));DrawGraphCursor(canvas,target,graphHoverUtc.Value,targetFrom,targetNow,max);}
+            if(source.Tag is not PingTarget sourceTarget||source.ActualWidth<55)return;const double left=42,right=8;var plotWidth=Math.Max(1,source.ActualWidth-left-right);if(position.X<left||position.X>left+plotWidth){ClearSynchronizedCursor();return;}var sourceWindow=VisibleWindow(sourceTarget);graphHoverUtc=sourceWindow.From.AddSeconds((sourceWindow.To-sourceWindow.From).TotalSeconds*(position.X-left)/plotWidth);foreach(var canvas in FindVisualChildren<Canvas>(PingItems).Where(value=>value.Tag is PingTarget)){var target=(PingTarget)canvas.Tag;var targetWindow=VisibleWindow(target);var visible=target.SnapshotRange(targetWindow.From,targetWindow.To);long highest=0;foreach(var sample in visible)if(sample.Milliseconds.HasValue&&sample.Milliseconds.Value>highest)highest=sample.Milliseconds.Value;var max=Math.Max(10,Math.Ceiling(highest*1.15));DrawGraphCursor(canvas,target,graphHoverUtc.Value,targetWindow.From,targetWindow.To,max);}
         }
         private void ClearSynchronizedCursor(){graphHoverUtc=null;foreach(var canvas in FindVisualChildren<Canvas>(PingItems))RemoveGraphCursor(canvas);}
         private static void RemoveGraphCursor(Canvas canvas){for(var index=canvas.Children.Count-1;index>=0;index--)if(canvas.Children[index] is FrameworkElement element&&ReferenceEquals(element.Tag,GraphCursorMarker))canvas.Children.RemoveAt(index);}

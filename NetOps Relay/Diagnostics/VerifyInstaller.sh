@@ -58,7 +58,7 @@ python3 - "$root/capabilities.json" <<'PY'
 import json, sys
 info = json.load(open(sys.argv[1]))
 assert info['protocolVersion'] == 1
-assert info['relayVersion'] == '0.1.28'
+assert info['relayVersion'] == '0.1.40'
 assert info['operatingSystem']
 assert 'xiq-se-sync' in info['features']
 assert 'xiq-se-query' in info['features']
@@ -66,7 +66,7 @@ assert 'topology-discovery' in info['features']
 assert 'image-distribution' in info['features']
 PY
 echo 'PASS installed Linux service runs and accepts the generated client through mutual TLS'
-curl --silent --show-error --fail --cacert "$root/etc/netops-relay/server.crt" --cert-type P12 --cert "$root/etc/netops-relay/netops-client.pfx:validation-pfx-password" -H 'Content-Type: application/json' --data "{\"target\":\"127.0.0.1\",\"port\":$xiq_port,\"username\":\"test\",\"password\":\"secret\",\"query\":\"{ network { devices { ip } } }\"}" "https://127.0.0.1:$port/v1/xiq-se/query" > "$root/xiq-result.json"
+curl --silent --show-error --fail --cacert "$root/etc/netops-relay/server.crt" --cert-type P12 --cert "$root/etc/netops-relay/netops-client.pfx:validation-pfx-password" -H 'Content-Type: application/json' --data "{\"target\":\"127.0.0.1\",\"port\":$xiq_port,\"username\":\"test\",\"password\":\"secret\",\"acceptSelfSignedCertificate\":true,\"query\":\"{ network { devices { ip } } }\"}" "https://127.0.0.1:$port/v1/xiq-se/query" > "$root/xiq-result.json"
 python3 - "$root/xiq-result.json" <<'PY'
 import json, sys
 result=json.load(open(sys.argv[1]))

@@ -374,7 +374,7 @@ app.MapPost("/v1/snmp/discover", async (DiscoveryOperation request, HttpContext 
         return new List<SnmpDiscoveredDevice>();
     }
     // Every discovered neighbor is checked again inside the shared SNMP session constructor.
-    return await SnmpTopologyDiscoveryService.DiscoverAsync(seeds, request.Profiles, null, token, Math.Clamp(request.MaxDepth, 0, 32), new HashSet<string>(request.ExcludedDeviceClasses ?? Array.Empty<string>()), request.PreferredProfileIds, null, new HashSet<string>(request.ExcludedAddresses ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase));
+    return await SnmpTopologyDiscoveryService.DiscoverAsync(seeds, request.Profiles, null, token, Math.Clamp(request.MaxDepth, 0, 32), new HashSet<string>(request.ExcludedDeviceClasses ?? Array.Empty<string>()), request.PreferredProfileIds, null, new HashSet<string>(request.ExcludedAddresses ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase), request.IncludeForwardingDatabase);
 });
 
 app.MapGet("/v1/images", async (HttpContext context) =>

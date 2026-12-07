@@ -34,6 +34,10 @@ namespace NetOps.Workspace
             SessionUser.Text = value.SessionUser;
             SessionPass.Password = value.SessionPassword;
             ImportProfiles.IsChecked = value.ImportProfiles;
+            SelectOverride(ClearSessionsMode, value.ClearSessionsBeforeSync);
+            SelectOverride(IgnoreFamiliesMode, value.IgnoreDeviceFamilies);
+            IgnoredFamilies.Text = value.IgnoredDeviceFamilies ?? string.Empty;
+            UpdateIgnoredFamiliesPanel();
             UpdateSessionPanel();
             UpdateRouteBadge();
         }
@@ -60,6 +64,14 @@ namespace NetOps.Workspace
 
         private void UseSession_Changed(object sender, RoutedEventArgs e) => UpdateSessionPanel();
         private void UpdateSessionPanel() { if (SessionPanel != null) SessionPanel.IsEnabled = UseSession.IsChecked == true; }
+        private static void SelectOverride(ComboBox box, bool? value)
+        {
+            var tag = !value.HasValue ? "Inherit" : value.Value ? "Enabled" : "Disabled";
+            box.SelectedItem = box.Items.OfType<ComboBoxItem>().FirstOrDefault(item => string.Equals(item.Tag?.ToString(), tag, StringComparison.OrdinalIgnoreCase));
+        }
+        private static bool? OverrideValue(ComboBox box) => (box.SelectedItem as ComboBoxItem)?.Tag?.ToString() switch { "Enabled" => true, "Disabled" => false, _ => null };
+        private void IgnoreFamiliesMode_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateIgnoredFamiliesPanel();
+        private void UpdateIgnoredFamiliesPanel() { if (IgnoredFamiliesPanel != null) IgnoredFamiliesPanel.IsEnabled = OverrideValue(IgnoreFamiliesMode) != false; }
 
         private XiqProfile BuildProfile()
         {
@@ -76,6 +88,9 @@ namespace NetOps.Workspace
                 SessionUser = SessionUser.Text,
                 SessionPassword = SessionPass.Password,
                 ImportProfiles = ImportProfiles.IsChecked == true,
+                ClearSessionsBeforeSync = OverrideValue(ClearSessionsMode),
+                IgnoreDeviceFamilies = OverrideValue(IgnoreFamiliesMode),
+                IgnoredDeviceFamilies = IgnoredFamilies.Text?.Trim(),
                 LastSyncUtc = profile.LastSyncUtc
             };
         }
@@ -131,6 +146,9 @@ namespace NetOps.Workspace
             profile.SessionUser = updated.SessionUser;
             profile.SessionPassword = updated.SessionPassword;
             profile.ImportProfiles = updated.ImportProfiles;
+            profile.ClearSessionsBeforeSync = updated.ClearSessionsBeforeSync;
+            profile.IgnoreDeviceFamilies = updated.IgnoreDeviceFamilies;
+            profile.IgnoredDeviceFamilies = updated.IgnoredDeviceFamilies;
             DialogResult = true;
         }
 

@@ -157,6 +157,61 @@ namespace NetOps.Workspace
         private void Apply(string title, string intro, string added, string changed, string fixedHeading, string close,
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
+            var german = LocalizationService.Language == "de";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 13" : "What's new / changed / fixed in 3.4.1 Build 13";
+            Heading.Text = Title;
+            Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
+            NewHeading.Text = german ? "NEU" : "WHAT'S NEW";
+            ChangedHeading.Text = german ? "GEÄNDERT" : "CHANGED";
+            FixedHeading.Text = german ? "BEHOBEN" : "FIXED";
+            CloseButton.Content = german ? "Verstanden" : "Got it";
+            NewItems.ItemsSource = german ? new[]
+            {
+                Card("\uE895", "XIQ-SE-Regeln pro Profil", "Das Löschen synchronisierter Sessions und das Ignorieren ausgewählter Gerätefamilien können pro XIQ-SE-Profil aktiviert, deaktiviert oder von den globalen Einstellungen geerbt werden."),
+                Card("\uE81E", "Zeitbereich im Ping-Graph zoomen", "Mit Umschalt+Ziehen lässt sich im Ping-Graph ein Start- und Endzeitpunkt auswählen. Ein Klick auf die Zoom-Anzeige kehrt zur normalen Ansicht zurück."),
+                Card("\uE77F", "Ping-Ziele aus der Zwischenablage", "IP-Adressen und Hostnamen können zeilenweise, tabulator-, semikolon- oder kommasepariert direkt aus der Zwischenablage übernommen werden."),
+                Card("\uE8FD", "Mehrere Terminal Button Bars", "Frei benennbare Befehlsleisten lassen sich manuell auswählen oder über Gerätemuster wie FabricEngine, VOSS, SwitchEngine und EXOS automatisch zuordnen."),
+                Card("\uE8A7", "MAC Forwarding Database", "Die Device Details zeigen Standard-, Fabric-Engine- und I-SID-MAC-Einträge. Aktive Ports ohne gelernte MAC-Adresse werden gekennzeichnet.")
+            } : new[]
+            {
+                Card("\uE895", "Per-profile XIQ-SE synchronization policies", "Clearing synchronized sessions and ignoring selected device families can now be enabled, disabled or inherited from global settings for each XIQ-SE profile."),
+                Card("\uE81E", "Ping graph time-range zoom", "Shift-drag selects a start and end time in a Ping Monitor graph. Clicking the Zoom indicator returns to the normal view."),
+                Card("\uE77F", "Ping targets from the clipboard", "IP addresses and host names can be added directly from line-, tab-, semicolon- or comma-separated clipboard content."),
+                Card("\uE8FD", "Multiple terminal button bars", "Freely named command bars can be selected manually or assigned automatically using device patterns such as FabricEngine, VOSS, SwitchEngine and EXOS."),
+                Card("\uE8A7", "MAC forwarding database", "Device Details now display standard, Fabric Engine and I-SID MAC entries. Active ports without a learned MAC address are marked.")
+            };
+            ChangedItems.ItemsSource = german ? new[]
+            {
+                Card("\uE943", "Mehrere Configuration-Generator-Fenster", "Der Configuration Generator kann parallel mehrfach geöffnet werden und besitzt ein eigenes Symbol in der Windows-Taskleiste."),
+                Card("T", "Bereinigung pro Variablenspalte", "Tabs und überflüssige Leerzeichen am Zeilenende lassen sich für jede Variable-Data-Spalte separat entfernen."),
+                Card("\uE7C5", "Ruhigere Terminal-Aktivitätsanzeige", "Das Blinken eines inaktiven Tabs endet nach einer Minute; die Akzentfarbe kennzeichnet die ungelesene Aktivität weiterhin."),
+                Card("\uE70F", "Scrollbarer Settings-Import", "Der Import-Bereich in den Einstellungen zeigt bei kleinen Fenstern jetzt eine vertikale Scrollleiste."),
+                Card("T", "Aktualisierbare TFTP-Interfaces", "Der TFTP-Server kann aktive IPv4-Netzwerkadapter neu einlesen und zeigt Adresse sowie Adaptername an. Die laufende Serverbindung bleibt geschützt."),
+                Card("\uE8B7", "Dateiliste im TFTP-Server", "Dateien im TFTP-Root werden mit relativem Pfad, Größe und Änderungszeit aufgelistet. Dateiname oder TFTP-Pfad lassen sich direkt kopieren.")
+            } : new[]
+            {
+                Card("\uE943", "Multiple Configuration Generator windows", "Configuration Generator can be opened multiple times in parallel and has its own Windows taskbar icon."),
+                Card("T", "Cleanup per variable column", "Tabs and unnecessary trailing whitespace can be removed separately for every Variable Data column."),
+                Card("\uE7C5", "Calmer terminal activity indication", "An inactive tab stops blinking after one minute while its accent color continues to indicate unread activity."),
+                Card("\uE70F", "Scrollable Settings Import", "The Import section in Settings now displays a vertical scrollbar in smaller windows."),
+                Card("T", "Refreshable TFTP interfaces", "TFTP Server can refresh active IPv4 network adapters and displays both address and adapter name while protecting the running server binding."),
+                Card("\uE8B7", "File list in TFTP Server", "Files in the TFTP root are listed with relative path, size and modification time. The file name or TFTP path can be copied directly.")
+            };
+            FixedItems.ItemsSource = german ? new[]
+            {
+                Card("\uE756", "Stabilere Eingabe im Integrated Terminal", "Doppelte Befehle nach Enter, verschobene erste Ausgabezeilen und fehlerhafte Neuzeilen bei der Tab-Vervollständigung wurden in der nativen ConPTY-/ACLI-Darstellung korrigiert."),
+                Card("\uE70A", "Zuverlässiges Folgen der Terminalausgabe", "Follow bleibt auch bei verzögerten Layout- und Scroll-Ereignissen aktiv und springt nach neuen Ausgaben sicher zur letzten Zeile."),
+                Card("\uE8EF", "Einheitlicher Multi-command-Schalter", "Der Multi-command-Schalter wird in Single, Side by side, Stacked und Tiles jetzt identisch angezeigt und ist in allen Ansichten verfügbar."),
+                Card("\uE81E", "Mouseover im Ping-Zoom", "Zeit- und Latenzbeschriftungen bleiben auch im gezoomten Ping-Graph sichtbar.")
+            } : new[]
+            {
+                Card("\uE756", "More reliable Integrated Terminal input", "Duplicate commands after Enter, shifted first output lines and incorrect new lines during tab completion were corrected in the native ConPTY/ACLI rendering path."),
+                Card("\uE70A", "Reliable terminal output following", "Follow remains enabled through delayed layout and scroll events and reliably returns to the latest output line."),
+                Card("\uE8EF", "Consistent Multi-command control", "The Multi-command control now looks identical and remains available in Single, Side by side, Stacked and Tiles views."),
+                Card("\uE81E", "Ping zoom mouseover", "Time and latency labels remain visible in a zoomed Ping Monitor graph.")
+            };
+            return;
+#pragma warning disable CS0162
             title = title.Replace("Build 14", "Build 17").Replace("Build 15", "Build 17").Replace("Build 16", "Build 17");
             var build15New = LocalizationService.Language switch
             {
@@ -203,6 +258,7 @@ namespace NetOps.Workspace
             NewItems.ItemsSource = new[] { build15New }.Concat(newItems).ToList();
             ChangedItems.ItemsSource = new[] { build17Changed, build16Changed, build15Changed }.Concat(changedItems).ToList();
             FixedItems.ItemsSource = new[] { build17Fixed }.Concat(fixedItems).ToList();
+#pragma warning restore CS0162
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) => Close();

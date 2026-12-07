@@ -1,4 +1,4 @@
-# NetOps Relay for Windows 0.1.29
+# NetOps Relay for Windows 0.1.40
 
 This is the Windows x64 service package for the NetOps Relay API. NetOps Workspace can install it locally or on another Windows computer and creates the Relay profile automatically.
 
@@ -23,7 +23,7 @@ The certificate and profile are saved before the final connection test. If DNS, 
 
 The executable can still be installed interactively outside NetOps Workspace:
 
-1. Copy `NetOpsRelay-0.1.29-windows-x64-setup.exe` to the Windows computer that can reach the remote devices.
+1. Copy `NetOpsRelay-0.1.40-windows-x64-setup.exe` to the Windows computer that can reach the remote devices.
 2. Run the executable and accept the Windows administrator prompt.
 3. Enter the target CIDR networks that the Relay may access, for example `10.20.0.0/16,192.168.50.0/24`.
 4. Optionally restrict the NetOps Workspace source computers with client CIDRs.

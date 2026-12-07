@@ -11,7 +11,7 @@ handler.ServerCertificateCustomValidationCallback = (_, server, _, _) =>
     server != null && server.GetCertHashString(HashAlgorithmName.SHA256).Equals(expectedPin, StringComparison.OrdinalIgnoreCase);
 using var client = new HttpClient(handler) { BaseAddress = new Uri(args[0]), Timeout = TimeSpan.FromSeconds(10) };
 var result = await client.GetFromJsonAsync<Capabilities>("/v1/capabilities") ?? throw new InvalidDataException("No capability response.");
-if (result.RelayVersion != "0.1.29" || string.IsNullOrWhiteSpace(result.OperatingSystem) || !result.Features.Contains("topology-discovery") || !result.Features.Contains("tcp-tunnel") || !result.Features.Contains("xiq-se-sync") || !result.Features.Contains("xiq-se-query") || !result.Features.Contains("retention-settings") || !result.Features.Contains("target-network-settings") || !result.Features.Contains("remote-update"))
+if (result.RelayVersion != "0.1.40" || string.IsNullOrWhiteSpace(result.OperatingSystem) || !result.Features.Contains("topology-discovery") || !result.Features.Contains("tcp-tunnel") || !result.Features.Contains("xiq-se-sync") || !result.Features.Contains("xiq-se-query") || !result.Features.Contains("retention-settings") || !result.Features.Contains("target-network-settings") || !result.Features.Contains("remote-update"))
     throw new InvalidDataException("Unexpected Windows Relay capabilities.");
 Console.WriteLine($"PASS Windows Relay {result.RelayVersion}: {result.Features.Length} capabilities over pinned mutual TLS");
 

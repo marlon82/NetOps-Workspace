@@ -49,6 +49,7 @@ namespace NetOps.Workspace
         private readonly bool rawTerminal;
         private bool autoFollowOutput = true;
         private bool suppressScrollTracking;
+        private int followScrollGeneration;
         private bool rectangularSelecting;
         private bool rectangularSelectionActive;
         private (int Line, int Column) rectangularSelectionStart;
@@ -90,9 +91,9 @@ namespace NetOps.Workspace
         public TerminalView(string command, string workingDirectory, string title = "Terminal", string host = "", string group = "ACLI", string deviceDescription = "", bool rawTerminal = false)
         {
             this.rawTerminal = rawTerminal;
-            hpArubaPagerCompatibility = !rawTerminal && TerminalDeviceBehavior.UsesHpArubaPagerCompatibility(deviceDescription);
-            vossCommandRedrawCompaction = !rawTerminal && TerminalDeviceBehavior.UsesVossCommandRedrawCompaction(deviceDescription);
-            buffer = new TerminalBuffer(hpArubaPagerCompatibility, vossCommandRedrawCompaction, !rawTerminal);
+            hpArubaPagerCompatibility = TerminalDeviceBehavior.UsesHpArubaPagerCompatibility(deviceDescription);
+            vossCommandRedrawCompaction = TerminalDeviceBehavior.UsesVossCommandRedrawCompaction(deviceDescription);
+            buffer = new TerminalBuffer(hpArubaPagerCompatibility, vossCommandRedrawCompaction, true);
             InitializeComponent();
             InitializeTrafficLog(title, host, group);
             // Handle terminal keys on the complete view instead of only on the
@@ -242,9 +243,7 @@ namespace NetOps.Workspace
             if (!ReferenceEquals(Screen.Document, document)) Screen.Document = document;
             if (autoFollowOutput)
             {
-                PositionCaret();
-                Screen.ScrollToEnd();
-                suppressScrollTracking = false;
+                ScrollToLatestOutput();
             }
             else
             {
@@ -344,10 +343,7 @@ namespace NetOps.Workspace
         {
             autoFollowOutput = true;
             FollowOutputButton.Visibility = Visibility.Collapsed;
-            suppressScrollTracking = true;
-            PositionCaret();
-            Screen.ScrollToEnd();
-            suppressScrollTracking = false;
+            ScrollToLatestOutput();
             Screen.Focus();
         }
         private static void AddHighlightedRuns(Paragraph paragraph,Run source,string text,IEnumerable<CachedHighlightRule> rules,bool lightTheme)
@@ -551,6 +547,7 @@ namespace NetOps.Workspace
         }
         private void Screen_KeyDown(object sender, KeyEventArgs e)
         {
+            if ((e.Key == Key.Enter || e.Key == Key.Tab) && e.IsRepeat) { e.Handled = true; return; }
             string input = null;
             if (e.Key == Key.Back)
                 vtDiagnosticLog.CaptureEvent("KEY", $"Backspace captured; source={e.OriginalSource?.GetType().Name ?? "unknown"}; modifiers={Keyboard.Modifiers}; sending=0x7F");
@@ -742,7 +739,8 @@ namespace NetOps.Workspace
             if (!Screen.Selection.IsEmpty)
             {
                 var selectedText = Screen.Selection.Text;
-                if (!string.IsNullOrEmpty(selectedText)) try { Clipboard.SetText(selectedText); } catch { }
+                var clipboardText = TerminalClipboardText.Clean(selectedText);
+                if (!string.IsNullOrEmpty(clipboardText)) try { Clipboard.SetText(clipboardText); } catch { }
             }
             // RichTextBox normally leaves its caret at the clicked/selected position.
             // It is only a renderer here; ACLI remains the authority for the cursor.
@@ -860,7 +858,8 @@ namespace NetOps.Workspace
                 var length = Math.Max(0, Math.Min(lastColumn, text.Length) - startColumn);
                 lines.Add(length == 0 ? "" : text.Substring(startColumn, length));
             }
-            try { Clipboard.SetText(string.Join(Environment.NewLine, lines)); } catch { }
+            var clipboardText = TerminalClipboardText.Clean(string.Join(Environment.NewLine, lines));
+            if (!string.IsNullOrEmpty(clipboardText)) try { Clipboard.SetText(clipboardText); } catch { }
         }
 
         private static string ParagraphText(Paragraph paragraph) =>
@@ -1061,10 +1060,30 @@ namespace NetOps.Workspace
             autoFollowOutput = true;
             FollowOutputButton.Visibility = Visibility.Collapsed;
             if (!needsPosition) return;
+            ScrollToLatestOutput();
+        }
+        private void ScrollToLatestOutput()
+        {
+            // FlowDocument updates its extent asynchronously. Releasing scroll
+            // tracking directly after ScrollToEnd lets the resulting delayed
+            // ScrollChanged event look like a manual upward scroll and disables
+            // Follow again. Keep tracking suppressed through layout, then perform
+            // a final scroll against the current extent before releasing it.
+            var generation = ++followScrollGeneration;
             suppressScrollTracking = true;
             PositionCaret();
             Screen.ScrollToEnd();
-            suppressScrollTracking = false;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (disposed || generation != followScrollGeneration) return;
+                PositionCaret();
+                Screen.ScrollToEnd();
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (disposed || generation != followScrollGeneration) return;
+                    suppressScrollTracking = false;
+                }), DispatcherPriority.ContextIdle);
+            }), DispatcherPriority.Loaded);
         }
         internal static string StripPromptsFromPastedText(string text)
         {

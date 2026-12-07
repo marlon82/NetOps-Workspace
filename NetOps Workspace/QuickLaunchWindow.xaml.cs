@@ -13,7 +13,11 @@ namespace NetOps.Workspace
 {
     public partial class QuickLaunchWindow : Window
     {
-        public QuickLaunchWindow()
+        public QuickLaunchWindow() : this(null)
+        {
+        }
+
+        public QuickLaunchWindow(string containingWindow)
         {
             InitializeComponent();
             ThemeWindowManager.Prepare(this);
@@ -27,7 +31,9 @@ namespace NetOps.Workspace
             var configured = (settings.ContainingWindows ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
             var running = Process.GetProcessesByName("Console").Select(process => { try { return process.MainWindowTitle; } catch { return ""; } }).Where(name => !string.IsNullOrWhiteSpace(name));
             ContainingWindowBox.ItemsSource = new[] { "Quicklaunch", "ACLI" }.Concat(configured).Concat(running).Concat(IntegratedTerminalService.OpenWindowNames).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(name => name).ToList();
-            ContainingWindowBox.SelectedItem = ContainingWindowBox.Items.Cast<string>().FirstOrDefault(name => name.Equals("Quicklaunch", StringComparison.OrdinalIgnoreCase));
+            var preferredWindow = string.IsNullOrWhiteSpace(containingWindow) ? "Quicklaunch" : containingWindow;
+            ContainingWindowBox.SelectedItem = ContainingWindowBox.Items.Cast<string>().FirstOrDefault(name => name.Equals(preferredWindow, StringComparison.OrdinalIgnoreCase));
+            ContainingWindowBox.Text = preferredWindow;
         }
 
         private string Protocol

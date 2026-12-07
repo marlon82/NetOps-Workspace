@@ -49,7 +49,7 @@ namespace NetOps.Workspace
         {
             foreach (var table in new[]
             {
-                APortTable, AIsisAdjacencyTable, AFabricAttachAssignmentTable, ANeighboursTable,
+                APortTable, AForwardingTable, AIsisAdjacencyTable, AFabricAttachAssignmentTable, ANeighboursTable,
                 AFabricAttachElementTable, BPortTable, CPortTable
             })
             {
@@ -63,7 +63,7 @@ namespace NetOps.Workspace
         {
             foreach (var table in new[]
             {
-                APortTable, AIsisAdjacencyTable, AFabricAttachAssignmentTable, ANeighboursTable,
+                APortTable, AForwardingTable, AIsisAdjacencyTable, AFabricAttachAssignmentTable, ANeighboursTable,
                 AFabricAttachElementTable, BPortTable, CPortTable
             })
             foreach (var column in table.Columns)
@@ -127,6 +127,9 @@ namespace NetOps.Workspace
                 refreshed.FabricAttachAssignments = existing.FabricAttachAssignments ?? new List<SnmpFabricAttachAssignment>();
             if (refreshed.FabricAttachElements == null || refreshed.FabricAttachElements.Count == 0)
                 refreshed.FabricAttachElements = existing.FabricAttachElements ?? new List<SnmpFabricAttachElement>();
+            if (refreshed.ForwardingDatabase == null || refreshed.ForwardingDatabase.Count == 0)
+                refreshed.ForwardingDatabase = existing.ForwardingDatabase ?? new List<SnmpForwardingEntry>();
+            refreshed.ForwardingDatabaseRead |= existing.ForwardingDatabaseRead;
             if (refreshed.IsisRemoteAreas == null || refreshed.IsisRemoteAreas.Count == 0)
                 refreshed.IsisRemoteAreas = existing.IsisRemoteAreas ?? new List<string>();
 
@@ -226,6 +229,7 @@ namespace NetOps.Workspace
             AFabricAttachElementTable.ItemsSource = device.FabricAttachElements ?? new List<SnmpFabricAttachElement>();
             var neighbours = BuildNeighbourRows(device.LldpLinks);
             ANeighboursTable.ItemsSource = neighbours;
+            AForwardingTable.ItemsSource = device.ForwardingDatabase ?? new List<SnmpForwardingEntry>();
             NeighboursTab.Visibility = neighbours.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             var hasIsis = (device.IsisAdjacencies?.Count ?? 0) > 0
                 || !string.IsNullOrWhiteSpace(device.IsisArea)
@@ -278,7 +282,7 @@ namespace NetOps.Workspace
                     .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
                     .Select(x => x.First())
                     .OrderBy(x => PortSort(x.Name), StringComparer.OrdinalIgnoreCase)
-                    .Select(x => new PortView(x))
+                    .Select(x => new PortView(x, value.ForwardingDatabase, value.ForwardingDatabaseRead))
                     .ToList();
 
             return (value?.LldpLinks ?? Enumerable.Empty<SnmpNeighborLink>())
@@ -286,7 +290,7 @@ namespace NetOps.Workspace
                 .GroupBy(x => x.LocalPort, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.First())
                 .OrderBy(x => PortSort(x.LocalPort), StringComparer.OrdinalIgnoreCase)
-                .Select(x => new PortView(x))
+                .Select(x => new PortView(x, value?.ForwardingDatabase, value?.ForwardingDatabaseRead == true))
                 .ToList();
         }
 
@@ -539,19 +543,34 @@ namespace NetOps.Workspace
             public string MediaType { get; }
             public string Neighbor { get; }
             public string Fabric { get; }
+            public int MacAddressCount { get; private set; }
+            public string MacAddressStatus { get; private set; }
+            public Visibility MissingMacWarningVisibility { get; private set; } = Visibility.Collapsed;
             public object ToolTip { get; }
             public object VlanToolTip { get; }
             public Brush Background { get; }
             public Brush PoeIndicatorBrush { get; }
             public Visibility PoeIndicatorVisibility { get; }
             public Visibility TileVisibility { get; } = Visibility.Visible;
+
+            void SetMacStatus(IEnumerable<SnmpForwardingEntry> entries, int ifIndex, string port, bool databaseAvailable)
+            {
+                MacAddressCount = (entries ?? Enumerable.Empty<SnmpForwardingEntry>()).Count(entry =>
+                    (ifIndex > 0 && entry.IfIndex == ifIndex)
+                    || (ifIndex <= 0 && string.Equals(entry.Port, port, StringComparison.OrdinalIgnoreCase)));
+                var linkUp = string.Equals(State, "Up", StringComparison.OrdinalIgnoreCase);
+                MissingMacWarningVisibility = databaseAvailable && linkUp && MacAddressCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+                MacAddressStatus = !databaseAvailable ? "MAC forwarding data is not available" : MissingMacWarningVisibility == Visibility.Visible
+                    ? "Link is active, but no MAC address was learned"
+                    : MacAddressCount == 1 ? "1 learned MAC address" : MacAddressCount + " learned MAC addresses";
+            }
             PortView()
             {
                 TileVisibility = Visibility.Hidden;
                 PoeIndicatorVisibility = Visibility.Collapsed;
             }
             public static PortView Placeholder() => new PortView();
-            public PortView(SnmpNeighborLink link)
+            public PortView(SnmpNeighborLink link, IEnumerable<SnmpForwardingEntry> forwardingEntries = null, bool databaseAvailable = false)
             {
                 Port = link.LocalPort;
                 IsAdministrativelyDisabled = IsAdminDown(link.AdminStatus);
@@ -568,6 +587,7 @@ namespace NetOps.Workspace
                 AutoSense = DisplayAutoSense(link.AutoSenseStatus);
                 MediaType = "RJ45";
                 Fabric = Value(link.LinkTechnology, Value(link.MltName, "Standard"));
+                SetMacStatus(forwardingEntries, 0, Port, databaseAvailable);
                 Background = PortBrush(AdminStatus, State, Poe);
                 PoeIndicatorVisibility = HasPoeState(Poe) ? Visibility.Visible : Visibility.Collapsed;
                 PoeIndicatorBrush = PoeBrush(Poe);
@@ -575,7 +595,7 @@ namespace NetOps.Workspace
                 VlanToolTip = CreateVlanToolTip(this);
             }
 
-            public PortView(SnmpInterfaceInfo info)
+            public PortView(SnmpInterfaceInfo info, IEnumerable<SnmpForwardingEntry> forwardingEntries = null, bool databaseAvailable = false)
             {
                 Port = info.Name;
                 IsAdministrativelyDisabled = IsAdminDown(info.AdminStatus);
@@ -592,6 +612,7 @@ namespace NetOps.Workspace
                 AutoSense = DisplayAutoSense(info.AutoSenseStatus);
                 MediaType = Value(info.PortMediaType, "RJ45");
                 Fabric = Value(info.LinkTechnology, Value(info.MltName, "Standard"));
+                SetMacStatus(forwardingEntries, info.Index, Port, databaseAvailable);
                 Background = PortBrush(AdminStatus, State, Poe);
                 PoeIndicatorVisibility = HasPoeState(Poe) ? Visibility.Visible : Visibility.Collapsed;
                 PoeIndicatorBrush = PoeBrush(Poe);
@@ -682,6 +703,7 @@ namespace NetOps.Workspace
 
                 root.Children.Add(SectionTitle("CONNECTED DEVICE"));
                 root.Children.Add(DetailRow("Neighbor", port.Neighbor));
+                root.Children.Add(DetailRow("Learned MACs", port.MacAddressStatus));
                 root.Children.Add(DetailRow("Fabric / MLT", port.Fabric));
 
                 card.Child = root;

@@ -64,6 +64,8 @@ namespace NetOps.Workspace.Services
         public List<SnmpIsisAdjacencyInfo> IsisAdjacencies { get; set; } = new List<SnmpIsisAdjacencyInfo>();
         public List<SnmpFabricAttachAssignment> FabricAttachAssignments { get; set; } = new List<SnmpFabricAttachAssignment>();
         public List<SnmpFabricAttachElement> FabricAttachElements { get; set; } = new List<SnmpFabricAttachElement>();
+        public List<SnmpForwardingEntry> ForwardingDatabase { get; set; } = new List<SnmpForwardingEntry>();
+        public bool ForwardingDatabaseRead { get; set; }
         public int? MatchedSshProfileId { get; set; }
         public string MatchedSshProfileName { get; set; }
         public string DirectSshUsername { get; set; }
@@ -87,6 +89,18 @@ namespace NetOps.Workspace.Services
         public int? IsisRemoteAdjacencyCount { get; set; }
         public string FabricExtendSourceAddress { get; set; }
         public List<string> ManagementAddressAliases { get; set; } = new List<string>();
+    }
+
+    public sealed class SnmpForwardingEntry
+    {
+        public string MacAddress { get; set; }
+        public string Port { get; set; }
+        public int IfIndex { get; set; }
+        public int? Vlan { get; set; }
+        public int? Isid { get; set; }
+        public string Source { get; set; }
+        public string Status { get; set; }
+        public string RemoteSystem { get; set; }
     }
 
     public sealed class SnmpIsisAdjacencyInfo
@@ -1092,7 +1106,8 @@ namespace NetOps.Workspace.Services
             ISet<string> excludedDeviceClasses = null,
             IReadOnlyDictionary<string, string> preferredProfileIds = null,
             string connectionRoute = null,
-            ISet<string> excludedAddresses = null
+            ISet<string> excludedAddresses = null,
+            bool includeForwardingDatabase = false
         )
         {
             var runId = Guid.NewGuid().ToString("N")[..8];
@@ -1110,7 +1125,7 @@ namespace NetOps.Workspace.Services
                 AppendDiscoveryLog(runId, $"Relay discovery started. Relay={relay.Name}; Seeds={string.Join(",", seedList)}; Route={connectionRoute}; UDP port=161");
                 try
                 {
-                    var relayDevices = await RelaySnmpOperations.DiscoverAsync(relay, new NetOps.Relay.Protocol.DiscoveryOperation { Seeds = seedList.Select(address => address.ToString()).ToArray(), Profiles = profiles.ToList(), MaxDepth = maxDepth, ExcludedDeviceClasses = excludedDeviceClasses?.ToArray() ?? Array.Empty<string>(), ExcludedAddresses = excludedAddressSet.ToArray(), PreferredProfileIds = preferredProfileIds?.ToDictionary(x => x.Key, x => x.Value) ?? new Dictionary<string, string>() }, progress, token);
+                    var relayDevices = await RelaySnmpOperations.DiscoverAsync(relay, new NetOps.Relay.Protocol.DiscoveryOperation { Seeds = seedList.Select(address => address.ToString()).ToArray(), Profiles = profiles.ToList(), MaxDepth = maxDepth, ExcludedDeviceClasses = excludedDeviceClasses?.ToArray() ?? Array.Empty<string>(), ExcludedAddresses = excludedAddressSet.ToArray(), PreferredProfileIds = preferredProfileIds?.ToDictionary(x => x.Key, x => x.Value) ?? new Dictionary<string, string>(), IncludeForwardingDatabase = includeForwardingDatabase }, progress, token);
                     relayDevices.RemoveAll(device => excludedAddressSet.Contains(device.Address));
                     foreach (var device in relayDevices)
                     {
@@ -1441,6 +1456,17 @@ namespace NetOps.Workspace.Services
                 if (!string.IsNullOrWhiteSpace(link.Name))
                     knownNames.Add(link.Name);
             }
+            if (includeForwardingDatabase)
+            {
+                foreach (var device in result.Where(item => item.SnmpReadable))
+                {
+                    var profile = activeProfiles.FirstOrDefault(item => string.Equals(item.Id, device.MatchedSnmpProfileId, StringComparison.OrdinalIgnoreCase))
+                        ?? activeProfiles.FirstOrDefault(item => string.Equals(item.Name, device.MatchedSnmpProfileName, StringComparison.OrdinalIgnoreCase));
+                    if (profile == null || !IPAddress.TryParse(device.Address, out var address)) continue;
+                    try { device.ForwardingDatabase = ReadForwardingDatabase(new SnmpSession(address, profile), device, Log); device.ForwardingDatabaseRead = true; }
+                    catch (Exception ex) { Log($"Forwarding database read failed: Target={device.Address}; Error={ex.GetType().Name}: {ex.Message}"); }
+                }
+            }
             ReconcileRemoteAreaLinks(result, Log);
             Log(
                 $"Discovery completed. SNMP devices={result.Count(x => x.SnmpReadable)}; LLDP fallbacks={result.Count(x => !x.SnmpReadable)}; Total={result.Count}"
@@ -1466,6 +1492,147 @@ namespace NetOps.Workspace.Services
             return routes.FirstOrDefault();
         }
 #endif
+
+        static List<SnmpForwardingEntry> ReadForwardingDatabase(
+            SnmpSession session,
+            SnmpDiscoveredDevice device,
+            Action<string> log)
+        {
+            const string qBridgePortOid = "1.3.6.1.2.1.17.7.1.2.2.1.2";
+            const string qBridgeFdbIdOid = "1.3.6.1.2.1.17.7.1.4.2.1.3";
+            const string bridgePortOid = "1.3.6.1.2.1.17.4.3.1.2";
+            const string bridgePortIfIndexOid = "1.3.6.1.2.1.17.1.4.1.2";
+            const string tpStatusOid = "1.3.6.1.4.1.2272.1.14.20.1.3";
+            const string tpPortOid = "1.3.6.1.4.1.2272.1.14.20.1.4";
+            const string tpCvidOid = "1.3.6.1.4.1.2272.1.14.20.1.9";
+            const string isidStatusOid = "1.3.6.1.4.1.2272.1.14.23.1.3";
+            const string isidPortOid = "1.3.6.1.4.1.2272.1.14.23.1.4";
+            const string isidRemoteOid = "1.3.6.1.4.1.2272.1.14.23.1.8";
+            const string isidCvidOid = "1.3.6.1.4.1.2272.1.14.23.1.9";
+
+            List<Variable> Walk(string oid, string name)
+            {
+                try
+                {
+                    var values = new List<Variable>();
+                    session.Walk(new ObjectIdentifier(oid), values);
+                    return values;
+                }
+                catch (Exception ex)
+                {
+                    log?.Invoke($"Optional forwarding table unavailable: Target={device.Address}; Table={name}; Error={ex.GetType().Name}: {ex.Message}");
+                    return new List<Variable>();
+                }
+            }
+            static int[] Suffix(Variable value, string root)
+            {
+                var oid = value.Id.ToString().Trim('.').Split('.');
+                var prefix = root.Trim('.').Split('.');
+                return oid.Skip(prefix.Length).Select(part => int.TryParse(part, out var number) ? number : -1).ToArray();
+            }
+            static string Instance(Variable value, string root) => string.Join('.', Suffix(value, root));
+            static int Number(Variable value) => int.TryParse(value.Data?.ToString(), out var number) ? number : 0;
+            static string Mac(int[] suffix)
+            {
+                if (suffix.Length < 6) return null;
+                var bytes = suffix.Skip(suffix.Length - 6).ToArray();
+                return bytes.All(value => value >= 0 && value <= 255)
+                    ? string.Join(":", bytes.Select(value => value.ToString("X2")))
+                    : null;
+            }
+            static string FdbStatus(Variable value)
+            {
+                var raw = value?.Data?.ToString()?.Trim();
+                return raw switch
+                {
+                    "1" => "Other",
+                    "2" => "Invalid",
+                    "3" => "Learned",
+                    "4" => "Self",
+                    "5" => "Management",
+                    _ => string.IsNullOrWhiteSpace(raw) ? "Unknown" : raw
+                };
+            }
+
+            var entries = new List<SnmpForwardingEntry>();
+            var bridgeToIfIndex = Walk(bridgePortIfIndexOid, "BRIDGE port mapping")
+                .Where(row => Suffix(row, bridgePortIfIndexOid).Length > 0)
+                .GroupBy(row => Suffix(row, bridgePortIfIndexOid)[0])
+                .ToDictionary(group => group.Key, group => Number(group.First()));
+            var vlanByFdbId = Walk(qBridgeFdbIdOid, "Q-BRIDGE FDB/VLAN mapping")
+                .Select(row => new { Vlan = Suffix(row, qBridgeFdbIdOid).FirstOrDefault(), FdbId = Number(row) })
+                .Where(row => row.Vlan > 0 && row.FdbId > 0)
+                .GroupBy(row => row.FdbId).ToDictionary(group => group.Key, group => group.First().Vlan);
+            string PortName(int ifIndex) => device.Interfaces?.FirstOrDefault(item => item.Index == ifIndex)?.Name ?? (ifIndex > 0 ? "ifIndex " + ifIndex : "—");
+            void Add(string mac, int ifIndex, int? vlan, int? isid, string source, string status = null, string remote = null)
+            {
+                if (string.IsNullOrWhiteSpace(mac) || ifIndex <= 0) return;
+                entries.Add(new SnmpForwardingEntry { MacAddress = mac, IfIndex = ifIndex, Port = PortName(ifIndex), Vlan = vlan > 0 ? vlan : null, Isid = isid > 0 ? isid : null, Source = source, Status = status, RemoteSystem = remote });
+            }
+
+            foreach (var row in Walk(qBridgePortOid, "Q-BRIDGE FDB"))
+            {
+                var suffix = Suffix(row, qBridgePortOid); var bridgePort = Number(row);
+                if (!bridgeToIfIndex.TryGetValue(bridgePort, out var ifIndex)) continue;
+                var fdbId = suffix.Length > 6 ? suffix[^7] : 0;
+                vlanByFdbId.TryGetValue(fdbId, out var vlan);
+                if (vlan <= 0) vlan = fdbId;
+                Add(Mac(suffix), ifIndex, vlan, null, "Q-BRIDGE", "Learned");
+            }
+            foreach (var row in Walk(bridgePortOid, "BRIDGE FDB"))
+            {
+                var bridgePort = Number(row);
+                if (bridgeToIfIndex.TryGetValue(bridgePort, out var ifIndex)) Add(Mac(Suffix(row, bridgePortOid)), ifIndex, null, null, "BRIDGE", "Learned");
+            }
+
+            void AddFabricRows(string statusOid, string portOid, string cvidOid, string remoteOid, string source, bool isidTable)
+            {
+                var ports = Walk(portOid, source + " ports").GroupBy(row => Instance(row, portOid)).ToDictionary(group => group.Key, group => Number(group.First()));
+                var vlans = Walk(cvidOid, source + " VLANs").GroupBy(row => Instance(row, cvidOid)).ToDictionary(group => group.Key, group => Number(group.First()));
+                var remotes = string.IsNullOrWhiteSpace(remoteOid) ? new Dictionary<string, string>() : Walk(remoteOid, source + " remote systems").GroupBy(row => Instance(row, remoteOid)).ToDictionary(group => group.Key, group => group.First().Data?.ToString());
+                foreach (var row in Walk(statusOid, source))
+                {
+                    var key = Instance(row, statusOid); var suffix = Suffix(row, statusOid);
+                    if (!ports.TryGetValue(key, out var ifIndex)) continue;
+                    vlans.TryGetValue(key, out var vlan); remotes.TryGetValue(key, out var remote);
+                    var serviceId = suffix.Length > 6 ? suffix[^7] : 0;
+                    if (!isidTable && vlan <= 0) vlan = serviceId;
+                    Add(Mac(suffix), ifIndex, vlan, isidTable ? serviceId : null, source, FdbStatus(row), remote);
+                }
+            }
+            AddFabricRows(tpStatusOid, tpPortOid, tpCvidOid, null, "Fabric Engine FDB", false);
+            AddFabricRows(isidStatusOid, isidPortOid, isidCvidOid, isidRemoteOid, "I-SID MAC", true);
+
+            var result = entries
+                .GroupBy(item => $"{item.MacAddress}|{item.IfIndex}|{item.Vlan}|{item.Isid}", StringComparer.OrdinalIgnoreCase)
+                .Select(group =>
+                {
+                    var item = group.First();
+                    item.Source = string.Join(" + ", group.Select(entry => entry.Source)
+                        .Where(value => !string.IsNullOrWhiteSpace(value))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(value => value.Equals("Q-BRIDGE", StringComparison.OrdinalIgnoreCase) ? 0
+                            : value.Equals("BRIDGE", StringComparison.OrdinalIgnoreCase) ? 1
+                            : value.Equals("Fabric Engine FDB", StringComparison.OrdinalIgnoreCase) ? 2 : 3));
+                    item.Status = string.Join(" + ", group.Select(entry => entry.Status)
+                        .Where(value => !string.IsNullOrWhiteSpace(value))
+                        .Distinct(StringComparer.OrdinalIgnoreCase));
+                    item.RemoteSystem = string.Join(", ", group.Select(entry => entry.RemoteSystem)
+                        .Where(value => !string.IsNullOrWhiteSpace(value))
+                        .Distinct(StringComparer.OrdinalIgnoreCase));
+                    return item;
+                })
+                .OrderBy(item => System.Text.RegularExpressions.Regex.Replace(
+                    item.Port ?? "", @"\d+",
+                    match => int.TryParse(match.Value, out var number) ? number.ToString("D8") : match.Value),
+                    StringComparer.OrdinalIgnoreCase)
+                .ThenBy(item => item.Vlan ?? int.MaxValue)
+                .ThenBy(item => item.Isid ?? int.MaxValue)
+                .ThenBy(item => item.MacAddress, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            log?.Invoke($"Forwarding database read: Target={device.Address}; Entries={result.Count}; I-SID={result.Count(item => item.Isid.HasValue)}");
+            return result;
+        }
 
         static void ReconcileRemoteAreaLinks(
             IList<SnmpDiscoveredDevice> devices,

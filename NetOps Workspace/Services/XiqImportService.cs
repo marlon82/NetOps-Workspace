@@ -54,9 +54,12 @@ namespace NetOps.Workspace.Services
             var sessionsRoot = NetOpsDataPath.Combine(settings, "Sessions");
             var importRoot = XiqProfilePath.Resolve(sessionsRoot, input.Path);
             var preservedPreferences = settings.XiqPreserveSessionPreferences ? SessionSyncPreferenceStore.Capture(importRoot) : null;
-            if (settings.XiqClearSessions && Directory.Exists(importRoot)) Directory.Delete(importRoot, true);
+            var clearSessions = input.ClearSessionsBeforeSync ?? settings.XiqClearSessions;
+            if (clearSessions && Directory.Exists(importRoot)) Directory.Delete(importRoot, true);
             Directory.CreateDirectory(importRoot);
-            var ignored = (settings.XiqIgnoreFamilyList ?? "").Split(new[] { ';', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(NormalizeDeviceCategory).Where(value => value.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var ignoreFamilies = input.IgnoreDeviceFamilies ?? settings.XiqIgnoreFamily;
+            var ignoredFamilyText = string.IsNullOrWhiteSpace(input.IgnoredDeviceFamilies) ? settings.XiqIgnoreFamilyList : input.IgnoredDeviceFamilies;
+            var ignored = (ignoredFamilyText ?? "").Split(new[] { ';', ',', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(NormalizeDeviceCategory).Where(value => value.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             var profiles = ProfileRepository.Load();
             // SNMP read credentials are synchronized independently from the legacy
             // "ImportProfiles" switch. Older XIQ-SE folder profiles often have that
@@ -101,7 +104,7 @@ namespace NetOps.Workspace.Services
                 var collisionKey = XiqSessionIdentity.CollisionKey(Text(device["sitePath"]), nameValue);
                 var duplicateName = sessionNameCounts.TryGetValue(collisionKey, out var sameNameCount) && sameNameCount > 1;
                 var sessionFileName = XiqSessionIdentity.FileName(nameValue, host, duplicateName);
-                if (settings.XiqIgnoreFamily && IsIgnoredDeviceCategory(ignored, family, deviceType))
+                if (ignoreFamilies && IsIgnoredDeviceCategory(ignored, family, deviceType))
                 {
                     // A previously imported device must disappear on resync even when
                     // the global "clear synchronized sessions" option is disabled.
