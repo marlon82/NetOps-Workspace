@@ -158,7 +158,7 @@ namespace NetOps.Workspace
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
             var german = LocalizationService.Language == "de";
-            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 15" : "What's new / changed / fixed in 3.4.1 Build 15";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 16" : "What's new / changed / fixed in 3.4.1 Build 16";
             Heading.Text = Title;
             Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
             NewHeading.Text = german ? "NEU" : "WHAT'S NEW";
@@ -202,13 +202,17 @@ namespace NetOps.Workspace
                 Card("\uE756", "Stabilere Eingabe im Integrated Terminal", "Doppelte Befehle nach Enter, verschobene erste Ausgabezeilen und fehlerhafte Neuzeilen bei der Tab-Vervollständigung wurden in der nativen ConPTY-/ACLI-Darstellung korrigiert."),
                 Card("\uE70A", "Zuverlässiges Folgen der Terminalausgabe", "Follow bleibt auch bei verzögerten Layout- und Scroll-Ereignissen aktiv und springt nach neuen Ausgaben sicher zur letzten Zeile."),
                 Card("\uE8EF", "Einheitlicher Multi-command-Schalter", "Der Multi-command-Schalter wird in Single, Side by side, Stacked und Tiles jetzt identisch angezeigt und ist in allen Ansichten verfügbar."),
-                Card("\uE81E", "Mouseover im Ping-Zoom", "Zeit- und Latenzbeschriftungen bleiben auch im gezoomten Ping-Graph sichtbar.")
+                Card("\uE81E", "Mouseover im Ping-Zoom", "Zeit- und Latenzbeschriftungen bleiben auch im gezoomten Ping-Graph sichtbar."),
+                Card("\uE756", "Flüssigere Terminalausgabe", "ConPTY-Ausgaben werden ohne blockierende Verarbeitung übernommen, gebündelt dargestellt und bei langem Scrollback inkrementell aktualisiert."),
+                Card("\uE70A", "Ruhigerer Follow-Modus", "Scroll- und Caret-Aktualisierungen werden zusammengefasst, damit schnelle Show-Ausgaben nicht durch wiederholte Layout-Durchläufe stocken.")
             } : new[]
             {
                 Card("\uE756", "More reliable Integrated Terminal input", "Duplicate commands after Enter, shifted first output lines and incorrect new lines during tab completion were corrected in the native ConPTY/ACLI rendering path."),
                 Card("\uE70A", "Reliable terminal output following", "Follow remains enabled through delayed layout and scroll events and reliably returns to the latest output line."),
                 Card("\uE8EF", "Consistent Multi-command control", "The Multi-command control now looks identical and remains available in Single, Side by side, Stacked and Tiles views."),
-                Card("\uE81E", "Ping zoom mouseover", "Time and latency labels remain visible in a zoomed Ping Monitor graph.")
+                Card("\uE81E", "Ping zoom mouseover", "Time and latency labels remain visible in a zoomed Ping Monitor graph."),
+                Card("\uE756", "Smoother terminal output", "ConPTY output is accepted without blocking processing, rendered in batches and updated incrementally during long scrollback."),
+                Card("\uE70A", "Calmer Follow mode", "Scroll and caret updates are coalesced so fast show output is not slowed down by repeated layout passes.")
             };
             return;
 #pragma warning disable CS0162

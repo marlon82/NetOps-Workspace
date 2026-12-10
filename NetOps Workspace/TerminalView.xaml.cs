@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using System.Threading;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Channels;
 
 namespace NetOps.Workspace
 {
@@ -26,6 +27,7 @@ namespace NetOps.Workspace
         private readonly DispatcherTimer resizeTimer;
         private int dirty;
         private int renderScheduled;
+        private long lastRenderTick;
         private bool terminalStarted;
         private int lastColumns, lastRows;
         private long lastActivityTick;
@@ -50,6 +52,7 @@ namespace NetOps.Workspace
         private bool autoFollowOutput = true;
         private bool suppressScrollTracking;
         private int followScrollGeneration;
+        private bool followScrollPending;
         private bool rectangularSelecting;
         private bool rectangularSelectionActive;
         private (int Line, int Column) rectangularSelectionStart;
@@ -63,6 +66,14 @@ namespace NetOps.Workspace
         private readonly List<string> renderedLineKeys = new();
         private bool forceFullRender = true;
         private readonly object terminalGeometrySync = new object();
+        private readonly Channel<string> outputQueue = Channel.CreateUnbounded<string>(new UnboundedChannelOptions
+        {
+            SingleReader = true,
+            SingleWriter = true,
+            AllowSynchronousContinuations = false
+        });
+        private readonly System.Threading.Tasks.Task outputProcessor;
+        private const int MinimumRenderIntervalMs = 33;
         private const int HpArubaTerminalColumns = 120;
         private const int HpArubaTerminalRows = 24;
         private IReadOnlyList<CachedHighlightRule> cachedHighlightRules = Array.Empty<CachedHighlightRule>();
@@ -105,10 +116,28 @@ namespace NetOps.Workspace
             Screen.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(Screen_ScrollChanged));
             resizeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
             resizeTimer.Tick += (_, __) => { resizeTimer.Stop(); ResizeTerminalToView(); };
-            terminal.Output += value =>
+            outputProcessor = System.Threading.Tasks.Task.Run(ProcessOutputAsync);
+            terminal.Output += value => outputQueue.Writer.TryWrite(value);
+            terminal.Exited += code => Dispatcher.Invoke(() => { StateText.Text = "Exited (" + code + ")"; StateBadge.Visibility = Visibility.Visible; });
+            AttachLoadedHandler(command, workingDirectory);
+            PreviewMouseDown += (_, __) => Activated?.Invoke();
+            GotKeyboardFocus += (_, __) => Activated?.Invoke();
+        }
+
+        private async System.Threading.Tasks.Task ProcessOutputAsync()
+        {
+            var combined = new StringBuilder(65536);
+            await foreach (var first in outputQueue.Reader.ReadAllAsync())
             {
-                // Make output visible before transcript processing. Logging remains
-                // asynchronous and must never delay the interactive terminal path.
+                combined.Append(first);
+                while (combined.Length < 65536 && outputQueue.Reader.TryRead(out var next))
+                    combined.Append(next);
+                var value = combined.ToString();
+                combined.Clear();
+
+                // ConPTY's reader thread only enqueues data. ANSI parsing, diagnostics
+                // and transcript preparation run here so a slow render or log can never
+                // apply backpressure to the pseudo console pipe.
                 lock (terminalGeometrySync)
                 {
                     var vossModeWasEnabled = buffer.VossCommandRedrawCompactionEnabled;
@@ -127,8 +156,11 @@ namespace NetOps.Workspace
                     Interlocked.Exchange(ref lastActivityTick, now);
                     Activity?.Invoke();
                 }
-            };
-            terminal.Exited += code => Dispatcher.Invoke(() => { StateText.Text = "Exited (" + code + ")"; StateBadge.Visibility = Visibility.Visible; });
+            }
+        }
+
+        private void AttachLoadedHandler(string command, string workingDirectory)
+        {
             Loaded += async (_, __) =>
             {
                 if (terminalStarted) return;
@@ -156,8 +188,6 @@ namespace NetOps.Workspace
                 }
                 catch (Exception ex) { StateText.Text = ex.Message; }
             };
-            PreviewMouseDown += (_, __) => Activated?.Invoke();
-            GotKeyboardFocus += (_, __) => Activated?.Invoke();
         }
         private void ObserveInitialConnection(string value)
         {
@@ -202,13 +232,19 @@ namespace NetOps.Workspace
             // Native ConPTY deliberately reflects the client output without
             // NetOps keyword/device highlighting.
             var highlightRules = rawTerminal ? Array.Empty<CachedHighlightRule>() : cachedHighlightRules;
-            var snapshot = buffer.SnapshotStyled();
-            var cursorLine = buffer.CursorLine;
+            IReadOnlyList<IReadOnlyList<TerminalRun>> snapshot;
+            int cursorLine;
+            lock (terminalGeometrySync)
+            {
+                snapshot = buffer.SnapshotStyled();
+                cursorLine = buffer.CursorLine;
+            }
             var lineKeys = snapshot.Select((line, index) => LineKey(line, index == cursorLine)).ToList();
             var rebuildAll = forceFullRender || renderedDocument == null || rectangularSelecting || rectangularSelectionActive;
             var firstChangedLine = 0;
             if (!rebuildAll)
             {
+                ReuseRolledScrollback(lineKeys);
                 var commonCount = Math.Min(renderedLineKeys.Count, lineKeys.Count);
                 while (firstChangedLine < commonCount && string.Equals(renderedLineKeys[firstChangedLine], lineKeys[firstChangedLine], StringComparison.Ordinal))
                     firstChangedLine++;
@@ -275,6 +311,29 @@ namespace NetOps.Workspace
             return key.ToString();
         }
 
+        private void ReuseRolledScrollback(IReadOnlyList<string> newKeys)
+        {
+            if (renderedDocument == null || renderedLineKeys.Count < 32 || newKeys.Count < 32) return;
+            var maximumShift = Math.Min(128, renderedLineKeys.Count - 16);
+            for (var shift = 1; shift <= maximumShift; shift++)
+            {
+                if (!string.Equals(renderedLineKeys[shift], newKeys[0], StringComparison.Ordinal)) continue;
+                var matchCount = Math.Min(16, Math.Min(renderedLineKeys.Count - shift, newKeys.Count));
+                var matches = true;
+                for (var index = 1; index < matchCount; index++)
+                {
+                    if (string.Equals(renderedLineKeys[shift + index], newKeys[index], StringComparison.Ordinal)) continue;
+                    matches = false;
+                    break;
+                }
+                if (!matches) continue;
+                for (var index = 0; index < shift && renderedDocument.Blocks.FirstBlock != null; index++)
+                    renderedDocument.Blocks.Remove(renderedDocument.Blocks.FirstBlock);
+                renderedLineKeys.RemoveRange(0, shift);
+                return;
+            }
+        }
+
         private Paragraph BuildParagraph(IReadOnlyList<TerminalRun> line, int lineIndex, int cursorLine, Brush defaultForeground,
             Color backgroundColor, bool lightTheme, IReadOnlyList<CachedHighlightRule> highlightRules)
         {
@@ -307,20 +366,22 @@ namespace NetOps.Workspace
         {
             Interlocked.Exchange(ref dirty, 1);
             if (disposed || Interlocked.CompareExchange(ref renderScheduled, 1, 0) != 0) return;
-            Dispatcher.BeginInvoke(new Action(() =>
+            var elapsed = Environment.TickCount64 - Interlocked.Read(ref lastRenderTick);
+            var delay = (int)Math.Max(0, MinimumRenderIntervalMs - elapsed);
+            _ = System.Threading.Tasks.Task.Delay(delay).ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() =>
             {
-                try { Render(); }
+                try
+                {
+                    Render();
+                    Interlocked.Exchange(ref lastRenderTick, Environment.TickCount64);
+                }
                 finally
                 {
                     Interlocked.Exchange(ref renderScheduled, 0);
-                    // Yield to input and activation messages between output frames.
-                    // A large multi-command paste can otherwise keep the shared WPF
-                    // dispatcher busy rebuilding documents and make every NetOps
-                    // tool window appear frozen until the paste has completed.
                     if (!disposed && Volatile.Read(ref dirty) != 0)
-                        _ = System.Threading.Tasks.Task.Delay(16).ContinueWith(_ => RequestRender());
+                        RequestRender();
                 }
-            }), DispatcherPriority.Input);
+            }), DispatcherPriority.Input));
         }
 
         private void Screen_ScrollChanged(object sender, ScrollChangedEventArgs e)
@@ -1069,15 +1130,17 @@ namespace NetOps.Workspace
             // ScrollChanged event look like a manual upward scroll and disables
             // Follow again. Keep tracking suppressed through layout, then perform
             // a final scroll against the current extent before releasing it.
-            var generation = ++followScrollGeneration;
+            followScrollGeneration++;
             suppressScrollTracking = true;
-            PositionCaret();
-            Screen.ScrollToEnd();
+            if (followScrollPending) return;
+            followScrollPending = true;
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (disposed || generation != followScrollGeneration) return;
+                followScrollPending = false;
+                if (disposed) return;
                 PositionCaret();
                 Screen.ScrollToEnd();
+                var generation = followScrollGeneration;
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (disposed || generation != followScrollGeneration) return;
@@ -1164,6 +1227,7 @@ namespace NetOps.Workspace
             }
             resizeTimer.Stop();
             terminal.Dispose();
+            outputQueue.Writer.TryComplete();
             CloseTrafficLog();
             pasteCancellation.Dispose();
         }
