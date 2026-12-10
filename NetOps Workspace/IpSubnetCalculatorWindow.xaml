@@ -130,7 +130,7 @@
                         <StackPanel>
                             <TextBlock Text="NETWORK BOUNDARIES" FontWeight="SemiBold" Margin="0,0,0,12"/>
                             <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
                                 <TextBlock Grid.Row="0" Text="Network address" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="1" Text="First usable IP" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
@@ -140,6 +140,10 @@
                                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="FirstIpText" FontFamily="Consolas" VerticalAlignment="Center"/></Border>
                                 <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="LastIpText" FontFamily="Consolas" VerticalAlignment="Center"/></Border>
                                 <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="BroadcastText" FontFamily="Consolas" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
+                                <Button Grid.Row="0" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="NetworkText" Click="CopyResult_Click" ToolTip="Copy network address"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="1" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="FirstIpText" Click="CopyResult_Click" ToolTip="Copy first usable IP"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="2" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="LastIpText" Click="CopyResult_Click" ToolTip="Copy last usable IP"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="3" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="BroadcastText" Click="CopyResult_Click" ToolTip="Copy broadcast address"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -147,7 +151,7 @@
                         <StackPanel>
                             <TextBlock Text="CAPACITY AND RANGE" FontWeight="SemiBold" Margin="0,0,0,12"/>
                             <Grid>
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="155"/><ColumnDefinition Width="*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/><RowDefinition Height="42"/></Grid.RowDefinitions>
                                 <TextBlock Grid.Row="0" Text="Total addresses" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Grid.Row="1" Text="Usable hosts" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
@@ -157,6 +161,10 @@
                                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="UsableHostsText" FontFamily="Consolas" FontWeight="SemiBold" VerticalAlignment="Center"/></Border>
                                 <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="UsableRangeText" FontFamily="Consolas" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></Border>
                                 <Border Grid.Row="3" Grid.Column="1" Style="{StaticResource ValueCellStyle}"><TextBlock x:Name="CidrText" FontFamily="Consolas" VerticalAlignment="Center"/></Border>
+                                <Button Grid.Row="0" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="TotalAddressesText" Click="CopyResult_Click" ToolTip="Copy total addresses"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="1" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="UsableHostsText" Click="CopyResult_Click" ToolTip="Copy usable hosts"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="2" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="UsableRangeText" Click="CopyResult_Click" ToolTip="Copy usable range"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
+                                <Button Grid.Row="3" Grid.Column="3" Style="{StaticResource CommandButton}" Width="36" Height="36" Padding="0" Tag="CidrText" Click="CopyResult_Click" ToolTip="Copy CIDR notation"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets"/></Button>
                             </Grid>
                         </StackPanel>
                     </Border>

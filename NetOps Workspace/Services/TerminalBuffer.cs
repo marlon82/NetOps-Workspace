@@ -803,7 +803,11 @@ namespace NetOps.Workspace.Services
                 // step creates another blank/logical line and commands appear to
                 // jump, overlap or leave large gaps.
                 if (vossCommandRedrawCompaction
-                    && requestedRow >= rows - 1
+                    // ACLI normally uses the last physical row, but reserves the
+                    // bottom two rows in some VOSS modes (observed as CUP 29 in a
+                    // 31-row terminal). All of these coordinates repaint the live
+                    // prompt/input line, not an older scrollback row.
+                    && requestedRow >= Math.Max(0, rows - 3)
                     && requestedColumn > 0
                     && VossPromptToken(new string(screen[row].Select(cell => cell.Character).ToArray())).Length > 0)
                 {

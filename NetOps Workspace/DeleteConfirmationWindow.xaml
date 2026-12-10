@@ -19,7 +19,7 @@
         <Grid Grid.Row="3" Margin="0,18,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock Text="This action cannot be undone. Session-specific credentials are deleted with their session files." Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,18,0"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Style="{StaticResource CommandButton}" Click="Cancel_Click">Cancel</Button><Button Margin="0" Background="#C42B1C" Foreground="White" Style="{StaticResource CommandButton}" Click="Delete_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete permanently"/></StackPanel></Button></StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"><Button Style="{StaticResource CommandButton}" IsCancel="True" Click="Cancel_Click">Cancel</Button><Button Margin="0" Background="#C42B1C" Foreground="White" Style="{StaticResource CommandButton}" IsDefault="True" Click="Delete_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" Margin="0,0,7,0"/><TextBlock Text="Delete permanently"/></StackPanel></Button></StackPanel>
         </Grid>
     </Grid>
 </Window>

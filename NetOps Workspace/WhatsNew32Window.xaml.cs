@@ -158,7 +158,7 @@ namespace NetOps.Workspace
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
             var german = LocalizationService.Language == "de";
-            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 13" : "What's new / changed / fixed in 3.4.1 Build 13";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 15" : "What's new / changed / fixed in 3.4.1 Build 15";
             Heading.Text = Title;
             Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
             NewHeading.Text = german ? "NEU" : "WHAT'S NEW";

@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace NetOps.Workspace
 {
@@ -57,6 +58,28 @@ namespace NetOps.Workspace
         private void ClassA_Click(object sender, RoutedEventArgs e) => SetPrefix(8);
         private void ClassB_Click(object sender, RoutedEventArgs e) => SetPrefix(16);
         private void ClassC_Click(object sender, RoutedEventArgs e) => SetPrefix(24);
+
+        private void CopyResult_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button
+                || button.Tag is not string targetName
+                || FindName(targetName) is not TextBlock valueText
+                || string.IsNullOrWhiteSpace(valueText.Text)
+                || valueText.Text == "â€”")
+                return;
+
+            Clipboard.SetText(valueText.Text);
+            if (button.Content is not TextBlock icon) return;
+            var original = icon.Text;
+            icon.Text = "\uE73E";
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+            timer.Tick += (_, __) =>
+            {
+                timer.Stop();
+                icon.Text = original;
+            };
+            timer.Start();
+        }
 
         private void SetPrefix(int prefix)
         {

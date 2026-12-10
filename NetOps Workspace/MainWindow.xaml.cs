@@ -762,7 +762,14 @@ namespace NetOps.Workspace
                 if (first >= 0 && last >= 0) for (var index = Math.Min(first, last); index <= Math.Max(first, last); index++) SetMultiSelected(all[index], true);
             }
             else if (control) SetMultiSelected(node, !node.IsMultiSelected);
-            else { ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>); SetMultiSelected(node, true); }
+            // Keep an existing multi-selection while the user starts dragging one
+            // of its members. Clearing it on mouse-down meant that a multi-folder
+            // drag could only ever move the folder under the pointer.
+            else if (!(node.IsMultiSelected && selectedNodes.Count > 1))
+            {
+                ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>);
+                SetMultiSelected(node, true);
+            }
             selectionAnchor = node; selected = node.IsMultiSelected ? node : selectedNodes.LastOrDefault(); DisplaySelection();
             RememberSearchSelection(selected);
             if (e.ClickCount == 2) ExecuteDoubleClickAction(node);
@@ -812,14 +819,15 @@ namespace NetOps.Workspace
         private void NodeCard_DragOver(object sender, DragEventArgs e)
         {
             var source = e.Data.GetData(typeof(SessionNode)) as SessionNode;
+            var sources = DragSources(source);
             var targetElement = sender as FrameworkElement;
             var target = targetElement?.DataContext as SessionNode;
-            var reorder = IsReorderDrop(source, target, targetElement, e);
+            var reorder = sources.Count == 1 && IsReorderDrop(source, target, targetElement, e);
             e.Effects = reorder
                 ? DragDropEffects.Move
-                : CanDropIntoFavorite(source, target)
+                : sources.Count == 1 && CanDropIntoFavorite(source, target)
                 ? source.IsFavoriteLink || source.IsFavoriteSubfolder ? DragDropEffects.Move : DragDropEffects.Copy
-                : CanMove(source, target) ? DragDropEffects.Move : DragDropEffects.None;
+                : sources.Count > 0 && sources.All(item => CanMove(item, target)) ? DragDropEffects.Move : DragDropEffects.None;
             UpdateDragIndicator(targetElement as Border, target, reorder, e.Effects != DragDropEffects.None, e);
             e.Handled = true;
         }
@@ -832,22 +840,36 @@ namespace NetOps.Workspace
         private void NodeCard_Drop(object sender, DragEventArgs e)
         {
             var source = e.Data.GetData(typeof(SessionNode)) as SessionNode;
+            var sources = DragSources(source);
             var targetElement = sender as FrameworkElement;
             var target = targetElement?.DataContext as SessionNode;
             e.Handled = true;
             ClearDragIndicator();
-            if (IsReorderDrop(source, target, targetElement, e))
+            if (sources.Count == 1 && IsReorderDrop(source, target, targetElement, e))
             {
                 ReorderNode(source, target, targetElement != null && e.GetPosition(targetElement).Y >= targetElement.ActualHeight / 2);
                 return;
             }
-            if (CanDropIntoFavorite(source, target))
+            if (sources.Count == 1 && CanDropIntoFavorite(source, target))
             {
                 DropIntoFavorite(source, target);
                 return;
             }
-            if (!CanMove(source, target)) return;
-            MoveNode(source, target);
+            if (sources.Count == 0 || sources.Any(item => !CanMove(item, target))) return;
+            MoveNodes(sources, target);
+        }
+
+        private List<SessionNode> DragSources(SessionNode source)
+        {
+            if (source == null) return new List<SessionNode>();
+            var candidates = source.IsMultiSelected && selectedNodes.Count > 1
+                ? selectionOrder.Where(node => node != null && selectedNodes.Contains(node)).Distinct().ToList()
+                : new List<SessionNode> { source };
+            // Moving a selected parent already includes its selected descendants.
+            // Removing them avoids duplicate destination checks and move attempts.
+            return candidates
+                .Where(node => !candidates.Any(parent => parent != node && parent.IsFolder && IsInside(node.FilePath, parent.FilePath)))
+                .ToList();
         }
 
         private bool CanReorder(SessionNode source, SessionNode target)
@@ -973,13 +995,52 @@ namespace NetOps.Workspace
             catch { return false; }
         }
 
-        private void MoveNode(SessionNode source, SessionNode target)
+        private void MoveNodes(IReadOnlyList<SessionNode> sources, SessionNode target)
+        {
+            if (sources == null || sources.Count == 0 || target == null) return;
+            if (sources.Count == 1)
+            {
+                MoveNode(sources[0], target);
+                return;
+            }
+
+            foreach (var source in sources)
+            {
+                var destination = Path.Combine(target.FilePath, Path.GetFileName(Path.GetFullPath(source.FilePath)));
+                if (File.Exists(destination) || Directory.Exists(destination))
+                {
+                    ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("MoveTargetExists", destination), ModernMessageKind.Warning);
+                    return;
+                }
+            }
+
+            var message = LocalizationService.Language == "de"
+                ? $"{sources.Count} ausgewählte Elemente nach '{target.Name}' verschieben?"
+                : LocalizationService.Language == "fr"
+                    ? $"Déplacer les {sources.Count} éléments sélectionnés vers « {target.Name} » ?"
+                    : LocalizationService.Language == "es"
+                        ? $"¿Mover {sources.Count} elementos seleccionados a «{target.Name}»?"
+                        : $"Move {sources.Count} selected items to '{target.Name}'?";
+            if (!ModernMessageWindow.Confirm(this, LocalizationService.Text("Move item"), message, LocalizationService.Text("Move"), ModernMessageKind.Question)) return;
+
+            var moved = 0;
+            foreach (var source in sources)
+                if (MoveNode(source, target, false, false)) moved++;
+            target.IsExpanded = true;
+            target.Notify(nameof(SessionNode.IsExpanded));
+            LoadSessions(SearchBox.Text);
+            StatusText.Text = LocalizationService.Language == "de"
+                ? $"{moved} Elemente wurden nach '{target.Name}' verschoben."
+                : $"{moved} items moved to '{target.Name}'.";
+        }
+
+        private bool MoveNode(SessionNode source, SessionNode target, bool askForConfirmation = true, bool reloadSessions = true)
         {
             var oldPath = Path.GetFullPath(source.FilePath);
             var destination = Path.Combine(target.FilePath, Path.GetFileName(oldPath));
             if (File.Exists(destination) || Directory.Exists(destination))
             {
-                ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("MoveTargetExists", destination), ModernMessageKind.Warning); return;
+                ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("MoveTargetExists", destination), ModernMessageKind.Warning); return false;
             }
             var contained = source.IsFolder ? CountSessions(new[] { source }) : 1;
             var root = repository.SessionRoot;
@@ -1000,10 +1061,10 @@ namespace NetOps.Workspace
                     fabricLinkedProfile = fabricProfiles.FirstOrDefault(profile => Path.GetFullPath(XiqProfilePath.Resolve(root, profile.Path)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Equals(oldPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase));
                     oldFabricProfilePath = fabricLinkedProfile?.Path;
                 }
-                catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("XiqProfilesReadFailed", ex.Message), ModernMessageKind.Error); return; }
+                catch (Exception ex) { ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("XiqProfilesReadFailed", ex.Message), ModernMessageKind.Error); return false; }
             }
             var message = LocalizationService.Format("MoveConfirmation", source.Name, source.IsFolder ? LocalizationService.Text("Folder") : LocalizationService.Text("Session"), RelativePath(oldPath, root), RelativePath(destination, root), contained);
-            if (!ModernMessageWindow.Confirm(this, LocalizationService.Text("Move item"), message, LocalizationService.Text("Move"), ModernMessageKind.Question)) return;
+            if (askForConfirmation && !ModernMessageWindow.Confirm(this, LocalizationService.Text("Move item"), message, LocalizationService.Text("Move"), ModernMessageKind.Question)) return false;
             var moved = false;
             try
             {
@@ -1016,8 +1077,9 @@ namespace NetOps.Workspace
                 }
                 if (fabricLinkedProfile != null) { fabricLinkedProfile.Path = XiqProfilePath.Relative(root, destination); FabricNavigatorProfileRepository.Save(fabricProfiles); }
                 RemapNodePaths(source, oldPath, destination); target.IsExpanded = true; target.Notify(nameof(SessionNode.IsExpanded));
-                LoadSessions(SearchBox.Text);
-                StatusText.Text = LocalizationService.Format("MoveCompleted", source.Name, RelativePath(destination, root));
+                if (reloadSessions) LoadSessions(SearchBox.Text);
+                if (reloadSessions) StatusText.Text = LocalizationService.Format("MoveCompleted", source.Name, RelativePath(destination, root));
+                return true;
             }
             catch (Exception ex)
             {
@@ -1027,7 +1089,8 @@ namespace NetOps.Workspace
                 if (rolledBack)
                     try { if(linkedProfile!=null){linkedProfile.Path=oldXiqProfilePath;XiqProfileRepository.Save(xiqProfiles);}if(fabricLinkedProfile!=null){fabricLinkedProfile.Path=oldFabricProfilePath;FabricNavigatorProfileRepository.Save(fabricProfiles);} } catch { }
                 ModernMessageWindow.ShowMessage(this, LocalizationService.Text("Move item"), LocalizationService.Format("MoveFailed", ex.Message), ModernMessageKind.Error);
-                LoadSessions(SearchBox.Text);
+                if (reloadSessions) LoadSessions(SearchBox.Text);
+                return false;
             }
         }
 
