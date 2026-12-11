@@ -81,14 +81,26 @@ namespace NetOps.Workspace
         private readonly DispatcherTimer uiRefreshTimer;
         private readonly ComboBoxItem customGraphRangeItem;
 
+        internal string DestinationDescription
+        {
+            get
+            {
+                if (targets.Count == 0) return "Empty window";
+                var names = string.Join(", ", targets.Take(3).Select(target => target.Name));
+                if (targets.Count > 3) names += $" and {targets.Count - 3} more";
+                return targets.Count == 1 ? $"1 target · {names}" : $"{targets.Count} targets · {names}";
+            }
+        }
+
         public static void ShowTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
-            CreateWindow(nodes);
+            CreateWindow(owner, nodes);
         }
 
         public static void ShowSaveRebootTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
-            var window=CreateWindow(nodes);
+            var window=CreateWindow(owner, nodes);
+            if (window == null) return;
             SelectByTag(window.RangeBox, "300");
             window.rangeSeconds = 300;
             window.graphViewEndUtc = null;
@@ -101,7 +113,8 @@ namespace NetOps.Workspace
         public static void ShowTracerouteTargets(Window owner, IEnumerable<SessionNode> nodes)
         {
             var targetNodes = nodes.Where(node => node != null && !node.IsFolder && !string.IsNullOrWhiteSpace(node.Host)).ToList();
-            var window=CreateWindow(targetNodes);
+            var window=CreateWindow(owner, targetNodes);
+            if (window == null) return;
             foreach (var node in targetNodes)
             {
                 var target = window.targets.FirstOrDefault(candidate =>
@@ -119,10 +132,26 @@ namespace NetOps.Workspace
             var window=new PingMonitorWindow();window.Show();window.Activate();
         }
 
-        private static PingMonitorWindow CreateWindow(IEnumerable<SessionNode> nodes)
+        private static PingMonitorWindow CreateWindow(Window owner, IEnumerable<SessionNode> nodes)
         {
-            var window=new PingMonitorWindow();window.Show();
-            foreach(var node in (nodes??Enumerable.Empty<SessionNode>()).Where(node=>node!=null&&!node.IsFolder&&!string.IsNullOrWhiteSpace(node.Host)))
+            var targetNodes=(nodes??Enumerable.Empty<SessionNode>()).Where(node=>node!=null&&!node.IsFolder&&!string.IsNullOrWhiteSpace(node.Host)).ToList();
+            var monitors=Application.Current.Windows.OfType<PingMonitorWindow>().Where(window=>window.IsVisible).ToList();
+            PingMonitorWindow window;
+            if(monitors.Count==0)
+            {
+                window=new PingMonitorWindow();
+                window.Show();
+            }
+            else
+            {
+                var dialog=new PingMonitorDestinationWindow(monitors,targetNodes.Count);
+                if(owner!=null&&owner.IsVisible&&owner!=dialog)dialog.Owner=owner;
+                if(dialog.ShowDialog()!=true)return null;
+                window=dialog.CreateNew?new PingMonitorWindow():dialog.SelectedMonitor;
+                if(window==null)return null;
+                if(dialog.CreateNew)window.Show();
+            }
+            foreach(var node in targetNodes)
                 window.AddTarget(node.Host,node.Name,node.DeviceIconKind,node.FilePath);
             window.ShowCapacityWarningIfNeeded();window.Activate();return window;
         }
