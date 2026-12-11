@@ -13,7 +13,7 @@ namespace NetOps.Workspace
         {
             InitializeComponent();
             ThemeWindowManager.Prepare(this);
-            TargetFolderBox.Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","ACLI File Transfer");
+            TargetFolderBox.Text=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads","NetOps File Transfer");
             SourceInitialized+=(_,__)=>ThemeWindowManager.Apply(this);
             UpdateConfigOptions();
         }
