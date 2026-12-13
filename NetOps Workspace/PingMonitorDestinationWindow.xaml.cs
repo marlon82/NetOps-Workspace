@@ -29,7 +29,7 @@ namespace NetOps.Workspace
             var choices = monitors.Select((monitor, index) => new DestinationChoice
             {
                 Glyph = "\uE95E",
-                Title = $"Ping Monitor {index + 1}",
+                Title = monitor.HasCustomMonitorName ? monitor.MonitorDisplayName : $"Ping Monitor {index + 1}",
                 Details = monitor.DestinationDescription,
                 Window = monitor
             }).ToList();

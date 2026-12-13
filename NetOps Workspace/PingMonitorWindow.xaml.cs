@@ -80,6 +80,10 @@ namespace NetOps.Workspace
         private readonly HashSet<string> shownCapacityWarnings = new(StringComparer.Ordinal);
         private readonly DispatcherTimer uiRefreshTimer;
         private readonly ComboBoxItem customGraphRangeItem;
+        private string monitorName = "Ping Monitor";
+
+        internal string MonitorDisplayName => monitorName;
+        internal bool HasCustomMonitorName => !string.Equals(monitorName, "Ping Monitor", StringComparison.Ordinal);
 
         internal string DestinationDescription
         {
@@ -200,6 +204,14 @@ namespace NetOps.Workspace
             SetHostBoxPrefix(PreferredIpv4Prefix(hosts.LastOrDefault()));
             HostBox.Focus();
             ShowCapacityWarningIfNeeded();
+        }
+        private void RenameMonitor_Click(object sender, RoutedEventArgs e)
+        {
+            var prompt = new TextPromptWindow("Rename Ping Monitor", "Name", monitorName) { Owner = this };
+            if (prompt.ShowDialog() != true || string.IsNullOrWhiteSpace(prompt.Value)) return;
+            monitorName = prompt.Value;
+            MonitorNameText.Text = monitorName;
+            Title = monitorName;
         }
         private void AddClipboardTargets_Click(object sender, RoutedEventArgs e)
         {

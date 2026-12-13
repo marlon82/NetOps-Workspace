@@ -48,7 +48,8 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="18,0">
                     <Viewbox Width="34" Height="34" Margin="0,0,10,0"><Canvas Width="48" Height="34"><Path Stroke="{DynamicResource AccentBrush}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 1,18 L 8,18 L 12,10 L 17,29 L 23,2 L 29,32 L 34,13 L 39,21 L 47,21"/></Canvas></Viewbox>
-                    <StackPanel VerticalAlignment="Center"><TextBlock Text="Ping Monitor" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="Monitor network connectivity and latency in real time" Foreground="{DynamicResource SecondaryBrush}" FontSize="10.5"/></StackPanel>
+                    <StackPanel VerticalAlignment="Center"><TextBlock x:Name="MonitorNameText" Text="Ping Monitor" FontSize="20" FontWeight="SemiBold"/><TextBlock Text="Monitor network connectivity and latency in real time" Foreground="{DynamicResource SecondaryBrush}" FontSize="10.5"/></StackPanel>
+                    <Button Style="{StaticResource SmallToolbarButton}" Width="32" Height="32" Margin="8,0,0,0" Padding="6" Click="RenameMonitor_Click" ToolTip="Rename this Ping Monitor"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" Foreground="{DynamicResource AccentBrush}" FontSize="14"/></Button>
                 </StackPanel>
             </Grid>
         </Border>
