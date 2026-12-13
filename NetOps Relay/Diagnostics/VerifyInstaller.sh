@@ -58,7 +58,7 @@ python3 - "$root/capabilities.json" <<'PY'
 import json, sys
 info = json.load(open(sys.argv[1]))
 assert info['protocolVersion'] == 1
-assert info['relayVersion'] == '0.1.40'
+assert info['relayVersion'] == '0.1.41'
 assert info['operatingSystem']
 assert 'xiq-se-sync' in info['features']
 assert 'xiq-se-query' in info['features']
