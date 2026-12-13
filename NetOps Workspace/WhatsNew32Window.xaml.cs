@@ -158,7 +158,7 @@ namespace NetOps.Workspace
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
             var german = LocalizationService.Language == "de";
-            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 18" : "What's new / changed / fixed in 3.4.1 Build 18";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 19" : "What's new / changed / fixed in 3.4.1 Build 19";
             Heading.Text = Title;
             Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
             NewHeading.Text = german ? "NEU" : "WHAT'S NEW";
@@ -191,7 +191,8 @@ namespace NetOps.Workspace
                 Card("\uE7C5", "Ruhigere Terminal-Aktivitätsanzeige", "Das Blinken eines inaktiven Tabs endet nach einer Minute; die Akzentfarbe kennzeichnet die ungelesene Aktivität weiterhin."),
                 Card("\uE70F", "Scrollbarer Settings-Import", "Der Import-Bereich in den Einstellungen zeigt bei kleinen Fenstern jetzt eine vertikale Scrollleiste."),
                 Card("T", "Aktualisierbare TFTP-Interfaces", "Der TFTP-Server kann aktive IPv4-Netzwerkadapter neu einlesen und zeigt Adresse sowie Adaptername an. Die laufende Serverbindung bleibt geschützt."),
-                Card("\uE8B7", "Dateiliste im TFTP-Server", "Dateien im TFTP-Root werden mit relativem Pfad, Größe und Änderungszeit aufgelistet. Dateiname oder TFTP-Pfad lassen sich direkt kopieren.")
+                Card("\uE8B7", "Dateiliste im TFTP-Server", "Dateien im TFTP-Root werden mit relativem Pfad, Größe und Änderungszeit aufgelistet. Dateiname oder TFTP-Pfad lassen sich direkt kopieren."),
+                Card("\uE774", "Wiederholte Ping-Namensauflösung", "Fehlgeschlagene DNS-Auflösungen werden nach 5, 15 und 60 Sekunden sowie anschließend alle fünf Minuten wiederholt, bis ein Name gefunden wurde.")
             } : new[]
             {
                 Card("\uE943", "Multiple Configuration Generator windows", "Configuration Generator can be opened multiple times in parallel and has its own Windows taskbar icon."),
@@ -199,7 +200,8 @@ namespace NetOps.Workspace
                 Card("\uE7C5", "Calmer terminal activity indication", "An inactive tab stops blinking after one minute while its accent color continues to indicate unread activity."),
                 Card("\uE70F", "Scrollable Settings Import", "The Import section in Settings now displays a vertical scrollbar in smaller windows."),
                 Card("T", "Refreshable TFTP interfaces", "TFTP Server can refresh active IPv4 network adapters and displays both address and adapter name while protecting the running server binding."),
-                Card("\uE8B7", "File list in TFTP Server", "Files in the TFTP root are listed with relative path, size and modification time. The file name or TFTP path can be copied directly.")
+                Card("\uE8B7", "File list in TFTP Server", "Files in the TFTP root are listed with relative path, size and modification time. The file name or TFTP path can be copied directly."),
+                Card("\uE774", "Repeated ping name resolution", "Failed DNS lookups are retried after 5, 15 and 60 seconds and then every five minutes until a name is resolved.")
             };
             FixedItems.ItemsSource = german ? new[]
             {
