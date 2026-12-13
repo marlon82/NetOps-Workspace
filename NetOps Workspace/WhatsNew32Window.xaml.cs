@@ -158,7 +158,7 @@ namespace NetOps.Workspace
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
             var german = LocalizationService.Language == "de";
-            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 16" : "What's new / changed / fixed in 3.4.1 Build 16";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 17" : "What's new / changed / fixed in 3.4.1 Build 17";
             Heading.Text = Title;
             Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
             NewHeading.Text = german ? "NEU" : "WHAT'S NEW";
@@ -171,14 +171,16 @@ namespace NetOps.Workspace
                 Card("\uE81E", "Zeitbereich im Ping-Graph zoomen", "Mit Umschalt+Ziehen lässt sich im Ping-Graph ein Start- und Endzeitpunkt auswählen. Ein Klick auf die Zoom-Anzeige kehrt zur normalen Ansicht zurück."),
                 Card("\uE77F", "Ping-Ziele aus der Zwischenablage", "IP-Adressen und Hostnamen können zeilenweise, tabulator-, semikolon- oder kommasepariert direkt aus der Zwischenablage übernommen werden."),
                 Card("\uE8FD", "Mehrere Terminal Button Bars", "Frei benennbare Befehlsleisten lassen sich manuell auswählen oder über Gerätemuster wie FabricEngine, VOSS, SwitchEngine und EXOS automatisch zuordnen."),
-                Card("\uE8A7", "MAC Forwarding Database", "Die Device Details zeigen Standard-, Fabric-Engine- und I-SID-MAC-Einträge. Aktive Ports ohne gelernte MAC-Adresse werden gekennzeichnet.")
+                Card("\uE8A7", "MAC Forwarding Database", "Die Device Details zeigen Standard-, Fabric-Engine- und I-SID-MAC-Einträge. Aktive Ports ohne gelernte MAC-Adresse werden gekennzeichnet."),
+                Card("\uE95E", "Ping-Monitor-Fenster auswählen", "Neue Ping-Ziele können einem beliebigen geöffneten Ping Monitor hinzugefügt oder bewusst in einem neuen Fenster gestartet werden.")
             } : new[]
             {
                 Card("\uE895", "Per-profile XIQ-SE synchronization policies", "Clearing synchronized sessions and ignoring selected device families can now be enabled, disabled or inherited from global settings for each XIQ-SE profile."),
                 Card("\uE81E", "Ping graph time-range zoom", "Shift-drag selects a start and end time in a Ping Monitor graph. Clicking the Zoom indicator returns to the normal view."),
                 Card("\uE77F", "Ping targets from the clipboard", "IP addresses and host names can be added directly from line-, tab-, semicolon- or comma-separated clipboard content."),
                 Card("\uE8FD", "Multiple terminal button bars", "Freely named command bars can be selected manually or assigned automatically using device patterns such as FabricEngine, VOSS, SwitchEngine and EXOS."),
-                Card("\uE8A7", "MAC forwarding database", "Device Details now display standard, Fabric Engine and I-SID MAC entries. Active ports without a learned MAC address are marked.")
+                Card("\uE8A7", "MAC forwarding database", "Device Details now display standard, Fabric Engine and I-SID MAC entries. Active ports without a learned MAC address are marked."),
+                Card("\uE95E", "Choose a Ping Monitor window", "New ping targets can be added to any open Ping Monitor or deliberately started in a new window.")
             };
             ChangedItems.ItemsSource = german ? new[]
             {
@@ -204,7 +206,8 @@ namespace NetOps.Workspace
                 Card("\uE8EF", "Einheitlicher Multi-command-Schalter", "Der Multi-command-Schalter wird in Single, Side by side, Stacked und Tiles jetzt identisch angezeigt und ist in allen Ansichten verfügbar."),
                 Card("\uE81E", "Mouseover im Ping-Zoom", "Zeit- und Latenzbeschriftungen bleiben auch im gezoomten Ping-Graph sichtbar."),
                 Card("\uE756", "Flüssigere Terminalausgabe", "ConPTY-Ausgaben werden ohne blockierende Verarbeitung übernommen, gebündelt dargestellt und bei langem Scrollback inkrementell aktualisiert."),
-                Card("\uE70A", "Ruhigerer Follow-Modus", "Scroll- und Caret-Aktualisierungen werden zusammengefasst, damit schnelle Show-Ausgaben nicht durch wiederholte Layout-Durchläufe stocken.")
+                Card("\uE70A", "Ruhigerer Follow-Modus", "Scroll- und Caret-Aktualisierungen werden zusammengefasst, damit schnelle Show-Ausgaben nicht durch wiederholte Layout-Durchläufe stocken."),
+                Card("\uE8B7", "NetOps-Downloadordner", "Der Standardordner für Geräte-Downloads heißt jetzt NetOps File Transfer statt ACLI File Transfer.")
             } : new[]
             {
                 Card("\uE756", "More reliable Integrated Terminal input", "Duplicate commands after Enter, shifted first output lines and incorrect new lines during tab completion were corrected in the native ConPTY/ACLI rendering path."),
@@ -212,7 +215,8 @@ namespace NetOps.Workspace
                 Card("\uE8EF", "Consistent Multi-command control", "The Multi-command control now looks identical and remains available in Single, Side by side, Stacked and Tiles views."),
                 Card("\uE81E", "Ping zoom mouseover", "Time and latency labels remain visible in a zoomed Ping Monitor graph."),
                 Card("\uE756", "Smoother terminal output", "ConPTY output is accepted without blocking processing, rendered in batches and updated incrementally during long scrollback."),
-                Card("\uE70A", "Calmer Follow mode", "Scroll and caret updates are coalesced so fast show output is not slowed down by repeated layout passes.")
+                Card("\uE70A", "Calmer Follow mode", "Scroll and caret updates are coalesced so fast show output is not slowed down by repeated layout passes."),
+                Card("\uE8B7", "NetOps download folder", "The default folder for device downloads is now named NetOps File Transfer instead of ACLI File Transfer.")
             };
             return;
 #pragma warning disable CS0162
