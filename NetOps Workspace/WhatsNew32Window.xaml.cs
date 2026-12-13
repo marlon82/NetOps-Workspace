@@ -158,7 +158,7 @@ namespace NetOps.Workspace
             IReadOnlyList<ChangeCard> newItems, IReadOnlyList<ChangeCard> changedItems, IReadOnlyList<ChangeCard> fixedItems)
         {
             var german = LocalizationService.Language == "de";
-            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 17" : "What's new / changed / fixed in 3.4.1 Build 17";
+            Title = german ? "Neu / geändert / behoben in 3.4.1 Build 18" : "What's new / changed / fixed in 3.4.1 Build 18";
             Heading.Text = Title;
             Intro.Text = german ? "Die wichtigsten Änderungen dieser Build-Version." : "The key changes in this build.";
             NewHeading.Text = german ? "NEU" : "WHAT'S NEW";
@@ -172,7 +172,8 @@ namespace NetOps.Workspace
                 Card("\uE77F", "Ping-Ziele aus der Zwischenablage", "IP-Adressen und Hostnamen können zeilenweise, tabulator-, semikolon- oder kommasepariert direkt aus der Zwischenablage übernommen werden."),
                 Card("\uE8FD", "Mehrere Terminal Button Bars", "Frei benennbare Befehlsleisten lassen sich manuell auswählen oder über Gerätemuster wie FabricEngine, VOSS, SwitchEngine und EXOS automatisch zuordnen."),
                 Card("\uE8A7", "MAC Forwarding Database", "Die Device Details zeigen Standard-, Fabric-Engine- und I-SID-MAC-Einträge. Aktive Ports ohne gelernte MAC-Adresse werden gekennzeichnet."),
-                Card("\uE95E", "Ping-Monitor-Fenster auswählen", "Neue Ping-Ziele können einem beliebigen geöffneten Ping Monitor hinzugefügt oder bewusst in einem neuen Fenster gestartet werden.")
+                Card("\uE95E", "Ping-Monitor-Fenster auswählen", "Neue Ping-Ziele können einem beliebigen geöffneten Ping Monitor hinzugefügt oder bewusst in einem neuen Fenster gestartet werden."),
+                Card("\uE70F", "Ping-Monitore frei benennen", "Jedes Ping-Monitor-Fenster kann einen eigenen Namen erhalten, der im Kopfbereich, in der Taskleiste und in der Zielauswahl erscheint.")
             } : new[]
             {
                 Card("\uE895", "Per-profile XIQ-SE synchronization policies", "Clearing synchronized sessions and ignoring selected device families can now be enabled, disabled or inherited from global settings for each XIQ-SE profile."),
@@ -180,7 +181,8 @@ namespace NetOps.Workspace
                 Card("\uE77F", "Ping targets from the clipboard", "IP addresses and host names can be added directly from line-, tab-, semicolon- or comma-separated clipboard content."),
                 Card("\uE8FD", "Multiple terminal button bars", "Freely named command bars can be selected manually or assigned automatically using device patterns such as FabricEngine, VOSS, SwitchEngine and EXOS."),
                 Card("\uE8A7", "MAC forwarding database", "Device Details now display standard, Fabric Engine and I-SID MAC entries. Active ports without a learned MAC address are marked."),
-                Card("\uE95E", "Choose a Ping Monitor window", "New ping targets can be added to any open Ping Monitor or deliberately started in a new window.")
+                Card("\uE95E", "Choose a Ping Monitor window", "New ping targets can be added to any open Ping Monitor or deliberately started in a new window."),
+                Card("\uE70F", "Name Ping Monitor windows", "Each Ping Monitor window can have its own name, shown in its header, the taskbar and the destination picker.")
             };
             ChangedItems.ItemsSource = german ? new[]
             {
