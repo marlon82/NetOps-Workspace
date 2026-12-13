@@ -629,6 +629,7 @@ namespace NetOps.Workspace
     }
     public sealed class PingTarget : INotifyPropertyChanged
     {
+        private CancellationTokenSource resolutionCancellation;
         private readonly Func<int> interval; private readonly Func<int> timeout; private readonly Func<int> payloadSize; private readonly Func<bool> dontFragment; private readonly Func<int> traceRefreshSeconds; private readonly Action<PingTarget> changed; private CancellationTokenSource cancellation; private CancellationTokenSource traceCancellation; private readonly List<PingSample> samples=new();private readonly Dictionary<int,List<long?>> routeHistory=new();private readonly List<RouteSnapshot> routeSnapshots=new();private readonly Dictionary<string,(DateTime CheckedUtc,int? Mtu)> pathMtuCache=new(StringComparer.OrdinalIgnoreCase); private readonly object gate=new(); private bool paused;private bool tracing;private DateTime? lastTraceUtc;private DateTime? displayedTraceUtc;private DateTime statisticsFromUtc=DateTime.MinValue;private DateTime statisticsToUtc=DateTime.MaxValue;private int? pathMtu;private bool viewingHistoricalRoute;private bool autoTraceRefresh=true;private int routeProbeCount;private int routeLostCount;private int routeChangeCount;private byte[] pingPayload=Array.Empty<byte>();
         public string Host { get; } public string Name { get; } public DateTime StartedAt { get; private set; }=DateTime.UtcNow; public PingState Status { get; private set; }=PingState.Waiting; public bool IsStopped { get; private set; } public string ResolvedText { get; private set; } public string DeviceIconKind { get; private set; }="Laptop"; private bool hasSessionDeviceIcon; public bool IsCompact { get; set; } public bool ShowMetricsInCompact { get; set; } public double ChartHeight { get; set; }=112;public bool ShowInFitAll { get; set; }=true;public string FitVisibilityIconKind=>ShowInFitAll?"EyeOpen":"EyeClosed";
         public ObservableCollection<RouteHop> RouteHops { get; }=new();public bool RouteExpanded { get; set; }public string RouteChevron=>RouteExpanded?"\uE70D":"\uE76C";public bool IsTraceIdle=>!tracing;public bool IsViewingHistoricalRoute=>viewingHistoricalRoute;public string BackToLiveText=>Services.LocalizationService.Language switch{"de"=>"Zur Live-Ansicht","fr"=>"Retour au direct","es"=>"Volver a directo",_=>"Back to live"};public string TraceButtonText=>Services.LocalizationService.Text(tracing?"Tracing…":"Run traceroute");public string HopSummary=>LocalizedFormat("{0} hops",RouteHops.Count(hop=>!hop.Unreachable))+(pathMtu.HasValue?$" · MTU {pathMtu.Value}":" · MTU —");public string DestinationSummary { get { var reached=RouteHops.LastOrDefault(hop=>hop.Reached);return LocalizedFormat("{0} destination",reached?.AverageText??"—");} }public string RouteLossSummary=>LocalizedFormat("{0}% loss",(routeLostCount*100.0/Math.Max(1,routeProbeCount)).ToString("0.#"));public string LastTraceSummary=>displayedTraceUtc.HasValue?(viewingHistoricalRoute?LocalizedFormat("Route at {0}",displayedTraceUtc.Value.ToLocalTime().ToString("HH:mm:ss")):LocalizedFormat("Last run {0}",displayedTraceUtc.Value.ToLocalTime().ToString("HH:mm:ss"))):Services.LocalizationService.Text("Not run yet");public string RouteChangeSummary=>routeChangeCount==0?Services.LocalizationService.Text("Route unchanged"):LocalizedFormat("{0} hop changes",routeChangeCount);public string TraceRefreshIntervalText { get { var seconds=Math.Max(30,traceRefreshSeconds());return seconds<60?$"({seconds} sec)":$"({seconds/60} min)";} }public bool AutoTraceRefresh { get=>autoTraceRefresh;set{autoTraceRefresh=value;NotifyAll();} }
@@ -638,7 +639,64 @@ namespace NetOps.Workspace
         public string SessionPath { get; } public string ConnectionRoute { get; } public PingTarget(string host,string name,Func<int> interval,Func<int> timeout,Func<int> payloadSize,Func<bool> dontFragment,Func<int> traceRefreshSeconds,Action<PingTarget> changed,string deviceIconKind=null,string sessionPath=null,string connectionRoute="Default"){SessionPath=sessionPath;ConnectionRoute=string.IsNullOrWhiteSpace(connectionRoute)?"Default":connectionRoute;Host=host;Name=name;ResolvedText=host;ApplyDeviceIcon(deviceIconKind);if(!hasSessionDeviceIcon&&IPAddress.TryParse(host,out var initialIp))DeviceIconKind=IsPublic(initialIp)?"Internet":"Laptop";this.interval=interval;this.timeout=timeout;this.payloadSize=payloadSize;this.dontFragment=dontFragment;this.traceRefreshSeconds=traceRefreshSeconds;this.changed=changed;}
         public void ApplyDeviceIcon(string kind){if(string.IsNullOrWhiteSpace(kind))return;DeviceIconKind=kind;hasSessionDeviceIcon=true;NotifyAll();}
         private IDisposable OpenRouteScope()=>string.IsNullOrWhiteSpace(SessionPath)?RelayOperationContext.ForRoute(ConnectionRoute):RelayOperationContext.ForHost(Host,SessionPath);
-        public async Task ResolveAsync(){using var relayScope=OpenRouteScope();try{string address=null,hostName=null;IPAddress resolved=null;if(IPAddress.TryParse(Host,out var ip)){resolved=ip;address=ip.ToString();try{hostName=(await Dns.GetHostEntryAsync(ip)).HostName;}catch{}}else{var addresses=await RelayNetworkProbe.ResolveAddressesAsync(Host,default);resolved=addresses.FirstOrDefault(a=>a.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork)??addresses.FirstOrDefault();address=resolved?.ToString();hostName=Host;}if(!hasSessionDeviceIcon)DeviceIconKind=resolved!=null&&IsPublic(resolved)?"Internet":"Laptop";var duplicateName=string.Equals(hostName,Name,StringComparison.OrdinalIgnoreCase)||string.Equals(hostName,Host,StringComparison.OrdinalIgnoreCase);ResolvedText=string.IsNullOrWhiteSpace(address)?Host:(string.IsNullOrWhiteSpace(hostName)||duplicateName||string.Equals(hostName,address,StringComparison.OrdinalIgnoreCase)?address:hostName+"  ·  "+address);}catch{ResolvedText=string.Equals(Name,Host,StringComparison.OrdinalIgnoreCase)?"unresolved":Host+"  ·  unresolved";}NotifyAll();changed(this);}
+        public Task ResolveAsync()
+        {
+            resolutionCancellation?.Cancel();
+            resolutionCancellation=new CancellationTokenSource();
+            return ResolveWithRetriesAsync(resolutionCancellation.Token);
+        }
+        private async Task ResolveWithRetriesAsync(CancellationToken token)
+        {
+            try
+            {
+                var started=DateTime.UtcNow;
+                if(await TryResolveOnceAsync(token))return;
+                foreach(var retryAt in new[]{TimeSpan.FromSeconds(5),TimeSpan.FromSeconds(15),TimeSpan.FromSeconds(60)})
+                {
+                    var remaining=retryAt-(DateTime.UtcNow-started);
+                    if(remaining>TimeSpan.Zero)await Task.Delay(remaining,token);
+                    if(await TryResolveOnceAsync(token))return;
+                }
+                while(!token.IsCancellationRequested)
+                {
+                    await Task.Delay(TimeSpan.FromMinutes(5),token);
+                    if(await TryResolveOnceAsync(token))return;
+                }
+            }
+            catch(OperationCanceledException){}
+        }
+        private async Task<bool> TryResolveOnceAsync(CancellationToken token)
+        {
+            try
+            {
+                using var relayScope=OpenRouteScope();
+                string address=null,hostName=null;IPAddress resolved=null;
+                var reverseLookup=IPAddress.TryParse(Host,out var ip);
+                if(reverseLookup)
+                {
+                    resolved=ip;address=ip.ToString();
+                    try{hostName=(await Dns.GetHostEntryAsync(ip)).HostName;}catch{}
+                }
+                else
+                {
+                    var addresses=await RelayNetworkProbe.ResolveAddressesAsync(Host,token);
+                    resolved=addresses.FirstOrDefault(a=>a.AddressFamily==System.Net.Sockets.AddressFamily.InterNetwork)??addresses.FirstOrDefault();
+                    address=resolved?.ToString();hostName=Host;
+                }
+                token.ThrowIfCancellationRequested();
+                if(!hasSessionDeviceIcon)DeviceIconKind=resolved!=null&&IsPublic(resolved)?"Internet":"Laptop";
+                var duplicateName=string.Equals(hostName,Name,StringComparison.OrdinalIgnoreCase)||string.Equals(hostName,Host,StringComparison.OrdinalIgnoreCase);
+                ResolvedText=string.IsNullOrWhiteSpace(address)?Host:(string.IsNullOrWhiteSpace(hostName)||duplicateName||string.Equals(hostName,address,StringComparison.OrdinalIgnoreCase)?address:hostName+"  ·  "+address);
+                NotifyAll();changed(this);
+                return resolved!=null&&(!reverseLookup||!string.IsNullOrWhiteSpace(hostName));
+            }
+            catch(OperationCanceledException){throw;}
+            catch
+            {
+                ResolvedText=string.Equals(Name,Host,StringComparison.OrdinalIgnoreCase)?"unresolved":Host+"  ·  unresolved";
+                NotifyAll();changed(this);return false;
+            }
+        }
         private static bool IsPublic(IPAddress address){if(IPAddress.IsLoopback(address))return false;if(address.AddressFamily==System.Net.Sockets.AddressFamily.InterNetworkV6)return !(address.IsIPv6LinkLocal||address.IsIPv6SiteLocal||address.IsIPv6UniqueLocal);var b=address.GetAddressBytes();return !(b[0]==10||b[0]==127||(b[0]==169&&b[1]==254)||(b[0]==172&&b[1]>=16&&b[1]<=31)||(b[0]==192&&b[1]==168)||(b[0]==100&&b[1]>=64&&b[1]<=127));}
         public string StatusText=>Status.ToString();public string PauseGlyph=>IsPaused?"\uE768":"\uE769"; public string CurrentText { get { var visible=StatisticsSamples();var current=visible.LastOrDefault(sample=>sample.Milliseconds.HasValue)?.Milliseconds;return current.HasValue?current+" ms":"—"; } } public string LastReplyText=>LastValue.HasValue?"Last reply: "+LastValue+" ms":"Last reply: —";
         private long? LastValue { get { lock(gate)return samples.LastOrDefault(s=>s.Milliseconds.HasValue)?.Milliseconds; } }
@@ -647,8 +705,8 @@ namespace NetOps.Workspace
         public string AverageText { get { var v=Values;return v.Count>0?Math.Round(v.Average())+" ms":"—"; } } public string MinimumText { get { var v=Values;return v.Count>0?v.Min()+" ms":"—"; } } public string MaximumText { get { var v=Values;return v.Count>0?v.Max()+" ms":"—"; } }
         public string LossText { get { var visible=StatisticsSamples();if(visible.Count==0)return "0 (0%)";var lost=visible.Count(s=>!s.Milliseconds.HasValue);return $"{lost} ({lost*100.0/visible.Count:0.0}%)"; } }
         public void SetStatisticsWindow(DateTime fromUtc,DateTime toUtc){statisticsFromUtc=fromUtc;statisticsToUtc=toUtc;PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(CurrentText)));PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(AverageText)));PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(MinimumText)));PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(MaximumText)));PropertyChanged?.Invoke(this,new PropertyChangedEventArgs(nameof(LossText)));}
-        public void Start(){cancellation=new CancellationTokenSource();_=RunAsync(cancellation.Token);} public void Stop(){IsStopped=true;cancellation?.Cancel();traceCancellation?.Cancel();}
-        public void Restart(){cancellation?.Cancel();traceCancellation?.Cancel();lock(gate)samples.Clear();StartedAt=DateTime.UtcNow;IsStopped=false;paused=false;Status=PingState.Waiting;Start();}
+        public void Start(){cancellation=new CancellationTokenSource();_=RunAsync(cancellation.Token);} public void Stop(){IsStopped=true;cancellation?.Cancel();traceCancellation?.Cancel();resolutionCancellation?.Cancel();}
+        public void Restart(){cancellation?.Cancel();traceCancellation?.Cancel();resolutionCancellation?.Cancel();lock(gate)samples.Clear();StartedAt=DateTime.UtcNow;IsStopped=false;paused=false;Status=PingState.Waiting;Start();_=ResolveAsync();}
         public void ClearHistory(){lock(gate){samples.Clear();routeSnapshots.Clear();routeHistory.Clear();pathMtuCache.Clear();}RouteHops.Clear();lastTraceUtc=displayedTraceUtc=null;pathMtu=null;viewingHistoricalRoute=false;routeProbeCount=routeLostCount=routeChangeCount=0;StartedAt=DateTime.UtcNow;if(!paused)Status=PingState.Waiting;NotifyAll();changed(this);}
         public void LoadRecording(IEnumerable<PingSample> recorded,string resolved)
         {
