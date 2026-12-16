@@ -212,16 +212,16 @@ internal static class Program
                 ?? throw new InvalidOperationException("Missing What's New text element: " + name);
             var heading = WhatsNewText("Heading");
             var intro = WhatsNewText("Intro");
-            Require(whatsNew.Title.Contains("3.2.3", StringComparison.Ordinal)
-                && heading.Text.Contains("3.2.3", StringComparison.Ordinal)
-                && !intro.Text.Contains("3.2.2", StringComparison.Ordinal),
-                language + " What's New is limited to the current release");
-            Require(!string.IsNullOrWhiteSpace(WhatsNewText("ToolWindowsTitle").Text)
-                && !string.IsNullOrWhiteSpace(WhatsNewText("ToolIconsTitle").Text)
-                && !string.IsNullOrWhiteSpace(WhatsNewText("TerminalTitle").Text),
-                language + " What's New contains the 3.2.3 feature areas");
-            Require(!string.Concat(heading.Text, intro.Text, WhatsNewText("ToolWindowsText").Text,
-                    WhatsNewText("ToolIconsText").Text, WhatsNewText("TerminalText").Text).Contains('\uFFFD'),
+            Require(whatsNew.Title.Contains("3.4.2", StringComparison.Ordinal)
+                && heading.Text.Contains("3.4.2", StringComparison.Ordinal),
+                language + " What's New is prepared for the current release");
+            ItemsControl WhatsNewItems(string name) => whatsNew.FindName(name) as ItemsControl
+                ?? throw new InvalidOperationException("Missing What's New item list: " + name);
+            Require(WhatsNewItems("NewItems").Items.Count == 0
+                && WhatsNewItems("ChangedItems").Items.Count == 0
+                && WhatsNewItems("FixedItems").Items.Count == 0,
+                language + " What's New starts empty for 3.4.2");
+            Require(!string.Concat(heading.Text, intro.Text).Contains('\uFFFD'),
                 language + " What's New contains no replacement characters");
             Render(whatsNew, Path.Combine(outputDirectory, "WhatsNew-" + language + ".png"));
             whatsNew.Close();

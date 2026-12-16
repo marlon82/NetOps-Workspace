@@ -55,7 +55,7 @@
     </Window.Resources>
     <Grid Background="{DynamicResource WindowBrush}"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <DockPanel Background="{DynamicResource SurfaceBrush}" LastChildFill="False" Margin="12,10,12,6">
-            <StackPanel Orientation="Horizontal"><Image Source="Resources/integrated-terminal.png" Width="25" Height="25" VerticalAlignment="Center" Margin="0,0,9,0"/><StackPanel><TextBlock x:Name="WindowNameText" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="INTEGRATED ACLI TERMINAL" Foreground="{DynamicResource SecondaryBrush}" FontSize="9" FontWeight="Bold"/></StackPanel></StackPanel>
+            <StackPanel Orientation="Horizontal"><Image Source="Resources/integrated-terminal.png" Width="25" Height="25" VerticalAlignment="Center" Margin="0,0,9,0"/><StackPanel><TextBlock x:Name="WindowNameText" FontSize="16" FontWeight="SemiBold"/><TextBlock Text="INTEGRATED ACLI TERMINAL" Foreground="{DynamicResource SecondaryBrush}" FontSize="9" FontWeight="Bold"/></StackPanel><Button Style="{StaticResource CommandButton}" Width="30" MinWidth="30" Height="30" Padding="0" Margin="7,0,0,0" VerticalAlignment="Center" Click="RenameWindow_Click" ToolTip="Rename terminal window"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13"/></Button></StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="TrafficLogButton" Style="{StaticResource CommandButton}" Click="ShowTrafficLogMenu_Click" Content="Record session">
                     <Button.ContextMenu>

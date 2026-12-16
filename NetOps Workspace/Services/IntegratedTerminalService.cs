@@ -57,5 +57,42 @@ namespace NetOps.Workspace.Services
         }
 
         internal static void WorkspaceClosed(string name, TerminalWorkspaceWindow value) { if (windows.TryGetValue(name, out var current) && ReferenceEquals(current, value)) windows.Remove(name); }
+
+        internal static bool TryRenameWorkspace(string oldName, string newName, TerminalWorkspaceWindow value, out string error)
+        {
+            newName = newName?.Trim();
+            if (string.IsNullOrWhiteSpace(newName))
+            {
+                error = LocalizationService.Language switch
+                {
+                    "de" => "Der Fenstername darf nicht leer sein.",
+                    "fr" => "Le nom de la fenêtre ne peut pas être vide.",
+                    "es" => "El nombre de la ventana no puede estar vacío.",
+                    _ => "The window name cannot be empty."
+                };
+                return false;
+            }
+            if (string.Equals(oldName, newName, StringComparison.Ordinal))
+            {
+                error = null;
+                return true;
+            }
+            if (windows.TryGetValue(newName, out var existing) && existing != null && existing.IsLoaded && !ReferenceEquals(existing, value))
+            {
+                error = LocalizationService.Language switch
+                {
+                    "de" => $"Ein Integrated-Terminal-Fenster mit dem Namen '{newName}' ist bereits geöffnet.",
+                    "fr" => $"Une fenêtre de terminal intégré nommée « {newName} » est déjà ouverte.",
+                    "es" => $"Ya hay una ventana de terminal integrado llamada '{newName}' abierta.",
+                    _ => $"An Integrated Terminal window named '{newName}' is already open."
+                };
+                return false;
+            }
+            if (windows.TryGetValue(oldName, out var current) && ReferenceEquals(current, value))
+                windows.Remove(oldName);
+            windows[newName] = value;
+            error = null;
+            return true;
+        }
     }
 }

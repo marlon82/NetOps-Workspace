@@ -21,7 +21,7 @@ namespace NetOps.Workspace
     public partial class TerminalWorkspaceWindow : Window
     {
         private enum TerminalLayout { Single, SideBySide, Stacked, Tiles }
-        private readonly string windowName;
+        private string windowName;
         private readonly ObservableCollection<TerminalTab> tabs = new ObservableCollection<TerminalTab>();
         private readonly ObservableCollection<TerminalTab> splitTabs = new ObservableCollection<TerminalTab>();
         private readonly ObservableCollection<TerminalSplitHeader> splitHeaders = new ObservableCollection<TerminalSplitHeader>();
@@ -74,6 +74,30 @@ namespace NetOps.Workspace
             var language=LocalizationService.Language;var title=language=="de"?"Aktive Terminal-Sessions schließen?":language=="fr"?"Fermer les sessions de terminal actives ?":language=="es"?"¿Cerrar las sesiones de terminal activas?":"Close active terminal sessions?";
             var message=language=="de"?$"In diesem Fenster sind noch {active} aktive Sessions geöffnet. Möchtest du das Terminalfenster wirklich schließen?":language=="fr"?$"Cette fenêtre contient encore {active} sessions actives. Voulez-vous vraiment fermer la fenêtre du terminal ?":language=="es"?$"Esta ventana todavía contiene {active} sesiones activas. ¿Desea cerrar la ventana del terminal?":$"This window still contains {active} active sessions. Do you really want to close the terminal window?";
             if(!ModernMessageWindow.Confirm(this,title,message,LocalizationService.Text("Close"),ModernMessageKind.Warning))e.Cancel=true;
+        }
+
+        private void RenameWindow_Click(object sender, RoutedEventArgs e)
+        {
+            var language = LocalizationService.Language;
+            var title = language == "de" ? "Integrated Terminal umbenennen"
+                : language == "fr" ? "Renommer le terminal intégré"
+                : language == "es" ? "Cambiar nombre del terminal integrado"
+                : "Rename Integrated Terminal";
+            var label = language == "de" ? "Fenstername"
+                : language == "fr" ? "Nom de la fenêtre"
+                : language == "es" ? "Nombre de la ventana"
+                : "Window name";
+            var prompt = new TextPromptWindow(title, label, windowName) { Owner = this };
+            if (prompt.ShowDialog() != true) return;
+            var newName = prompt.Value?.Trim();
+            if (!IntegratedTerminalService.TryRenameWorkspace(windowName, newName, this, out var error))
+            {
+                ModernMessageWindow.ShowMessage(this, title, error, ModernMessageKind.Warning);
+                return;
+            }
+            windowName = newName;
+            WindowNameText.Text = newName;
+            Title = newName;
         }
 
         public void AddSession(string title, string command, string workingDirectory, string logIdentity = null, string deviceDescription = null, bool rawTerminal = false)
