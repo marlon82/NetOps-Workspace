@@ -471,22 +471,7 @@ namespace NetOps.Workspace
                 RestoreTreeState(nodes, state.ExpandedPaths, state.SelectedPath, !hasQuery);
                 if (state.PreferSelectedPosition)
                     ExpandAncestorsToPath(nodes, state.SelectedPath);
-                if (hasQuery)
-                {
-                    // These nodes are not bound to the TreeView yet. Track the
-                    // complete result selection without raising one WPF property
-                    // notification per match; the initial binding reads the final
-                    // value once. Broad searches can otherwise stall the UI for
-                    // several seconds with thousands of sessions.
-                    foreach (var match in FlattenNodes(nodes).Where(node => node.IsSearchMatch))
-                    {
-                        match.IsMultiSelected = true;
-                        if (selectedNodes.Add(match)) selectionOrder.Add(match);
-                    }
-                    selected = selectionOrder.FirstOrDefault();
-                    selectionAnchor = selected;
-                }
-                else
+                if (!hasQuery)
                 {
                     RestoreMultiSelection(nodes, state.SelectedPaths);
                     if (searchSelectionActive)
@@ -512,8 +497,8 @@ namespace NetOps.Workspace
             var count = CountSessions(nodes);
             SessionCount.Text = count.ToString();
             FolderCount.Text = FlattenNodes(nodes).Count(node => node.IsFolder && !node.IsFavoriteContainer).ToString();
-            // Search results use the multi-selection view. Rebuilding the hidden
-            // inventory cards on every keystroke is unnecessary UI-thread work.
+            // The regular overview is refreshed by DisplaySelection for a search.
+            // Avoid rebuilding both overview variants before that happens.
             if (!hasQuery)
             {
                 UpdateSessionOverview(nodes);
@@ -1118,6 +1103,14 @@ namespace NetOps.Workspace
             if (string.Equals(doubleClickAction, "Connect", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(doubleClickAction, "Launch", StringComparison.OrdinalIgnoreCase))
             {
+                // A double-click is an explicit action on the item under the
+                // pointer. Never carry a previous multi-selection into it.
+                ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>);
+                SetMultiSelected(node, true);
+                selected = node;
+                selectionAnchor = node;
+                DisplaySelection();
+                RememberSearchSelection(node);
                 LaunchSelected(null);
                 return;
             }
@@ -1130,13 +1123,7 @@ namespace NetOps.Workspace
             var card = sender as FrameworkElement;
             var node = card?.DataContext as SessionNode;
             if (node == null) return;
-            if (!string.IsNullOrWhiteSpace(SearchBox.Text) && node.IsSearchMatch && !node.IsMultiSelected)
-            {
-                var matches = FlattenNodes(SessionTree.ItemsSource as IEnumerable<SessionNode>).Where(item => item.IsSearchMatch).ToList();
-                ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>);
-                foreach (var match in matches) SetMultiSelected(match, true);
-            }
-            else if (!node.IsMultiSelected) { ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>); SetMultiSelected(node, true); }
+            if (!node.IsMultiSelected) { ClearSelected(SessionTree.ItemsSource as IEnumerable<SessionNode>); SetMultiSelected(node, true); }
             selected = node; selectionAnchor = node; DisplaySelection();
             RememberSearchSelection(node);
             OpenContextMenuRightOfMouse(card?.ContextMenu, card);
@@ -1252,14 +1239,7 @@ namespace NetOps.Workspace
         {
             ConnectButton.IsEnabled = selectedNodes.Any(node => !node.IsFolder) || (selected != null && !selected.IsFolder);
             CopySessionNameButton.Visibility = Visibility.Collapsed;
-            var searchSessions = string.IsNullOrWhiteSpace(SearchBox.Text)
-                ? new List<SessionNode>()
-                : FlattenNodes(SessionTree.ItemsSource as IEnumerable<SessionNode> ?? Enumerable.Empty<SessionNode>())
-                    .Where(node => node != null && !node.IsFolder && node.IsSearchMatch)
-                    .OrderBy(node => node.Name, NaturalStringComparer.CurrentCultureIgnoreCase)
-                    .ToList();
-            var showSearchResults = searchSessions.Count > 0;
-            if (selectedNodes.Count > 1 || showSearchResults)
+            if (selectedNodes.Count > 1)
             {
                 var sessions = selectionOrder.Where(node => node != null && !node.IsFolder && selectedNodes.Contains(node)).ToList();
                 var folderCount = selectedNodes.Count(node => node.IsFolder);
@@ -1274,9 +1254,7 @@ namespace NetOps.Workspace
                 MultiUploadButton.Visibility = hasFabricTransferTarget ? Visibility.Visible : Visibility.Collapsed;
                 MultiDownloadButton.Visibility = hasFabricTransferTarget ? Visibility.Visible : Visibility.Collapsed;
                 MultiSaveRebootButton.Visibility = sessions.Any(SupportsFabricEngineCli) ? Visibility.Visible : Visibility.Collapsed;
-                MultiSelectionSessions.ItemsSource = showSearchResults
-                    ? searchSessions
-                    : sessions.OrderBy(node => node.Name, NaturalStringComparer.CurrentCultureIgnoreCase).ToList();
+                MultiSelectionSessions.ItemsSource = sessions.OrderBy(node => node.Name, NaturalStringComparer.CurrentCultureIgnoreCase).ToList();
                 UpdateMultiSelectionSelectAllState();
                 MultiSelectionPanel.Visibility = Visibility.Visible;
                 FolderPanel.Visibility = Visibility.Collapsed; OverviewCards.Visibility = Visibility.Collapsed; DefaultActions.Visibility = Visibility.Collapsed; DeviceCard.Visibility = Visibility.Collapsed; InventorySummary.Visibility = Visibility.Collapsed;
@@ -1681,6 +1659,7 @@ namespace NetOps.Workspace
         private void IpSubnetScanner_Click(object sender,RoutedEventArgs e)=>new IpSubnetScannerWindow().Show();
         private void IpSubnetCalculator_Click(object sender,RoutedEventArgs e)=>new IpSubnetCalculatorWindow().Show();
         private void PortScanner_Click(object sender,RoutedEventArgs e)=>new PortScannerWindow().Show();
+        private void SshFileServer_Click(object sender, RoutedEventArgs e) => new SshFileServerWindow { Owner = this }.Show();
         private void TftpServer_Click(object sender,RoutedEventArgs e)=>new TftpServerWindow { Owner = this }.Show();
         private void SnmpChecker_Click(object sender,RoutedEventArgs e)=>new SnmpCheckerWindow().Show();
         private void SnmpAccessTest_Click(object sender, RoutedEventArgs e)
